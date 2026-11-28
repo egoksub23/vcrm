@@ -48,6 +48,7 @@ export default async function ShareViewPage({ params }: PageProps) {
         title={share.title}
         gateType={share.gateType as "email" | "otp"}
         product={product}
+        branding={share.branding}
       />
     );
   }
@@ -59,6 +60,7 @@ export default async function ShareViewPage({ params }: PageProps) {
         title={share.title}
         redirectUrl={share.redirectUrl}
         product={product}
+        branding={share.branding}
       />
     );
   }
@@ -69,6 +71,7 @@ export default async function ShareViewPage({ params }: PageProps) {
         token={token}
         share={share}
         product={product}
+        branding={share.branding}
       />
     );
   }
@@ -78,6 +81,7 @@ export default async function ShareViewPage({ params }: PageProps) {
       token={token}
       initialShare={share}
       product={product}
+      branding={share.branding}
     />
   );
 }

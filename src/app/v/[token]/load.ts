@@ -14,6 +14,11 @@ import { shareEnabled } from "@/lib/share/feature";
 import { hashToken, isPlausibleToken, sessionCookieName, verifySession } from "@/lib/share/tokens";
 import type { ShareGateType } from "@/lib/share/types";
 
+export interface ShareBranding {
+  name: string;
+  logoUrl: string | null;
+}
+
 export interface ShareLoadInfo {
   id: string;
   title: string;
@@ -27,6 +32,7 @@ export interface ShareLoadInfo {
   redirectUrl: string | null;
   contentType: string;
   watermarkEnabled: boolean;
+  branding: ShareBranding;
 }
 
 export type ShareLoad =
@@ -61,6 +67,20 @@ export const loadShare = cache(async (token: string): Promise<ShareLoad> => {
     gateCleared = verifySession(decodeURIComponent(cookieVal ?? ""), share.id);
   }
 
+  const { data: acct } = await admin
+    .from("accounts")
+    .select("name, brand_name, brand_logo_url")
+    .eq("id", share.account_id)
+    .maybeSingle();
+
+  const productName = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Halo";
+  const branding: ShareBranding = {
+    name: (acct as { brand_name?: string | null; name?: string } | null)?.brand_name
+      || (acct as { name?: string } | null)?.name
+      || productName,
+    logoUrl: (acct as { brand_logo_url?: string | null } | null)?.brand_logo_url ?? null,
+  };
+
   return {
     kind: "ok",
     share: {
@@ -75,6 +95,7 @@ export const loadShare = cache(async (token: string): Promise<ShareLoad> => {
       redirectUrl: share.redirect_url ?? null,
       contentType: share.content_type ?? "application/pdf",
       watermarkEnabled: share.watermark_enabled ?? false,
+      branding,
     },
   };
 });

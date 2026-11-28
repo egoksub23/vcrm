@@ -16,16 +16,19 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Loader2, Mail } from "lucide-react";
 
+import type { ShareBranding } from "@/app/v/[token]/load";
+
 interface ShareGateProps {
   token: string;
   title: string;
   gateType: "email" | "otp";
   product: string;
+  branding: ShareBranding;
 }
 
 type Step = "email" | "code";
 
-export function ShareGate({ token, title, gateType, product }: ShareGateProps) {
+export function ShareGate({ token, title, gateType, product: _product, branding }: ShareGateProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -123,7 +126,12 @@ export function ShareGate({ token, title, gateType, product }: ShareGateProps) {
   return (
     <div className="min-h-screen bg-muted/30 flex flex-col">
       <header className="sticky top-0 z-10 bg-background border-b border-border px-4 py-3 flex items-center gap-3">
-        <FileText className="size-5 text-primary shrink-0" />
+        {branding.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={branding.logoUrl} alt={branding.name} className="h-6 w-auto max-w-[80px] object-contain shrink-0" />
+        ) : (
+          <FileText className="size-5 text-primary shrink-0" />
+        )}
         <p className="text-sm font-semibold text-foreground truncate flex-1">{title}</p>
       </header>
 
@@ -209,7 +217,7 @@ export function ShareGate({ token, title, gateType, product }: ShareGateProps) {
       </main>
 
       <footer className="py-3 text-center text-xs text-muted-foreground border-t border-border">
-        Shared via {product}
+        Shared via {branding.name}
       </footer>
     </div>
   );

@@ -9,17 +9,19 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ExternalLink, Globe, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { ShareBranding } from "@/app/v/[token]/load";
 
 interface UrlViewerProps {
   token: string;
   title: string;
   redirectUrl: string;
   product: string;
+  branding: ShareBranding;
 }
 
 type LoadState = "loading" | "loaded" | "blocked";
 
-export function UrlViewer({ token, title, redirectUrl, product }: UrlViewerProps) {
+export function UrlViewer({ token, title, redirectUrl, product: _product, branding }: UrlViewerProps) {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const burnedRef = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -65,7 +67,7 @@ export function UrlViewer({ token, title, redirectUrl, product }: UrlViewerProps
         <Globe className="size-3.5 text-muted-foreground shrink-0" />
         <span className="text-sm font-medium text-foreground truncate flex-1 min-w-0">{title}</span>
         <span className="text-[11px] text-muted-foreground/60 whitespace-nowrap shrink-0">
-          Shared via {product}
+          Shared via {branding.name}
         </span>
       </div>
 

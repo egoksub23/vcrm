@@ -78,11 +78,12 @@ export async function POST(request: Request) {
         p_expires_at: expiresAt,
       });
 
-      if (issueErr || !issued?.[0]) {
+      const shareRow = Array.isArray(issued) ? issued[0] : (issued as { id: string; token: string } | null);
+      if (issueErr || !shareRow?.id || !shareRow?.token) {
         return json({ error: "Could not create the share link.", code: "internal_error" }, 500);
       }
 
-      const { id: shareId, token } = issued[0] as { id: string; token: string };
+      const { id: shareId, token } = shareRow;
       await admin.from("share_links").update({ kind: "url", redirect_url: redirectUrl, file_path: null, allowed_emails: allowedEmails }).eq("id", shareId);
 
       const origin = publicOrigin() || new URL(request.url).origin;
@@ -182,11 +183,12 @@ export async function POST(request: Request) {
       p_expires_at: expiresAt,
     });
 
-    if (issueErr || !issued?.[0]) {
+    const shareRow = Array.isArray(issued) ? issued[0] : (issued as { id: string; token: string } | null);
+    if (issueErr || !shareRow?.id || !shareRow?.token) {
       return json({ error: "Could not create the share link.", code: "internal_error" }, 500);
     }
 
-    const { id: shareId, token } = issued[0] as { id: string; token: string };
+    const { id: shareId, token } = shareRow;
     const filePath = sharePath(auth.accountId, shareId, safeName);
 
     try {

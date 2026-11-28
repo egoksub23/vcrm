@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, KeyboardEvent } from "react";
-import { Check, Copy, ExternalLink, FileText, Lock, Mail, ShieldOff, Stamp, Upload, X } from "lucide-react";
+import { CalendarDays, Check, Copy, ExternalLink, FileText, Lock, Mail, ShieldOff, Stamp, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,8 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
   const [allowedEmails, setAllowedEmails] = useState<string[]>([]);
   const [emailInput, setEmailInput] = useState("");
   const [watermarkEnabled, setWatermarkEnabled] = useState(false);
+  const [downloadEnabled, setDownloadEnabled] = useState(true);
+  const [expiresAt, setExpiresAt] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0); // 0-100
   const [uploadPhase, setUploadPhase] = useState<"uploading" | "processing">("uploading");
@@ -87,7 +89,7 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
         const res = await fetch("/api/share", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ redirectUrl: redirectUrl.trim(), title: title.trim(), gateType, contactId, allowedEmails }),
+          body: JSON.stringify({ redirectUrl: redirectUrl.trim(), title: title.trim(), gateType, contactId, allowedEmails, downloadEnabled, expiresAt: expiresAt || undefined }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) { toast.error(data?.error ?? "Could not create the share link."); return; }
@@ -115,6 +117,8 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
       form.append("file", file);
       form.append("title", title.trim());
       form.append("gateType", gateType);
+      form.append("downloadEnabled", String(downloadEnabled));
+      if (expiresAt) form.append("expiresAt", expiresAt);
       if (contactId) form.append("contactId", contactId);
       if (watermarkEnabled) form.append("watermarkEnabled", "true");
       if (allowedEmails.length) form.append("allowedEmails", allowedEmails.join(","));
@@ -186,6 +190,8 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
       setAllowedEmails([]);
       setEmailInput("");
       setWatermarkEnabled(false);
+      setDownloadEnabled(true);
+      setExpiresAt("");
       setUploadProgress(0);
       setUploadPhase("uploading");
       setShareUrl(null);
@@ -363,6 +369,42 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
                     <span className="text-[10px] leading-tight opacity-70">{description}</span>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* Download + Expiry */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-muted-foreground text-xs flex items-center gap-1">
+                  Expiry date <span className="opacity-60">(optional)</span>
+                </Label>
+                <div className="relative">
+                  <CalendarDays className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="date"
+                    value={expiresAt}
+                    onChange={(e) => setExpiresAt(e.target.value)}
+                    min={new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}
+                    className="bg-muted border-border text-foreground h-8 text-xs pl-7 placeholder:text-muted-foreground"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-muted-foreground text-xs">Download</Label>
+                <div className="flex items-center gap-2 h-8">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={downloadEnabled}
+                    onClick={() => setDownloadEnabled((v) => !v)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                      downloadEnabled ? "bg-primary" : "bg-muted"
+                    }`}
+                  >
+                    <span className={`pointer-events-none block size-4 rounded-full bg-white shadow transition-transform ${downloadEnabled ? "translate-x-4" : "translate-x-0"}`} />
+                  </button>
+                  <span className="text-xs text-muted-foreground">{downloadEnabled ? "Allowed" : "Blocked"}</span>
+                </div>
               </div>
             </div>
 

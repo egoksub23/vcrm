@@ -10,18 +10,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileText, Loader2, AlertCircle } from "lucide-react";
 
 import { PdfPages, usePdf } from "@/components/sign/pdf-pages";
-import type { ShareLoadInfo } from "@/app/v/[token]/load";
+import type { ShareBranding, ShareLoadInfo } from "@/app/v/[token]/load";
 
 interface ShareViewerProps {
   token: string;
   initialShare: ShareLoadInfo;
   product: string;
+  branding: ShareBranding;
 }
 
 const PDF_WIDTH = 720;
 const PING_INTERVAL_MS = 5000;
 
-export function ShareViewer({ token, initialShare, product }: ShareViewerProps) {
+export function ShareViewer({ token, initialShare, product, branding }: ShareViewerProps) {
   const fileUrl = `/api/share/public/${token}/file`;
   const pdfState = usePdf(fileUrl);
 
@@ -119,7 +120,12 @@ export function ShareViewer({ token, initialShare, product }: ShareViewerProps) 
     <div className="min-h-screen bg-muted/30 flex flex-col">
       {/* Header bar */}
       <header className="sticky top-0 z-10 bg-background border-b border-border px-4 py-3 flex items-center gap-3">
-        <FileText className="size-5 text-primary shrink-0" />
+        {branding.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={branding.logoUrl} alt={branding.name} className="h-6 w-auto max-w-[80px] object-contain shrink-0" />
+        ) : (
+          <FileText className="size-5 text-primary shrink-0" />
+        )}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-foreground truncate">{initialShare.title}</p>
           {pageCount !== null && (
@@ -173,7 +179,7 @@ export function ShareViewer({ token, initialShare, product }: ShareViewerProps) 
       </main>
 
       <footer className="py-3 text-center text-xs text-muted-foreground border-t border-border">
-        Shared via {product}
+        Shared via {branding.name}
       </footer>
     </div>
   );

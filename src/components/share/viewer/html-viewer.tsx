@@ -6,15 +6,16 @@
 import { useEffect, useRef } from "react";
 import { Download } from "lucide-react";
 
-import type { ShareLoadInfo } from "@/app/v/[token]/load";
+import type { ShareBranding, ShareLoadInfo } from "@/app/v/[token]/load";
 
 interface HtmlViewerProps {
   token: string;
   share: ShareLoadInfo;
   product: string;
+  branding: ShareBranding;
 }
 
-export function HtmlViewer({ token, share, product }: HtmlViewerProps) {
+export function HtmlViewer({ token, share, product: _product, branding }: HtmlViewerProps) {
   const startRef = useRef(Date.now());
 
   // Heartbeat — update duration every 5 s
@@ -59,7 +60,12 @@ export function HtmlViewer({ token, share, product }: HtmlViewerProps) {
               Download
             </a>
           )}
-          <span className="text-xs text-muted-foreground/60">{product}</span>
+          {branding.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={branding.logoUrl} alt={branding.name} className="h-5 w-auto max-w-[60px] object-contain shrink-0" />
+          ) : (
+            <span className="text-xs text-muted-foreground/60">{branding.name}</span>
+          )}
         </div>
       </div>
 

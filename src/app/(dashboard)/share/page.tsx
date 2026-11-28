@@ -3,12 +3,13 @@
 // ============================================================
 // /share — Secure Share dashboard: list all shares, view
 // analytics, create new ones, revoke or toggle download.
+// Also houses the Data Rooms section (tab switcher).
 // Gated by menu.share; the actual create/manage actions need
 // share.send (checked per-action by the API).
 // ============================================================
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Link2, Loader2, Plus, Search, Share2 } from "lucide-react";
+import { Check, Copy, FolderOpen, Link2, Loader2, Plus, Search, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { NoAccess } from "@/components/auth/no-access";
@@ -18,6 +19,8 @@ import { Input } from "@/components/ui/input";
 import { useCapability } from "@/hooks/use-can";
 import { CreateShareDialog } from "@/components/share/create-share-dialog";
 import { ShareAnalyticsPanel } from "@/components/share/share-analytics-panel";
+import { CreateRoomDialog } from "@/components/rooms/create-room-dialog";
+import { RoomsList } from "@/components/rooms/rooms-list";
 
 interface ShareRow {
   id: string;
@@ -32,16 +35,21 @@ interface ShareRow {
   createdAt: string;
 }
 
+type Tab = "shares" | "rooms";
+
 export default function SharePage() {
   const canView = useCapability("menu.share");
   const canSend = useCapability("share.send");
+  const [tab, setTab] = useState<Tab>("shares");
   const [shares, setShares] = useState<ShareRow[]>([]);
   const [filtered, setFiltered] = useState<ShareRow[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
+  const [createRoomOpen, setCreateRoomOpen] = useState(false);
   const [analyticsId, setAnalyticsId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [roomsKey, setRoomsKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -92,12 +100,56 @@ export default function SharePage() {
           <h1 className="text-xl font-semibold text-foreground">Secure Share</h1>
         </div>
         {canSend && (
-          <Button size="lg" onClick={() => setCreateOpen(true)}>
-            <Plus />
-            New share
-          </Button>
+          <div className="flex items-center gap-2">
+            {tab === "rooms" && (
+              <Button size="sm" variant="outline" onClick={() => setCreateRoomOpen(true)}>
+                <FolderOpen className="size-3.5" />
+                New room
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Plus />
+              New share
+            </Button>
+          </div>
         )}
       </div>
+
+      {/* Tab switcher */}
+      <div className="flex gap-1 mb-4 border-b border-border">
+        <button
+          onClick={() => setTab("shares")}
+          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${tab === "shares" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+        >
+          Shares
+        </button>
+        <button
+          onClick={() => setTab("rooms")}
+          className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px flex items-center gap-1.5 ${tab === "rooms" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+        >
+          <FolderOpen className="size-3.5" />
+          Data Rooms
+        </button>
+      </div>
+
+      {/* Rooms tab */}
+      {tab === "rooms" && (
+        <>
+          <RoomsList key={roomsKey} onCreateRoom={() => setCreateRoomOpen(true)} canSend={canSend} />
+          <CreateRoomDialog
+            open={createRoomOpen}
+            onOpenChange={setCreateRoomOpen}
+            onCreated={(roomUrl) => {
+              setCreateRoomOpen(false);
+              setRoomsKey((k) => k + 1);
+              void navigator.clipboard.writeText(roomUrl).catch(() => {});
+              toast.success("Room created! Link copied to clipboard.", { duration: 4000 });
+            }}
+          />
+        </>
+      )}
+
+      {tab === "shares" && (<>
 
       {/* Search */}
       {shares.length > 5 && (
@@ -213,6 +265,7 @@ export default function SharePage() {
         onOpenChange={setCreateOpen}
         onCreated={() => { setCreateOpen(false); void load(); }}
       />
+      </>)}
     </div>
   );
 }
