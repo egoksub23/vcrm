@@ -34,7 +34,7 @@ const GATE_OPTIONS: { value: GateType; label: string; description: string; Icon:
   { value: "otp", label: "Email OTP", description: "Viewer gets a one-time code", Icon: Lock },
 ];
 
-const ACCEPT = ".pdf,.docx,.html,.htm";
+const ACCEPT = ".pdf,.docx,.pptx,.xlsx,.html,.htm";
 
 export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: CreateShareDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,8 +61,8 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
     const picked = e.target.files?.[0] ?? null;
     if (!picked) return;
     const name = picked.name.toLowerCase();
-    if (!name.endsWith(".pdf") && !name.endsWith(".docx") && !name.endsWith(".html") && !name.endsWith(".htm")) {
-      toast.error("Supported files: PDF, DOCX, HTML.");
+    if (!name.endsWith(".pdf") && !name.endsWith(".docx") && !name.endsWith(".pptx") && !name.endsWith(".xlsx") && !name.endsWith(".html") && !name.endsWith(".htm")) {
+      toast.error("Supported files: PDF, DOCX, PPTX, XLSX, HTML.");
       return;
     }
     if (picked.size > MAX_FILE_BYTES) {
@@ -70,7 +70,7 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
       return;
     }
     setFile(picked);
-    if (!title) setTitle(picked.name.replace(/\.(pdf|docx|html?)$/i, ""));
+    if (!title) setTitle(picked.name.replace(/\.(pdf|docx|pptx|xlsx|html?)$/i, ""));
     if (!name.endsWith(".pdf")) setWatermarkEnabled(false);
   }
 
@@ -269,7 +269,7 @@ export function CreateShareDialog({ open, onOpenChange, contactId, onCreated }: 
               <>
                 {/* File picker */}
                 <div className="space-y-1.5">
-                  <Label className="text-muted-foreground text-xs">File (PDF, DOCX, HTML)</Label>
+                  <Label className="text-muted-foreground text-xs">File (PDF, DOCX, PPTX, XLSX, HTML)</Label>
                   <div
                     className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-muted/50 px-4 py-3 cursor-pointer hover:bg-muted transition-colors"
                     onClick={() => fileInputRef.current?.click()}

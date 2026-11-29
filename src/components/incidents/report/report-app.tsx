@@ -7,7 +7,7 @@ import { Camera, Check, CheckCircle2, ChevronLeft, Loader2, Plus, WifiOff, X } f
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { labelOf } from "@/lib/incidents/platform/roles";
-import type { Answers, FormField, InvolvedAnswer } from "@/lib/incidents/intake/form-schema";
+import type { Answers, BodyMapAnswer, BodyMapMarker, FormField, InvolvedAnswer } from "@/lib/incidents/intake/form-schema";
 import { REPORT_LANGS, REPORT_LANG_NAMES, type ReportLang } from "@/lib/incidents/intake/lang";
 import { visibleFields } from "@/lib/incidents/intake/form-schema";
 import type { ReportView } from "@/lib/incidents/intake/service";
@@ -395,8 +395,243 @@ function FieldView({
 
       {field.type === "photo" ? <PhotoField photos={photos} setPhotos={setPhotos} /> : null}
 
+      {field.type === "body_map" ? (
+        <BodyMapField
+          field={field}
+          value={v as BodyMapAnswer | null | undefined}
+          onChange={(next) => setAnswer(field.key, next)}
+          photos={photos}
+          setPhotos={setPhotos}
+        />
+      ) : null}
+
       {problem ? <p id={`${id}-err`} role="alert" className="text-sm text-red-600 dark:text-red-400">{problem}</p> : null}
     </fieldset>
+  );
+}
+
+// ---- body map helpers -------------------------------------------------------------------------------------------
+
+function detectBodyRegion(x: number, y: number, side: "front" | "back"): string {
+  // x: 0-100, y: 0-220 (SVG viewBox). Uses anatomical convention (body's left/right).
+  const isBodyLeft = side === "front" ? x > 50 : x < 50;
+  const lr = (left: boolean) => left ? "Left" : "Right";
+
+  if (y < 24) return "Head";
+  if (y < 36) return "Neck";
+  if (y < 55) {
+    if (x < 28 || x > 72) return `${lr(isBodyLeft)} shoulder`;
+    return side === "front" ? "Upper chest" : "Upper back";
+  }
+  if (x < 22 || x > 78) {
+    if (y < 100) return `${lr(isBodyLeft)} upper arm`;
+    if (y < 130) return `${lr(isBodyLeft)} forearm`;
+    return `${lr(isBodyLeft)} wrist / hand`;
+  }
+  if (y < 100) return side === "front" ? "Chest" : "Back";
+  if (y < 130) return side === "front" ? "Abdomen" : "Lower back";
+  if (y < 148) return "Hip / pelvis";
+  if (y < 185) return `${lr(isBodyLeft)} thigh`;
+  if (y < 200) return `${lr(isBodyLeft)} knee`;
+  if (y < 215) return `${lr(isBodyLeft)} shin / calf`;
+  return `${lr(isBodyLeft)} foot`;
+}
+
+function BodyMapField({
+  field,
+  value,
+  onChange,
+  photos,
+  setPhotos,
+}: {
+  field: FormField;
+  value: BodyMapAnswer | null | undefined;
+  onChange: (next: BodyMapAnswer) => void;
+  photos: File[];
+  setPhotos: (files: File[]) => void;
+}) {
+  const t = useTranslations("IncidentPlatform.report");
+  const [side, setSide] = useState<"front" | "back">("front");
+  const markers = value?.markers ?? [];
+  const frontCount = markers.filter((m) => m.side === "front").length;
+  const backCount = markers.filter((m) => m.side === "back").length;
+
+  const handleSvgClick = (e: React.PointerEvent<SVGSVGElement>) => {
+    const svg = e.currentTarget;
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 220;
+    if (x < 0 || x > 100 || y < 0 || y > 220) return;
+    const region = detectBodyRegion(x, y, side);
+    const id = `${Date.now().toString(36)}-${Math.floor(Math.random() * 999)}`;
+    const marker: BodyMapMarker = { id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, side, region };
+    onChange({ markers: [...markers, marker] });
+  };
+
+  const removeMarker = (id: string) => {
+    const marker = markers.find((m) => m.id === id);
+    if (marker?.photoRef) setPhotos(photos.filter((p) => p.name !== marker.photoRef));
+    onChange({ markers: markers.filter((m) => m.id !== id) });
+  };
+
+  const updateNote = (id: string, note: string) => {
+    onChange({ markers: markers.map((m) => (m.id === id ? { ...m, note } : m)) });
+  };
+
+  const addMarkerPhoto = (id: string, file: File) => {
+    if (photos.length >= 5) return;
+    const existing = markers.find((m) => m.id === id);
+    const basePhotos = existing?.photoRef ? photos.filter((p) => p.name !== existing.photoRef) : photos;
+    const photoRef = `bm-${id}-${file.name}`;
+    const tagged = new File([file], photoRef, { type: file.type });
+    setPhotos([...basePhotos, tagged]);
+    onChange({ markers: markers.map((m) => (m.id === id ? { ...m, photoRef } : m)) });
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Front / Back toggle */}
+      <div className="grid grid-cols-2 gap-2">
+        {(["front", "back"] as const).map((s) => {
+          const count = s === "front" ? frontCount : backCount;
+          return (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSide(s)}
+              className={cn(
+                "flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors",
+                side === s ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted",
+              )}
+            >
+              {t(`bodyMap.${s}`)}
+              {count > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Body diagram */}
+      <div className="mx-auto w-full max-w-[180px]">
+        <p className="mb-1 text-center text-xs text-muted-foreground">{t("bodyMap.tapToMark")}</p>
+        <svg
+          viewBox="0 0 100 220"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full cursor-crosshair text-foreground/50"
+          style={{ touchAction: "none" }}
+          onPointerDown={handleSvgClick}
+        >
+          <rect x="0" y="0" width="100" height="220" fill="transparent" />
+          <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <ellipse cx="50" cy="13" rx="11" ry="12" />
+            <line x1="44" y1="24" x2="44" y2="36" /><line x1="56" y1="24" x2="56" y2="36" />
+            <path d="M44 36 Q28 36 20 52" /><path d="M56 36 Q72 36 80 52" />
+            <path d="M20 52 L10 96 L10 128 Q12 134 15 136 Q18 134 20 128 L20 96" />
+            <path d="M80 52 L90 96 L90 128 Q88 134 85 136 Q82 134 80 128 L80 96" />
+            <path d="M20 52 L38 100 Q36 112 36 128" /><path d="M80 52 L62 100 Q64 112 64 128" />
+            <path d="M38 86 Q50 90 62 86" />
+            <path d="M36 128 Q50 134 64 128" />
+            <path d="M36 128 L28 185 L26 218" /><path d="M46 128 L44 185 L44 218" />
+            <path d="M28 182 Q36 187 44 182" />
+            <path d="M26 218 L16 220 L44 220" />
+            <path d="M64 128 L72 185 L74 218" /><path d="M54 128 L56 185 L56 218" />
+            <path d="M72 182 Q64 187 56 182" />
+            <path d="M74 218 L84 220 L56 220" />
+            {side === "front" ? (
+              <line x1="50" y1="36" x2="50" y2="90" strokeWidth="1" strokeDasharray="3 2" />
+            ) : (
+              <>
+                <line x1="50" y1="36" x2="50" y2="128" strokeWidth="1" strokeDasharray="3 2" />
+                <ellipse cx="38" cy="68" rx="7" ry="9" strokeWidth="1" strokeDasharray="2 2" />
+                <ellipse cx="62" cy="68" rx="7" ry="9" strokeWidth="1" strokeDasharray="2 2" />
+              </>
+            )}
+          </g>
+          {markers.filter((m) => m.side === side).map((m) => {
+            const num = markers.indexOf(m) + 1;
+            return (
+              <g key={m.id} style={{ pointerEvents: "none" }}>
+                <circle cx={m.x} cy={m.y} r="5.5" fill="#ef4444" stroke="white" strokeWidth="1.5" />
+                <text x={m.x} y={m.y + 0.5} textAnchor="middle" dominantBaseline="middle" fontSize="4.5" fill="white" fontWeight="bold">{num}</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Marker list */}
+      {markers.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {markers.map((m, i) => {
+            const hasPhoto = !!m.photoRef && photos.some((p) => p.name === m.photoRef);
+            const canAddPhoto = !hasPhoto && photos.length < 5;
+            return (
+              <div key={m.id} className="rounded-xl border border-border p-3">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">{i + 1}</span>
+                  <span className="flex-1 text-sm font-medium">{m.region}</span>
+                  <span className="text-xs capitalize text-muted-foreground">({m.side})</span>
+                  <button
+                    type="button"
+                    onClick={() => removeMarker(m.id)}
+                    aria-label={t("bodyMap.removeMarker", { n: i + 1 })}
+                    className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={m.note ?? ""}
+                  onChange={(e) => updateNote(m.id, e.target.value)}
+                  placeholder={t("bodyMap.markerNote")}
+                  maxLength={200}
+                  className="mt-2 h-9 w-full rounded-lg border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+                />
+                {hasPhoto ? (
+                  <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                    <Camera className="size-3" />
+                    <span className="flex-1 truncate">{m.photoRef?.replace(`bm-${m.id}-`, "")}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotos(photos.filter((p) => p.name !== m.photoRef));
+                        onChange({ markers: markers.map((mk) => (mk.id === m.id ? { ...mk, photoRef: undefined } : mk)) });
+                      }}
+                      className="shrink-0 hover:text-foreground"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ) : canAddPhoto ? (
+                  <label className="mt-2 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                    <Camera className="size-3" />
+                    {t("bodyMap.addMarkerPhoto")}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f && f.size > 0 && f.size <= 10 * 1024 * 1024) addMarkerPhoto(m.id, f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-center text-xs text-muted-foreground">{t("bodyMap.noMarkers")}</p>
+      )}
+    </div>
   );
 }
 

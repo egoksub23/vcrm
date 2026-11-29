@@ -3,7 +3,7 @@
 
 import { labelOf, type LangMap } from "@/lib/incidents/platform/roles";
 
-export type FieldType = "involved" | "choice" | "text" | "longtext" | "yesno" | "photo";
+export type FieldType = "involved" | "choice" | "text" | "longtext" | "yesno" | "photo" | "body_map";
 
 /** How bad it was, in the coach's words. Mapped onto the school's own severity scale (most serious level at the top). */
 export const SEVERITY_BANDS = ["minor", "first_aid", "cannot_continue", "hospital"] as const;
@@ -59,6 +59,20 @@ export interface InvolvedAnswer {
   ids: string[];
   /** Names typed for someone not on the roster (a visitor, another school's student). */
   others: string[];
+}
+
+export interface BodyMapMarker {
+  id: string;
+  x: number;
+  y: number;
+  side: "front" | "back";
+  region: string;
+  note?: string;
+  photoRef?: string;
+}
+
+export interface BodyMapAnswer {
+  markers: BodyMapMarker[];
 }
 
 export type Answers = Record<string, unknown>;
@@ -201,6 +215,13 @@ export function validateAnswers(schema: FormSchema, answers: Answers, roster: re
         break;
       case "photo":
         break; // photos are uploaded separately, after the report is sent
+      case "body_map": {
+        const a = v as BodyMapAnswer | null | undefined;
+        if (f.required && !(a?.markers ?? []).length) {
+          problems[f.key] = "Mark at least one location on the body diagram.";
+        }
+        break;
+      }
     }
   }
   return problems;

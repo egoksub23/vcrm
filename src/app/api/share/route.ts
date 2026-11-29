@@ -122,16 +122,18 @@ export async function POST(request: Request) {
     const isPdf = lowerName.endsWith(".pdf");
     const isDocx = lowerName.endsWith(".docx");
     const isHtml = lowerName.endsWith(".html") || lowerName.endsWith(".htm");
+    const isPptx = lowerName.endsWith(".pptx");
+    const isXlsx = lowerName.endsWith(".xlsx");
 
-    if (!isPdf && !isDocx && !isHtml) {
-      return json({ error: "Supported file types: PDF, DOCX, HTML.", code: "unsupported_type" }, 400);
+    if (!isPdf && !isDocx && !isHtml && !isPptx && !isXlsx) {
+      return json({ error: "Supported file types: PDF, DOCX, PPTX, XLSX, HTML.", code: "unsupported_type" }, 400);
     }
     if (file.size > MAX_FILE_BYTES) {
       return json({ error: "File is too large. Maximum size is 25 MB.", code: "file_too_large" }, 400);
     }
 
     const watermarkEnabled = isPdf && formData.get("watermarkEnabled") === "true";
-    const baseTitle = originalName.replace(/\.(pdf|docx|html?)$/i, "");
+    const baseTitle = originalName.replace(/\.(pdf|docx|pptx|xlsx|html?)$/i, "");
     const title = String(formData.get("title") ?? "").trim() || baseTitle;
     const contactId = String(formData.get("contactId") ?? "").trim() || null;
     const gateType = String(formData.get("gateType") ?? "none").trim();
@@ -161,6 +163,14 @@ export async function POST(request: Request) {
     } else if (isHtml) {
       storedBytes = new Uint8Array(await file.arrayBuffer());
       storedMime = "text/html";
+      storedName = originalName;
+    } else if (isPptx) {
+      storedBytes = new Uint8Array(await file.arrayBuffer());
+      storedMime = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+      storedName = originalName;
+    } else if (isXlsx) {
+      storedBytes = new Uint8Array(await file.arrayBuffer());
+      storedMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       storedName = originalName;
     } else {
       storedBytes = new Uint8Array(await file.arrayBuffer());

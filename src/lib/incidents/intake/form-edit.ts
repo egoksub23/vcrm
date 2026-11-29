@@ -5,7 +5,7 @@ import { INCIDENT_FLAGS } from "@/lib/incidents/constants";
 import type { LangMap } from "@/lib/incidents/platform/roles";
 import { SEVERITY_BANDS, type ChoiceOption, type Condition, type Effects, type FieldType, type FormField, type FormSchema, type FormStep } from "./form-schema";
 
-export const FIELD_TYPES: readonly FieldType[] = ["involved", "choice", "text", "longtext", "yesno", "photo"];
+export const FIELD_TYPES: readonly FieldType[] = ["involved", "choice", "text", "longtext", "yesno", "photo", "body_map"];
 export const LIMITS = { steps: 6, fields: 40, options: 12, label: 200, help: 400, key: 40 } as const;
 
 const KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -44,6 +44,7 @@ export function addField(schema: FormSchema, stepKey: string, type: FieldType, i
     longtext: "Tell us more",
     yesno: "Yes or no?",
     photo: "Add a photo (optional)",
+    body_map: "Location of injury (optional)",
   };
   const field: FormField = { key, type, label: { en: label[type] } };
   if (type === "choice") field.options = [{ value: "option_1", label: { en: "Option 1" } }, { value: "option_2", label: { en: "Option 2" } }];

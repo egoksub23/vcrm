@@ -14749,6 +14749,15 @@
       "addPhoto": "Add a photo",
       "removePhoto": "Remove {name}",
       "photoNote": "Up to 5 files, 10 MB each. Photos are added after the report is sent.",
+      "bodyMap": {
+        "front": "Front",
+        "back": "Back",
+        "tapToMark": "Tap to mark an injury location",
+        "removeMarker": "Remove marker {n}",
+        "markerNote": "Add a note (optional)",
+        "addMarkerPhoto": "Add photo for this location",
+        "noMarkers": "No locations marked yet. Tap the diagram above."
+      },
       "sent": {
         "title": "Report sent",
         "testNote": "This was a test report, so only the school's admins were told.",
@@ -14968,7 +14977,8 @@
         "text": "Short answer",
         "longtext": "Long answer",
         "yesno": "Yes or no",
-        "photo": "Photo"
+        "photo": "Photo",
+        "body_map": "Body map"
       },
       "canvas": "The form",
       "stepTitle": "Step title",
