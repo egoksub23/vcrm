@@ -6,6 +6,11 @@
 // Browser autoplay policy: audio only works after the user has interacted
 // with the page at least once. Silent failures are intentional — never
 // throw or toast on a blocked chime.
+//
+// Respects the shared sound-notifications preference so the inbox bell
+// toggle and the Settings card both control this chime.
+
+import { readSoundNotifyPref } from "@/lib/notifications/sound";
 
 let ctx: AudioContext | null = null;
 
@@ -43,6 +48,7 @@ function tone(
 
 // Two-note ascending chime: C5 → E5, soft and brief.
 export function playChime(): void {
+  if (!readSoundNotifyPref()) return;
   const ac = getCtx();
   if (!ac) return;
   try {

@@ -66,11 +66,13 @@ export function playNotificationSound(): void {
 // -----------------------------------------------------------------------
 
 export function readSoundNotifyPref(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return true;
   try {
-    return window.localStorage.getItem(SOUND_NOTIFY_STORAGE_KEY) === "1";
+    // "0" = explicitly muted; anything else (null / "1") = on.
+    // Defaults to ON so new users hear alerts without visiting Settings.
+    return window.localStorage.getItem(SOUND_NOTIFY_STORAGE_KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -78,9 +80,9 @@ export function writeSoundNotifyPref(enabled: boolean): void {
   if (typeof window === "undefined") return;
   try {
     if (enabled) {
-      window.localStorage.setItem(SOUND_NOTIFY_STORAGE_KEY, "1");
+      window.localStorage.removeItem(SOUND_NOTIFY_STORAGE_KEY); // null = on
     } else {
-      window.localStorage.removeItem(SOUND_NOTIFY_STORAGE_KEY);
+      window.localStorage.setItem(SOUND_NOTIFY_STORAGE_KEY, "0");
     }
   } catch {
     // best-effort

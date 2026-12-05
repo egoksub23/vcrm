@@ -23,6 +23,7 @@ import { BrowseChannelsDialog } from "@/components/sembang/browse-channels-dialo
 import { useSembangSidebarRealtime } from "@/hooks/use-sembang-realtime";
 import { useAuth } from "@/hooks/use-auth";
 import { hasMinRole } from "@/lib/auth/roles";
+import { NotifyToggle } from "@/components/notifications/notify-toggle";
 import type { SembangChannelSummary, SembangMyTaskItem } from "@/types";
 
 // `useSearchParams` (the `?c=<id>` deep link from the notifications page)
@@ -321,6 +322,7 @@ function SembangPageInner() {
         >
           <PenLine className="h-4 w-4" />
         </Button>
+        <NotifyToggle />
       </div>
 
       <div className="flex flex-1 overflow-hidden">
