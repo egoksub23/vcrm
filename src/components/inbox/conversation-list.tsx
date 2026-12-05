@@ -143,6 +143,7 @@ export function ConversationList({
     { label: t("filterMine"), value: "mine" },
     { label: t("filterUnassigned"), value: "unassigned" },
     { label: t("filterUnread"), value: "unread" },
+    { label: t("filterUnreplied"), value: "unreplied" },
   ], [t]);
 
   const STATUS_LABEL: Record<StatusFilter, string> = {
@@ -419,6 +420,8 @@ export function ConversationList({
 
     if (filter === "unread") {
       result = result.filter((c) => c.unread_count > 0);
+    } else if (filter === "unreplied") {
+      result = result.filter((c) => c.awaiting_response);
     } else if (filter === "mine") {
       result = result.filter((c) => !!user && c.assigned_agent_id === user.id);
     } else if (filter === "unassigned") {
@@ -1409,7 +1412,7 @@ function ConversationItem({
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5">
             <ChannelIcon
-              className="h-4 w-4 shrink-0 text-muted-foreground"
+              className="h-4 w-4 shrink-0"
               aria-label={t(`channel.${conversation.last_channel_type}`)}
             />
             {conversation.priority !== "normal" && (

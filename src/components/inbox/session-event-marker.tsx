@@ -2,26 +2,54 @@
 
 import { useTranslations } from "next-intl";
 import { format } from "date-fns";
-import { Lock, RotateCcw } from "lucide-react";
+import { Lock, RotateCcw, UserCheck, UserMinus } from "lucide-react";
 
 import type { ConversationEvent } from "@/types";
 
-/**
- * Inline, staff-only marker for a conversation being closed or reopened
- * — a centered rule (like the date separators, but amber and with a lock)
- * so it's obvious it's an internal record, not part of the customer chat.
- */
 export function SessionEventMarker({
   event,
   actorName,
+  targetName,
 }: {
   event: ConversationEvent;
-  /** null when the event has no signed-in actor (automation / system) or
-   *  it's a legacy close that predates event logging. */
   actorName: string | null;
+  /** For assigned events: the agent the conversation was assigned to. */
+  targetName?: string | null;
 }) {
   const t = useTranslations("Inbox.sessionMarker");
-  const closed = event.event_type === "closed";
+  const { event_type } = event;
+
+  if (event_type === "assigned" || event_type === "unassigned") {
+    const assigned = event_type === "assigned";
+    const Icon = assigned ? UserCheck : UserMinus;
+    const label = assigned
+      ? targetName
+        ? actorName
+          ? t("assignedToBy", { target: targetName, actor: actorName })
+          : t("assignedTo", { target: targetName })
+        : actorName
+          ? t("assignedBy", { actor: actorName })
+          : t("assigned")
+      : actorName
+        ? t("unassignedBy", { actor: actorName })
+        : t("unassigned");
+
+    return (
+      <div className="my-1 flex items-center gap-3" role="separator">
+        <div className="h-px flex-1 bg-border" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+          <Icon className="h-3 w-3" />
+          {label}
+          <span className="font-normal opacity-70">
+            · {format(new Date(event.created_at), "MMM d, HH:mm")}
+          </span>
+        </span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+    );
+  }
+
+  const closed = event_type === "closed";
   const legacy = event.metadata?.legacy === "1";
   const Icon = closed ? Lock : RotateCcw;
 

@@ -1767,33 +1767,65 @@ export function MessageThread({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Status dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-                disabled={!canManageConv}
-                title={convHint}
-                className={cn(
-                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50",
-                  currentStatus?.color ?? "text-muted-foreground"
-                )}>
-                {currentStatus ? t(`status${currentStatus.label}`) : t("status")}
-                <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="border-border bg-popover"
+          {/* Primary Close / Reopen action — one click for the most common workflow */}
+          {conversation.status !== "closed" ? (
+            <button
+              type="button"
+              disabled={!canManageConv}
+              title={convHint}
+              onClick={() => handleStatusChange("closed")}
+              className={cn(
+                "inline-flex items-center justify-center h-7 gap-1 px-2.5 text-xs font-medium rounded-md transition-colors",
+                "bg-primary/10 text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+              )}
             >
-              {STATUS_OPTIONS.map((opt) => (
-                <DropdownMenuItem
-                  key={opt.value}
-                  onClick={() => handleStatusChange(opt.value)}
-                  className={cn("text-sm", opt.color)}
-                >
-                  {t(`status${opt.label}`)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+              <Check className="h-3 w-3" />
+              {t("statusClosed")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={!canManageConv}
+              title={convHint}
+              onClick={() => handleStatusChange("open")}
+              className={cn(
+                "inline-flex items-center justify-center h-7 gap-1 px-2.5 text-xs font-medium rounded-md transition-colors",
+                "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
+              )}
+            >
+              <RefreshCw className="h-3 w-3" />
+              {t("statusOpen")}
+            </button>
+          )}
+
+          {/* Status dropdown — for Pending and other status changes */}
+          {conversation.status !== "closed" && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                  disabled={!canManageConv}
+                  title={convHint}
+                  className={cn(
+                    "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50",
+                    currentStatus?.color ?? "text-muted-foreground"
+                  )}>
+                  <ChevronDown className="h-3 w-3" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="border-border bg-popover"
+              >
+                {STATUS_OPTIONS.map((opt) => (
+                  <DropdownMenuItem
+                    key={opt.value}
+                    onClick={() => handleStatusChange(opt.value)}
+                    className={cn("text-sm", opt.color)}
+                  >
+                    {t(`status${opt.label}`)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           {/* Assign dropdown */}
           <DropdownMenu>
@@ -2031,6 +2063,11 @@ export function MessageThread({
                             event.actor_user_id
                               ? (profiles.find((p) => p.user_id === event.actor_user_id)?.full_name ??
                                 t("agentLabel"))
+                              : null
+                          }
+                          targetName={
+                            event.metadata?.agent_id
+                              ? (profiles.find((p) => p.user_id === event.metadata.agent_id)?.full_name ?? null)
                               : null
                           }
                         />

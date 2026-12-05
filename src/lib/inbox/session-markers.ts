@@ -28,7 +28,9 @@ export function buildSessionMarkers(
   events: ConversationEvent[],
   conversation: { id: string; status: string; closed_at?: string | null },
 ): ConversationEvent[] {
-  const markers = events.filter((e) => e.event_type === 'closed' || e.event_type === 'reopened')
+  const markers = events.filter(
+    (e) => e.event_type === 'closed' || e.event_type === 'reopened' || e.event_type === 'assigned' || e.event_type === 'unassigned',
+  )
   const hasClosedEvent = markers.some((e) => e.event_type === 'closed')
   if (conversation.status === 'closed' && conversation.closed_at && !hasClosedEvent) {
     markers.push({

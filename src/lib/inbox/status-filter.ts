@@ -79,7 +79,7 @@ export function statusFromView(cfg: { status?: unknown; filter?: unknown }): Sta
 }
 
 /** The ownership part of a saved view: the old status words are not ownership, so they mean "all". */
-export type OwnershipFilter = "all" | "mine" | "unassigned" | "unread";
+export type OwnershipFilter = "all" | "mine" | "unassigned" | "unread" | "unreplied";
 export function ownershipFromView(cfg: { filter?: unknown }): OwnershipFilter {
-  return cfg.filter === "mine" || cfg.filter === "unassigned" || cfg.filter === "unread" ? cfg.filter : "all";
+  return cfg.filter === "mine" || cfg.filter === "unassigned" || cfg.filter === "unread" || cfg.filter === "unreplied" ? cfg.filter : "all";
 }

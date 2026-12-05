@@ -288,7 +288,7 @@ export function Sidebar({
           >
             <X className="h-5 w-5" />
           </button>
-          {onTogglePinned && expanded && (
+          {onTogglePinned && (
             <button
               type="button"
               onClick={onTogglePinned}

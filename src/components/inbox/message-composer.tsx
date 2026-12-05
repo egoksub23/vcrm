@@ -554,11 +554,9 @@ export function MessageComposer({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "auto";
-    // Resting height (the textarea's own min-h-16 below) already shows
-    // ~2 lines instead of one cramped-looking line; this only needs to
-    // grow past that while typing, up to ~6 lines (~140px) before the
-    // textarea's own scrollbar takes over.
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 64), 140)}px`;
+    // Starts at one comfortable line (~40px); grows up to ~6 lines (~140px)
+    // before the textarea's own scrollbar takes over.
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 40), 140)}px`;
   }, []);
 
   // ---- Knowledge base: insert an article, and the /kb picker ----------
@@ -1701,14 +1699,15 @@ export function MessageComposer({
                 gateReason={readOnly ? sendGateReason : "use AI"}
                 disabled={drafting}
                 title={readOnly ? undefined : t("draftWithAI")}
-                className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-primary"
+                className="h-7 shrink-0 gap-1 px-2 text-xs font-medium text-primary/70 hover:text-primary"
                 onClick={() => void handleDraft()}
               >
                 {drafting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-3.5 w-3.5" />
                 )}
+                <span>{t("aiDraftLabel")}</span>
               </GatedButton>
             </>
           )}
@@ -1798,10 +1797,7 @@ export function MessageComposer({
                 // The placeholder text also surfaces the read-only state.
                 title={readOnly ? t("readOnlyTitle") : undefined}
                 className={cn(
-                  // min-h-16 (64px) gives a resting height of ~2 visible
-                  // lines instead of one cramped line — adjustHeight()
-                  // grows it further from there while typing.
-                  "min-h-16 w-full resize-none rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors",
+                  "min-h-10 w-full resize-none rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors",
                   isComment
                     ? "border-amber-500/40 bg-amber-500/5 focus:border-amber-500/70"
                     : "border-border bg-muted focus:border-primary/50",

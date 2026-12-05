@@ -230,6 +230,7 @@
       "filterUnassigned": "Unassigned",
       "filterOthers": "Others",
       "filterUnread": "Unread",
+      "filterUnreplied": "Unreplied",
       "filterOpen": "Open",
       "filterPending": "Pending",
       "filterClosed": "Closed",
@@ -420,6 +421,7 @@
       "noSoundDetected": "No sound detected. Pick a different microphone below.",
       "microphoneLost": "The microphone was disconnected. The recording was discarded.",
       "draftWithAI": "Draft a reply with AI",
+      "aiDraftLabel": "AI Draft",
       "addCaption": "Add a caption…",
       "removeAttachment": "Remove attachment",
       "moreActions": "More",
@@ -498,7 +500,13 @@
       "reopenedByCustomer": "Reopened — customer wrote again",
       "reopenNote": "Note",
       "note": "Closure note",
-      "teamOnly": "Only visible to your team"
+      "teamOnly": "Only visible to your team",
+      "assignedToBy": "Assigned to {target} by {actor}",
+      "assignedTo": "Assigned to {target}",
+      "assignedBy": "Assigned by {actor}",
+      "assigned": "Assigned",
+      "unassignedBy": "Unassigned by {actor}",
+      "unassigned": "Unassigned"
     },
     "closeDialog": {
       "title": "Close conversation",
