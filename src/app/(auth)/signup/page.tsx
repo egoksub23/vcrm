@@ -178,9 +178,7 @@ function SignupPageInner() {
             </div>
           )}
 
-          <AuthOAuthSection next={oauthNext} onError={setError} />
-
-          <form onSubmit={handleSignup} className="mt-4 flex flex-col gap-4">
+          <form onSubmit={handleSignup} className="flex flex-col gap-4">
             {error && (
               <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
                 {error}
@@ -269,6 +267,8 @@ function SignupPageInner() {
               {t("signIn")}
             </Link>
           </p>
+
+          <AuthOAuthSection next={oauthNext} onError={setError} />
         </CardContent>
       </Card>
     </div>

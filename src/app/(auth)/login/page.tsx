@@ -104,9 +104,7 @@ function LoginPageInner() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AuthOAuthSection next={oauthNext} onError={setError} />
-
-          <form onSubmit={handleLogin} className="mt-4 flex flex-col gap-4">
+          <form onSubmit={handleLogin} className="flex flex-col gap-4">
             {error && (
               <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
                 {error}
@@ -173,6 +171,8 @@ function LoginPageInner() {
               {t('createAccount')}
             </Link>
           </p>
+
+          <AuthOAuthSection next={oauthNext} onError={setError} />
         </CardContent>
       </Card>
     </div>
