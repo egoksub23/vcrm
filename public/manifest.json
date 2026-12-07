@@ -1,6 +1,6 @@
 {
   "name": "Vircle Halo",
-  "short_name": "Halo",
+  "short_name": "Vircle Halo",
   "description": "Vircle Halo — WhatsApp shared inbox and business automation.",
   "start_url": "/m/inbox",
   "display": "standalone",
