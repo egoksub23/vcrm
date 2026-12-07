@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRealtime } from "@/hooks/use-realtime";
+import { CHAT_CHANNELS } from "@/lib/inbox/channel-scope";
 import type { Conversation } from "@/types";
 
 function getInitials(name: string | undefined) {
@@ -31,7 +32,12 @@ export default function MobileInboxPage() {
   const fetchConversations = useCallback(() => {
     return fetch("/api/conversations")
       .then((r) => r.json())
-      .then((data: Conversation[]) => setConversations(Array.isArray(data) ? data : []))
+      .then((data: Conversation[]) => {
+        const all: Conversation[] = Array.isArray(data) ? data : [];
+        // Mobile inbox shows chat channels only — email (gmail/email) is hidden
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        setConversations(all.filter((c) => CHAT_CHANNELS.includes(c.last_channel_type as any)));
+      })
       .catch(console.error);
   }, []);
 

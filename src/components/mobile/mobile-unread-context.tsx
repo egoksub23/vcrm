@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRealtime } from "@/hooks/use-realtime";
 import { useSembangSidebarRealtime } from "@/hooks/use-sembang-realtime";
+import { CHAT_CHANNELS } from "@/lib/inbox/channel-scope";
 import type { Conversation, SembangChannelSummary } from "@/types";
 
 interface UnreadCounts {
@@ -31,7 +32,10 @@ export function MobileUnreadProvider({ children }: { children: React.ReactNode }
         fetch("/api/conversations").then((r) => r.json()),
         fetch("/api/sembang/channels").then((r) => r.json()),
       ]);
-      const convs: Conversation[] = Array.isArray(convData) ? convData : [];
+      const allConvs: Conversation[] = Array.isArray(convData) ? convData : [];
+      // Chat channels only — email conversations are hidden on mobile
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const convs = allConvs.filter((c) => CHAT_CHANNELS.includes(c.last_channel_type as any));
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const chans: SembangChannelSummary[] = Array.isArray(chanData) ? chanData : ((chanData as any).channels ?? []);
 
