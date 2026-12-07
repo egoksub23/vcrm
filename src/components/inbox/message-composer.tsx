@@ -556,7 +556,7 @@ export function MessageComposer({
     el.style.height = "auto";
     // Starts at one comfortable line (~40px); grows up to ~6 lines (~140px)
     // before the textarea's own scrollbar takes over.
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 40), 140)}px`;
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 48), 160)}px`;
   }, []);
 
   // ---- Knowledge base: insert an article, and the /kb picker ----------
@@ -1456,32 +1456,93 @@ export function MessageComposer({
             </button>
           </div>
 
-          {/* Channel selector — only when this conversation has actually
-              used more than one channel; nothing to pick between
-              otherwise. Hidden in Comment/Snippets mode, same as the
-              rest of the send-path affordances below. */}
-          {!isComment && availableChannels.length > 1 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/70">
-                {(() => {
-                  const Icon = CHANNEL_ICONS[selectedChannel];
-                  return <Icon className="size-3.5 shrink-0" />;
-                })()}
-                {t(`channel.${selectedChannel}`)}
-                <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="border-border bg-popover">
-                {availableChannels.map((ct) => {
-                  const Icon = CHANNEL_ICONS[ct];
-                  return (
-                    <DropdownMenuItem key={ct} onClick={() => handleSelectChannel(ct)}>
-                      <Icon className="mr-2 size-3.5 shrink-0" />
-                      {t(`channel.${ct}`)}
+          {/* Right side of tab row: attach/interactive/template icons + channel selector.
+              All hidden in Comment mode — same as the send-path below. */}
+          {!isComment && (
+            <div className="flex items-center gap-1">
+              {supportsMedia && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    disabled={inputsDisabled || busy}
+                    title={readOnly ? t("readOnlyTitle") : inputsDisabled ? undefined : t("attachMedia")}
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Paperclip className="h-3.5 w-3.5" />}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="border-border bg-popover">
+                    <DropdownMenuItem onClick={() => imageInputRef.current?.click()}>
+                      <ImageIcon className="mr-2 h-4 w-4" />
+                      {t("photo")}
                     </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
+                      <Video className="mr-2 h-4 w-4" />
+                      {t("video")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => documentInputRef.current?.click()}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      {t("document")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void startRecording()}>
+                      <Mic className="mr-2 h-4 w-4" />
+                      {t("voiceNote")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
+              {supportsTemplatesAndInteractive && (
+                <GatedButton
+                  variant="ghost"
+                  size="sm"
+                  canAct={!readOnly}
+                  gateReason={sendGateReason}
+                  disabled={inputsDisabled}
+                  title={readOnly ? undefined : t("interactiveMessage")}
+                  className="h-7 w-7 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                  onClick={() => openInteractiveBuilder()}
+                >
+                  <MessageSquareDashed className="h-3.5 w-3.5" />
+                </GatedButton>
+              )}
+
+              {supportsTemplatesAndInteractive && (
+                <GatedButton
+                  variant="ghost"
+                  size="sm"
+                  canAct={!readOnly}
+                  gateReason={sendGateReason}
+                  title={readOnly ? undefined : t("sendTemplate")}
+                  className="h-7 w-7 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                  onClick={onOpenTemplates}
+                >
+                  <LayoutTemplate className="h-3.5 w-3.5" />
+                </GatedButton>
+              )}
+
+              {availableChannels.length > 1 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/70">
+                    {(() => {
+                      const Icon = CHANNEL_ICONS[selectedChannel];
+                      return <Icon className="size-3.5 shrink-0" />;
+                    })()}
+                    {t(`channel.${selectedChannel}`)}
+                    <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="border-border bg-popover">
+                    {availableChannels.map((ct) => {
+                      const Icon = CHANNEL_ICONS[ct];
+                      return (
+                        <DropdownMenuItem key={ct} onClick={() => handleSelectChannel(ct)}>
+                          <Icon className="mr-2 size-3.5 shrink-0" />
+                          {t(`channel.${ct}`)}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -1615,101 +1676,23 @@ export function MessageComposer({
       ) : (
         <div className="relative flex items-end gap-2">
           {!isComment && (
-            <>
-              {/* Attach menu — photo / video / document / voice. Every
-                  channel supports media now (the web widget since Web
-                  Widget v2); `supportsMedia` stays the one switch to turn
-                  the menu off for a future channel that cannot. */}
-              {supportsMedia && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    disabled={inputsDisabled || busy}
-                    title={
-                      readOnly
-                        ? t("readOnlyTitle")
-                        : inputsDisabled
-                          ? undefined
-                          : t("attachMedia")
-                    }
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {busy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Paperclip className="h-4 w-4" />
-                    )}
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="border-border bg-popover">
-                    <DropdownMenuItem onClick={() => imageInputRef.current?.click()}>
-                      <ImageIcon className="mr-2 h-4 w-4" />
-                      {t("photo")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
-                      <Video className="mr-2 h-4 w-4" />
-                      {t("video")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => documentInputRef.current?.click()}>
-                      <FileText className="mr-2 h-4 w-4" />
-                      {t("document")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => void startRecording()}>
-                      <Mic className="mr-2 h-4 w-4" />
-                      {t("voiceNote")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+            <GatedButton
+              variant="ghost"
+              size="sm"
+              canAct={!readOnly && canUseAi}
+              gateReason={readOnly ? sendGateReason : "use AI"}
+              disabled={drafting}
+              title={readOnly ? undefined : t("draftWithAI")}
+              className="h-7 shrink-0 gap-1 px-2 text-xs font-medium text-primary/70 hover:text-primary"
+              onClick={() => void handleDraft()}
+            >
+              {drafting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
               )}
-
-              {/* Interactive message builder — WhatsApp-only. Quick
-                  replies moved to the Snippets tab above (no longer
-                  behind this "+" menu). */}
-              {supportsTemplatesAndInteractive && (
-                <GatedButton
-                  variant="ghost"
-                  size="sm"
-                  canAct={!readOnly}
-                  gateReason={sendGateReason}
-                  disabled={inputsDisabled}
-                  title={readOnly ? undefined : t("interactiveMessage")}
-                  className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                  onClick={() => openInteractiveBuilder()}
-                >
-                  <MessageSquareDashed className="h-4 w-4" />
-                </GatedButton>
-              )}
-
-              {supportsTemplatesAndInteractive && (
-                <GatedButton
-                  variant="ghost"
-                  size="sm"
-                  canAct={!readOnly}
-                  gateReason={sendGateReason}
-                  title={readOnly ? undefined : t("sendTemplate")}
-                  className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                  onClick={onOpenTemplates}
-                >
-                  <LayoutTemplate className="h-4 w-4" />
-                </GatedButton>
-              )}
-
-              <GatedButton
-                variant="ghost"
-                size="sm"
-                canAct={!readOnly && canUseAi}
-                gateReason={readOnly ? sendGateReason : "use AI"}
-                disabled={drafting}
-                title={readOnly ? undefined : t("draftWithAI")}
-                className="h-7 shrink-0 gap-1 px-2 text-xs font-medium text-primary/70 hover:text-primary"
-                onClick={() => void handleDraft()}
-              >
-                {drafting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                <span>{t("aiDraftLabel")}</span>
-              </GatedButton>
-            </>
+              <span>{t("aiDraftLabel")}</span>
+            </GatedButton>
           )}
 
           {isComment && mentionCandidates.length > 0 && (
@@ -1797,7 +1780,7 @@ export function MessageComposer({
                 // The placeholder text also surfaces the read-only state.
                 title={readOnly ? t("readOnlyTitle") : undefined}
                 className={cn(
-                  "min-h-10 w-full resize-none rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors",
+                  "min-h-12 w-full resize-none rounded-xl border px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors",
                   isComment
                     ? "border-amber-500/40 bg-amber-500/5 focus:border-amber-500/70"
                     : "border-border bg-muted focus:border-primary/50",
@@ -1832,7 +1815,7 @@ export function MessageComposer({
           `items-end` buttons below the textarea. Indented to line up
           under the textarea left edge. */}
       {!draft && !recording && !isComment && (
-        <p className="mt-1 pl-[5.5rem] text-[10px] text-muted-foreground">
+        <p className="mt-1 pl-[4.5rem] text-[10px] text-muted-foreground">
           {t("draftHint")}
         </p>
       )}
