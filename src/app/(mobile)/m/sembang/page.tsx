@@ -26,7 +26,10 @@ export default function MobileSembangPage() {
   useEffect(() => {
     fetch("/api/sembang/channels")
       .then((r) => r.json())
-      .then((data: SembangChannelSummary[]) => setChannels(Array.isArray(data) ? data : []))
+      .then((data: { channels?: SembangChannelSummary[] } | SembangChannelSummary[]) => {
+        const list = Array.isArray(data) ? data : ((data as { channels?: SembangChannelSummary[] }).channels ?? []);
+        setChannels(list);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);

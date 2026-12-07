@@ -43,9 +43,11 @@ export default function MobileSembangThreadPage({
     // Load channel name from channel list
     fetch("/api/sembang/channels")
       .then((r) => r.json())
-      .then((channels) => {
+      .then((data) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const ch = Array.isArray(channels) ? channels.find((c: any) => c.id === channelId) : null;
+        const channels = Array.isArray(data) ? data : ((data as any).channels ?? []);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const ch = channels.find((c: any) => c.id === channelId);
         if (ch) setChannelName(ch.isDm ? (ch.dmParticipantNames?.[0] ?? "DM") : ch.name);
       })
       .catch(console.error);
