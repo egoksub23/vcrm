@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRealtime } from "@/hooks/use-realtime";
 import type { Conversation } from "@/types";
 
 function getInitials(name: string | undefined) {
@@ -27,13 +28,23 @@ export default function MobileInboxPage() {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    fetch("/api/conversations")
+  const fetchConversations = useCallback(() => {
+    return fetch("/api/conversations")
       .then((r) => r.json())
       .then((data: Conversation[]) => setConversations(Array.isArray(data) ? data : []))
-      .catch(console.error)
-      .finally(() => setLoading(false));
+      .catch(console.error);
   }, []);
+
+  useEffect(() => {
+    fetchConversations().finally(() => setLoading(false));
+  }, [fetchConversations]);
+
+  // Refresh list when new messages arrive so unread + order stay current
+  useRealtime({
+    channelName: "inbox-list",
+    onConversationEvent: () => { void fetchConversations(); },
+    onMessageEvent: () => { void fetchConversations(); },
+  });
 
   return (
     <div className="flex flex-col h-full">

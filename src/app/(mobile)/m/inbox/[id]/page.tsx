@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, use } from "react";
+import { useCallback, useEffect, useRef, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRealtime } from "@/hooks/use-realtime";
 import type { Conversation, Message } from "@/types";
 
 function formatTime(iso: string): string {
@@ -24,6 +25,12 @@ export default function MobileInboxThreadPage({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const fetchMessages = useCallback(async () => {
+    const msgs: Message[] = await fetch(`/api/conversations/${id}/messages`).then((r) => r.json());
+    setMessages(Array.isArray(msgs) ? msgs : []);
+  }, [id]);
 
   useEffect(() => {
     Promise.all([
@@ -39,9 +46,29 @@ export default function MobileInboxThreadPage({
       .finally(() => setLoading(false));
   }, [id]);
 
+  // Scroll to bottom — smart: only if near bottom already
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = listRef.current;
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (nearBottom || messages.length <= 20) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages]);
+
+  // Live incoming messages via SSE
+  useRealtime({
+    channelName: `conversation-${id}`,
+    onMessageEvent: (event) => {
+      if (event.eventType === "INSERT" && event.new.conversation_id === id) {
+        // Append optimistically, then confirm with a refetch
+        setMessages((prev) => {
+          if (prev.find((m) => m.id === event.new.id)) return prev;
+          return [...prev, event.new];
+        });
+      }
+    },
+  });
 
   async function sendMessage() {
     const trimmed = text.trim();
@@ -58,8 +85,7 @@ export default function MobileInboxThreadPage({
           content_text: trimmed,
         }),
       });
-      const msgs: Message[] = await fetch(`/api/conversations/${id}/messages`).then((r) => r.json());
-      setMessages(Array.isArray(msgs) ? msgs : []);
+      await fetchMessages();
     } catch (err) {
       console.error(err);
       setText(trimmed);
@@ -87,7 +113,7 @@ export default function MobileInboxThreadPage({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+      <div ref={listRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
         {loading ? (
           <div className="flex items-center justify-center h-20">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
