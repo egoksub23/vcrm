@@ -79,7 +79,7 @@ export async function sendSembangPushNotifications(opts: SendOptions): Promise<v
   const payload = JSON.stringify({
     title: 'New message',
     body: bodyPreview,
-    url: `/sembang?channel=${opts.channelId}`,
+    url: `/m/sembang?c=${opts.channelId}`,
     messageId: opts.messageId,
   })
 

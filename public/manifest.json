@@ -2,7 +2,7 @@
   "name": "Vircle Halo",
   "short_name": "Halo",
   "description": "Vircle Halo — WhatsApp shared inbox and business automation.",
-  "start_url": "/",
+  "start_url": "/m/inbox",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#2d5be3",
