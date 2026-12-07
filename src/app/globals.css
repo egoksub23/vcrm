@@ -332,3 +332,5 @@ html[data-mode="dark"] {
   pointer-events: none;
   color: var(--muted-foreground);
 }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

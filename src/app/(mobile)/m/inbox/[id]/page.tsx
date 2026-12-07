@@ -41,6 +41,17 @@ export default function MobileInboxThreadPage({
         const conv = Array.isArray(convs) ? convs.find((c) => c.id === id) ?? null : null;
         setConversation(conv);
         setMessages(Array.isArray(msgs) ? msgs : []);
+        // Mark as read if there are unread messages
+        if (conv && (conv.unread_count ?? 0) > 0) {
+          void fetch("/api/conversations/bulk", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "markRead",
+              convs: [{ id: conv.id, status: conv.status, unread_count: conv.unread_count }],
+            }),
+          });
+        }
       })
       .catch(console.error)
       .finally(() => setLoading(false));

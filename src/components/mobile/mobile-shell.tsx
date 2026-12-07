@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { BottomNav } from "./bottom-nav";
+import { MobileUnreadProvider } from "./mobile-unread-context";
 
 function MobileShellInner({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -40,7 +41,9 @@ function MobileShellInner({ children }: { children: React.ReactNode }) {
 export function MobileShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <MobileShellInner>{children}</MobileShellInner>
+      <MobileUnreadProvider>
+        <MobileShellInner>{children}</MobileShellInner>
+      </MobileUnreadProvider>
     </AuthProvider>
   );
 }

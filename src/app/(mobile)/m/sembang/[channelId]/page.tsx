@@ -56,6 +56,9 @@ export default function MobileSembangThreadPage({
       })
       .catch(console.error);
 
+    // Mark channel as read when thread is opened
+    void fetch(`/api/sembang/channels/${channelId}/read`, { method: "POST" });
+
     fetchMessages().finally(() => setLoading(false));
   }, [channelId, fetchMessages]);
 
