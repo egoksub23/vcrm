@@ -132,6 +132,17 @@ export function buildSystemPromptParts(args: SystemPromptArgs): { stable: string
     // (e.g. a prior bot turn saying "our team will handle it") and manufacture
     // a vague response instead of routing to a human.
     variable = `No knowledge base articles were retrieved for this question. Unless you can answer with complete confidence from the conversation alone, reply with exactly ${HANDOFF_SENTINEL} so a human agent can help.`
+  } else if (mode === 'draft') {
+    // No articles matched in draft mode either. Without this explicit notice
+    // the model silently falls back on its own training data and fabricates
+    // plausible-sounding but incorrect business-specific answers (e.g. made-up
+    // steps for "how do I update my phone number?"). Tell it clearly that there
+    // is nothing to draw on so it produces an honest "I'll check and follow up"
+    // rather than a hallucinated procedure.
+    variable =
+      'No knowledge base articles were retrieved for this question. ' +
+      'Do not use your general training knowledge to answer — that would produce incorrect business-specific information. ' +
+      'Instead, write a brief reply saying you will check and get back to the customer.'
   }
 
   return { stable, variable }
