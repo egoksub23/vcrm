@@ -26,6 +26,7 @@ import {
   handleTemplateWebhookChange,
   isTemplateWebhookField,
 } from '@/lib/whatsapp/template-webhook'
+import { sendInboxPushNotifications } from '@/lib/inbox/push-notify'
 
 // The `after()` callback in POST runs within this route's max duration.
 // Inbound processing can fan out to per-media Meta verification calls, so
@@ -1061,6 +1062,19 @@ async function processMessage(
     content_type: contentType,
     text: contentText,
   })
+
+  // Push notification to agents on mobile. Fire-and-forget — a push
+  // failure must never block the webhook ack. Only fires for inbound
+  // text; media/reactions have no preview text to show.
+  if (contentText) {
+    sendInboxPushNotifications({
+      accountId,
+      conversationId: conversation.id,
+      contactName: contactRecord.name ?? null,
+      contactPhone: contactRecord.phone ?? null,
+      messageText: contentText,
+    }).catch((err) => console.error('[inbox-push] dispatch failed:', err))
+  }
 }
 
 async function parseMessageContent(
