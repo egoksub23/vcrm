@@ -26,6 +26,8 @@ export interface AccountPlatform {
   suspendedReason: string | null;
   /** When the workspace will be deleted, if the owner or the operator asked (migration 153). */
   deletionDueAt: string | null;
+  /** Null = new tenant who hasn't completed the first-login onboarding wizard (migration 241). */
+  onboardingCompletedAt: string | null;
 }
 
 export const DEFAULT_PLATFORM: AccountPlatform = {
@@ -35,6 +37,7 @@ export const DEFAULT_PLATFORM: AccountPlatform = {
   features: {},
   suspendedReason: null,
   deletionDueAt: null,
+  onboardingCompletedAt: "default", // treated as "not a new tenant" when the row doesn't exist
 };
 
 /** The flags the operator console offers. Add a key here to add a toggle. */
@@ -89,6 +92,10 @@ export function parsePlatformRow(row: unknown): AccountPlatform {
         : null,
     deletionDueAt:
       typeof row.deletion_due_at === "string" && row.deletion_due_at ? row.deletion_due_at : null,
+    onboardingCompletedAt:
+      typeof row.onboarding_completed_at === "string" && row.onboarding_completed_at
+        ? row.onboarding_completed_at
+        : null,
   };
 }
 

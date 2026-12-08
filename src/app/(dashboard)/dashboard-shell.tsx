@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -58,8 +59,10 @@ function setSidebarPinnedStorage(value: boolean): void {
 }
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
-  const { user, loading, accountSuspended } = useAuth();
+  const { user, loading, accountSuspended, platform, isOwner, isAdmin } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const { data: session } = useSession();
   const t = useTranslations("DashboardShell");
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
@@ -87,6 +90,42 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router]);
 
+  // Multi-account: if the user has multiple workspaces but hasn't picked one,
+  // redirect to the account picker before showing any dashboard content.
+  const sessionUser = session?.user as
+    | { accounts?: unknown[]; active_account_id?: string | null }
+    | undefined;
+  const needsPicker =
+    !loading &&
+    !!user &&
+    Array.isArray(sessionUser?.accounts) &&
+    (sessionUser?.accounts?.length ?? 0) > 0 &&
+    !sessionUser?.active_account_id;
+
+  useEffect(() => {
+    if (needsPicker) {
+      router.push(`/select-account?next=${encodeURIComponent(pathname ?? "/dashboard")}`);
+    }
+  }, [needsPicker, pathname, router]);
+
+  // Onboarding: new tenant owners/admins who haven't completed the wizard
+  // are redirected to /onboarding. `onboardingCompletedAt === null` means
+  // the row was found but the wizard hasn't been finished yet (DEFAULT_PLATFORM
+  // uses "default" as a sentinel so pre-existing tenants without a row are skipped).
+  const needsOnboarding =
+    !loading &&
+    !!user &&
+    !needsPicker &&
+    platform.onboardingCompletedAt === null &&
+    (isOwner || isAdmin) &&
+    pathname !== "/onboarding";
+
+  useEffect(() => {
+    if (needsOnboarding) {
+      router.push("/onboarding");
+    }
+  }, [needsOnboarding, router]);
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
@@ -99,6 +138,8 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return null;
+  if (needsPicker) return null;
+  if (needsOnboarding) return null;
 
   // The operator suspended this workspace (migration 132): explain, don't
   // render a dashboard whose every request will be refused.

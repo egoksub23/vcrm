@@ -20,6 +20,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
+import type { AccountSummary } from "@/types/next-auth";
 
 // ── Credentials: bcrypt against auth.users.encrypted_password ───────────────
 
@@ -100,6 +101,47 @@ async function findOrCreateOAuthUser(
   return created[0].id;
 }
 
+// ── Multi-account: resolve which workspaces a user belongs to ────────────────
+// Returns the list of additional workspace memberships from
+// user_account_memberships. The user's primary workspace (from profiles) is
+// included only when it differs from at least one membership, so callers can
+// build a full unified list by combining profile + memberships.
+
+async function resolveUserAccounts(userId: string): Promise<{
+  profileAccountId: string | null;
+  memberships: AccountSummary[];
+}> {
+  try {
+    const { createAdminPgDb } = await import("@/lib/postgres/db");
+    const adminDb = createAdminPgDb();
+
+    const [profileRes, membRes] = await Promise.all([
+      adminDb
+        .from("profiles")
+        .select("account_id")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      adminDb
+        .from("user_account_memberships")
+        .select("account_id, role, accounts(name)")
+        .eq("user_id", userId),
+    ]);
+
+    const profileAccountId = (profileRes.data as { account_id?: string } | null)?.account_id ?? null;
+
+    type MemRow = { account_id: string; role: string; accounts?: { name?: string } | null };
+    const memberships: AccountSummary[] = ((membRes.data ?? []) as MemRow[]).map((m) => ({
+      id: m.account_id,
+      name: m.accounts?.name ?? "",
+      role: m.role,
+    }));
+
+    return { profileAccountId, memberships };
+  } catch {
+    return { profileAccountId: null, memberships: [] };
+  }
+}
+
 // ── Auth.js config ───────────────────────────────────────────
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -151,17 +193,71 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
 
-    async jwt({ token, user }) {
-      // Persist the auth.users UUID into the JWT sub on first sign-in.
+    async jwt({ token, user, trigger, session }) {
+      // On initial sign-in: persist user id and resolve workspace memberships.
       if (user?.id) {
         token.sub = user.id;
         token.email = user.email ?? undefined;
+
+        const { profileAccountId, memberships } = await resolveUserAccounts(user.id);
+
+        if (memberships.length > 0) {
+          // User has cross-workspace access. Build a unified list that includes
+          // the home workspace (from profiles) if it isn't already in memberships.
+          const allAccounts: AccountSummary[] = [...memberships];
+          if (profileAccountId && !memberships.find((m) => m.id === profileAccountId)) {
+            // Need the home workspace name too.
+            try {
+              const { createAdminPgDb } = await import("@/lib/postgres/db");
+              const adminDb = createAdminPgDb();
+              const { data: acct } = await adminDb
+                .from("accounts")
+                .select("name")
+                .eq("id", profileAccountId)
+                .maybeSingle();
+              allAccounts.unshift({
+                id: profileAccountId,
+                name: (acct as { name?: string } | null)?.name ?? "",
+                role: "admin",
+              });
+            } catch {
+              allAccounts.unshift({ id: profileAccountId, name: "", role: "admin" });
+            }
+          }
+          token.accounts = allAccounts;
+          // No pre-selection — the client shows the picker.
+          token.active_account_id = null;
+        } else {
+          // Single-workspace (the common case). Pre-select the home workspace.
+          token.active_account_id = profileAccountId;
+          token.accounts = undefined;
+        }
       }
+
+      // Session update triggered by the account-picker (`useSession().update()`).
+      // Validate the requested account is in the user's known list before accepting.
+      if (trigger === "update" && session && typeof session === "object") {
+        const req = session as { active_account_id?: unknown };
+        if (typeof req.active_account_id === "string") {
+          const allowed =
+            token.accounts?.some((a) => a.id === req.active_account_id) ||
+            // Single-account user requesting their own account is always fine.
+            token.active_account_id === req.active_account_id;
+          if (allowed) {
+            token.active_account_id = req.active_account_id;
+          }
+        }
+      }
+
       return token;
     },
 
     async session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
+      session.user.active_account_id = (token.active_account_id as string | null | undefined) ?? null;
+      if (token.accounts) {
+        session.user.accounts = token.accounts as AccountSummary[];
+      }
       return session;
     },
   },

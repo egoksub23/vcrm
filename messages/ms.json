@@ -13,7 +13,9 @@
     "signIn": "Log masuk",
     "noAccount": "Belum mempunyai akaun?",
     "createAccount": "Cipta akaun",
-    "linkExpired": "Pautan itu telah tamat tempoh atau sudah digunakan. Log masuk, atau gunakan \"Lupa kata laluan\" untuk mendapatkan yang baharu."
+    "linkExpired": "Pautan itu telah tamat tempoh atau sudah digunakan. Log masuk, atau gunakan \"Lupa kata laluan\" untuk mendapatkan yang baharu.",
+    "signInWithPassword": "Log masuk dengan kata laluan",
+    "invalidCredentials": "E-mel atau kata laluan tidak sah"
   },
   "Sidebar": {
     "title": "Halo",

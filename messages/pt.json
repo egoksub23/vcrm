@@ -12,7 +12,9 @@
     "signingIn": "Entrando...",
     "signIn": "Entrar",
     "noAccount": "Não tem uma conta?",
-    "createAccount": "Criar conta"
+    "createAccount": "Criar conta",
+    "signInWithPassword": "Entrar com senha",
+    "invalidCredentials": "E-mail ou senha inválidos"
   },
   "Sidebar": {
     "title": "Modelo de CRM para WhatsApp",

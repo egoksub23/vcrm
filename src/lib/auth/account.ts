@@ -136,6 +136,18 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   if (!session?.user?.id) throw new UnauthorizedError();
   const userId = session.user.id;
 
+  // active_account_id is set by the account-picker when a user belongs to
+  // more than one workspace (migration 240). For single-workspace users it
+  // equals their profile's account_id.
+  const activeAccountId = (session.user as { active_account_id?: string | null })
+    .active_account_id ?? null;
+
+  // A multi-account user who hasn't picked a workspace yet cannot proceed.
+  const hasMultipleAccounts = !!(session.user as { accounts?: unknown[] }).accounts?.length;
+  if (hasMultipleAccounts && !activeAccountId) {
+    throw new UnauthorizedError("Select a workspace to continue");
+  }
+
   const adminDb = createAdminPgDb();
 
   const { data, error } = await adminDb
@@ -154,11 +166,37 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     // no way to scope their queries — treat as forbidden.
     throw new ForbiddenError("Profile is not linked to an account");
   }
-  if (!isAccountRole(data.account_role)) {
-    // The DB enum should make this impossible, but a future
-    // migration that broadens the enum without updating TS would
-    // hit this — surface it rather than silently widening.
-    throw new ForbiddenError(`Unknown account role: ${data.account_role}`);
+
+  // Determine the effective account: the one the user switched to (via the
+  // account-picker), or their home workspace from the profile.
+  const isCrossAccount = activeAccountId && activeAccountId !== data.account_id;
+
+  let accountId = data.account_id;
+  let role = data.account_role as string;
+  let customRoleId = (data as { custom_role_id?: string | null }).custom_role_id ?? null;
+
+  if (isCrossAccount) {
+    // Verify the user is a member of the requested workspace.
+    const { data: mem, error: memErr } = await adminDb
+      .from("user_account_memberships")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("account_id", activeAccountId)
+      .maybeSingle();
+
+    if (memErr && !(memErr.code && MISSING_TABLE_CODES.has(memErr.code))) {
+      console.error("[getCurrentAccount] membership fetch error:", memErr);
+      throw new ForbiddenError("Could not verify workspace membership");
+    }
+    if (!mem) throw new ForbiddenError("Not a member of that workspace");
+
+    accountId = activeAccountId;
+    role = mem.role as string;
+    customRoleId = null; // cross-workspace memberships use their explicit role only
+  }
+
+  if (!isAccountRole(role)) {
+    throw new ForbiddenError(`Unknown account role: ${role}`);
   }
 
   // Load the account with a plain point lookup by id rather than an
@@ -177,9 +215,9 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     { data: account, error: accountErr },
     { data: platformRow, error: platformErr },
   ] = await Promise.all([
-    adminDb.from("accounts").select("id, name").eq("id", data.account_id).maybeSingle(),
-    adminDb.from("account_platform").select("status, plan, limits, features, suspended_reason, deletion_due_at")
-      .eq("account_id", data.account_id).maybeSingle(),
+    adminDb.from("accounts").select("id, name").eq("id", accountId).maybeSingle(),
+    adminDb.from("account_platform").select("status, plan, limits, features, suspended_reason, deletion_due_at, onboarding_completed_at")
+      .eq("account_id", accountId).maybeSingle(),
   ]);
 
   if (accountErr) {
@@ -204,12 +242,18 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     throw new ForbiddenError(ACCOUNT_SUSPENDED_MESSAGE);
   }
 
+  // For cross-account access the admin client is used as ctx.supabase because
+  // the user's RLS context (auth.uid()) scopes to their home workspace only.
+  // All existing route handlers filter by accountId explicitly so this is safe
+  // for the MVP; full cross-account RLS policies will follow in a later migration.
+  const supabase = isCrossAccount ? adminDb : createPgDb(userId);
+
   return {
-    supabase: createPgDb(userId),
+    supabase,
     userId,
-    accountId: data.account_id,
-    role: data.account_role,
-    customRoleId: (data as { custom_role_id?: string | null }).custom_role_id ?? null,
+    accountId,
+    role,
+    customRoleId,
     account: { id: account.id, name: account.name },
     platform,
   };

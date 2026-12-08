@@ -13,7 +13,9 @@
     "signIn": "로그인",
     "noAccount": "계정이 없으신가요?",
     "createAccount": "계정 만들기",
-    "linkExpired": "링크가 만료되었거나 이미 사용되었습니다. 로그인하거나 \"비밀번호 찾기\"로 새 링크를 받으세요."
+    "linkExpired": "링크가 만료되었거나 이미 사용되었습니다. 로그인하거나 \"비밀번호 찾기\"로 새 링크를 받으세요.",
+    "signInWithPassword": "비밀번호로 로그인",
+    "invalidCredentials": "이메일 또는 비밀번호가 올바르지 않습니다"
   },
   "Sidebar": {
     "title": "Halo",

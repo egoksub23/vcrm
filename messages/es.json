@@ -12,7 +12,9 @@
     "signingIn": "Iniciando sesión...",
     "signIn": "Iniciar sesión",
     "noAccount": "¿No tienes una cuenta?",
-    "createAccount": "Crear cuenta"
+    "createAccount": "Crear cuenta",
+    "signInWithPassword": "Iniciar sesión con contraseña",
+    "invalidCredentials": "Correo electrónico o contraseña no válidos"
   },
   "Sidebar": {
     "title": "Plantilla de CRM para WhatsApp",

@@ -144,10 +144,12 @@ export async function POST(request: Request) {
     if (seats !== null) platformPatch.limits = { seats };
     if (features && Object.keys(features).length > 0) platformPatch.features = features;
     if (Object.keys(platformPatch).length > 0) {
+      // Upsert so a missing account_platform row is created rather than
+      // silently dropped — handle_new_user creates it, but a timing edge
+      // can leave it absent when this code runs.
       const { error: platformError } = await admin
         .from("account_platform")
-        .update(platformPatch)
-        .eq("account_id", accountId);
+        .upsert({ account_id: accountId, ...platformPatch }, { onConflict: "account_id" });
       if (platformError) console.error("[POST /api/platform/accounts] plan/limits/features failed:", platformError);
     }
 

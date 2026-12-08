@@ -55,7 +55,7 @@ export async function GET() {
           .maybeSingle(),
         adminDb
           .from("account_platform")
-          .select("status, plan, limits, features, suspended_reason, deletion_due_at")
+          .select("status, plan, limits, features, suspended_reason, deletion_due_at, onboarding_completed_at")
           .eq("account_id", profile.account_id)
           .maybeSingle(),
       ]);
