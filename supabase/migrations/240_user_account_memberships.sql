@@ -10,7 +10,7 @@
 CREATE TABLE IF NOT EXISTS user_account_memberships (
   user_id    UUID         NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   account_id UUID         NOT NULL REFERENCES accounts(id)   ON DELETE CASCADE,
-  role       account_role NOT NULL DEFAULT 'admin',
+  role       TEXT         NOT NULL DEFAULT 'admin',
   created_at TIMESTAMPTZ  NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, account_id)
 );
