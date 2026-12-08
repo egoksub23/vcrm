@@ -60,7 +60,23 @@ export async function runWrapUpJob(args: {
     })
   }
 
-  const messages = await buildConversationContext(db, conversationId, TRANSCRIPT_MESSAGES)
+  // For the closing note, only summarise the current session (since the last
+  // time this conversation was reopened).  The summary job still uses the full
+  // transcript, so the session-boundary lookup is task-specific.
+  let sessionSince: string | null = null
+  if (task === 'closing_note') {
+    const { data: lastReopen } = await db
+      .from('conversation_events')
+      .select('created_at')
+      .eq('conversation_id', conversationId)
+      .eq('event_type', 'reopened')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    sessionSince = (lastReopen as { created_at?: string } | null)?.created_at ?? null
+  }
+
+  const messages = await buildConversationContext(db, conversationId, TRANSCRIPT_MESSAGES, sessionSince)
   if (messages.length === 0) {
     throw new AiError('There is nothing in this conversation to work from yet.', { code: 'no_messages', status: 400 })
   }

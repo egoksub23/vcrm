@@ -26,7 +26,7 @@ export function buildClosingNotePrompt(args: { labels: LabelCandidate[]; languag
 
   return [
     'You write the internal closing note an agent files when closing a customer conversation.',
-    `Write the note in ${args.language}, in one to three short sentences: what the customer wanted, what was done, and how it ended. Use only what is in the conversation. Never invent facts, names, numbers or promises. If the conversation gives too little to say, write a short neutral note instead of guessing.`,
+    `Write the note in ${args.language}, in one to two short sentences covering only this session: the problem and how it was resolved. Be direct and concise — no preamble, no filler. Use only what is in the conversation. Never invent facts, names, numbers or promises. If the conversation gives too little to say, write a short neutral note instead of guessing.`,
     labelBlock,
     'Reply with JSON only, no other text: {"note":"...","label":"<exact label name or null>"}',
     UNTRUSTED,

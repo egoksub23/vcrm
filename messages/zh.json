@@ -499,21 +499,22 @@
       "note": "关闭备注",
       "teamOnly": "仅您的团队可见"
     },
-    "closeDialog": {
-      "title": "关闭对话",
-      "titleBulk": "关闭 {count} 个对话",
-      "descriptionBulk": "需要填写一条关闭备注——它会保存到这 {count} 个对话中的每一个。",
-      "description": "添加关闭备注（必填），方便日后查看此对话的人了解问题是如何解决的。",
-      "notePlaceholder": "例如：退款已处理，客户已确认收款。",
-      "cancel": "取消",
-      "close": "关闭",
-      "closing": "正在关闭...",
-      "aiBudget": "本月的 AI 额度已用完。请自行撰写备注。",
-      "aiFailed": "无法起草备注。请自行撰写。",
-      "aiDrafting": "正在根据聊天内容起草备注…",
-      "aiHint": "由 AI 起草。关闭前请先编辑。",
-      "aiRedo": "重新起草",
-      "applyLabel": "同时添加标签“{name}”"
+    “closeDialog”: {
+      “title”: “关闭对话”,
+      “titleBulk”: “关闭 {count} 个对话”,
+      “descriptionBulk”: “关闭备注可选——如填写，将保存到这 {count} 个对话中的每一个。”,
+      “description”: “关闭备注可选——留空即可不填备注直接关闭。”,
+      “notePlaceholder”: “例如：退款已处理，客户已确认收款。”,
+      “cancel”: “取消”,
+      “close”: “关闭”,
+      “closing”: “正在关闭...”,
+      “aiBudget”: “本月的 AI 额度已用完。”,
+      “aiFailed”: “无法起草备注。请自行撰写。”,
+      “aiDraft”: “起草关闭摘要”,
+      “aiDrafting”: “正在根据本次会话内容起草摘要…”,
+      “aiHint”: “AI 已起草——关闭前请先编辑。”,
+      “aiRedo”: “重新起草”,
+      “applyLabel”: “同时添加标签”{name}””
     },
     "sessionLog": {
       "heading": "会话日志",

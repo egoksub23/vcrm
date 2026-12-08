@@ -37,16 +37,11 @@ interface CloseConversationDialogProps {
 }
 
 /**
- * Shown when closing a conversation — klink.cloud parity
- * (docs.klink.cloud/settings/dispositions-and-wrap-up): closing requires
- * a wrap-up note. Unlike HandoffNoteDialog's note, this one is required —
- * "Close" stays disabled until there's non-whitespace text — matching the
- * `conversation_events_close_requires_note` DB CHECK (migration 065) that
- * enforces the same rule server-side.
- *
- * With AI set up, opening it asks the "closing note" job for a draft note
- * and one suggested existing label. The agent edits (or ignores) both
- * before closing, so the required note and the audit trail are unchanged.
+ * Shown when closing a conversation. The closure note is optional (migration
+ * 239 relaxed the original required-note constraint from migration 065). With
+ * AI set up the agent can click "Draft closing summary" to get a lazy AI draft
+ * scoped to the current session only; they can edit it, ignore it, or close
+ * without any note at all.
  */
 export function CloseConversationDialog({
   open,
@@ -60,6 +55,7 @@ export function CloseConversationDialog({
   const locale = useLocale();
   const [note, setNote] = useState("");
   const [drafting, setDrafting] = useState(false);
+  const [draftedOnce, setDraftedOnce] = useState(false);
   const [aiAvailable, setAiAvailable] = useState(true);
   const [aiError, setAiError] = useState<string | null>(null);
   const [label, setLabel] = useState<SuggestedLabel | null>(null);
@@ -89,10 +85,11 @@ export function CloseConversationDialog({
         else if (data.code !== "no_messages") setAiError(data.code === "budget_exceeded" ? t("aiBudget") : t("aiFailed"));
         return;
       }
-      // Never overwrite something the agent already typed on open.
+      // Never overwrite something the agent already typed, unless explicitly re-drafting.
       if (replaceExisting || !noteRef.current.trim()) setNote(String(data.note ?? ""));
       setLabel(data.label ?? null);
       setApplyLabel(true);
+      setDraftedOnce(true);
     } catch {
       if (mine === seq.current) setAiError(t("aiFailed"));
     } finally {
@@ -100,7 +97,8 @@ export function CloseConversationDialog({
     }
   }
 
-  // Each time the dialog opens: start clean, then ask for a draft.
+  // Each time the dialog opens: start clean (no auto-draft — agent clicks
+  // "Draft closing summary" when they want one).
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -108,10 +106,10 @@ export function CloseConversationDialog({
       setNote("");
       setLabel(null);
       setAiError(null);
+      setDraftedOnce(false);
     }
   }
   useEffect(() => {
-    if (open && aiEligible) void draft(false);
     return () => {
       // Abandon an in-flight draft when the dialog closes or the chat changes.
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,7 +118,7 @@ export function CloseConversationDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, conversationId]);
 
-  const canConfirm = note.trim().length > 0 && !busy;
+  const canConfirm = !busy;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -136,18 +134,37 @@ export function CloseConversationDialog({
 
         {aiEligible && (
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              {drafting ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5 text-primary" />}
-              {drafting ? t("aiDrafting") : t("aiHint")}
-            </span>
-            <button
-              type="button"
-              onClick={() => void draft(true)}
-              disabled={drafting || busy}
-              className="font-medium text-primary hover:underline disabled:opacity-50"
-            >
-              {t("aiRedo")}
-            </button>
+            {drafting ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="size-3.5 animate-spin" />
+                {t("aiDrafting")}
+              </span>
+            ) : draftedOnce ? (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="size-3.5 text-primary" />
+                  {t("aiHint")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void draft(true)}
+                  disabled={busy}
+                  className="font-medium text-primary hover:underline disabled:opacity-50"
+                >
+                  {t("aiRedo")}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void draft(false)}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline disabled:opacity-50"
+              >
+                <Sparkles className="size-3.5" />
+                {t("aiDraft")}
+              </button>
+            )}
           </div>
         )}
 

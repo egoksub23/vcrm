@@ -11,9 +11,9 @@ const NOTE_MAX = 1000
  * Body: { conversation_ids: string[], note: string }
  * → { succeeded: string[], failed: { id, error }[] }
  *
- * Closes conversations with the required closing note. It is the one
- * server-side place a UI close goes through, so the `conversation_closed`
- * trigger is dispatched exactly once per conversation that was actually open.
+ * Closes conversations with an optional closing note (migration 239 made the
+ * note optional). It is the one server-side place a UI close goes through, so
+ * the `conversation_closed` trigger is dispatched exactly once per open conversation.
  * The close itself runs as the signed-in user (the database checks
  * `conversations.manage` and requires the note); the automations run after the
  * response, so a slow AI step never holds the agent's screen.
@@ -29,7 +29,6 @@ export async function POST(request: Request) {
     if (ids.length === 0 || ids.length > MAX_IDS) {
       return NextResponse.json({ error: `Send between 1 and ${MAX_IDS} conversation ids` }, { status: 400 })
     }
-    if (!note) return NextResponse.json({ error: 'A closure note is required to close a conversation' }, { status: 400 })
 
     const admin = createAdminPgDb()
     const succeeded: string[] = []

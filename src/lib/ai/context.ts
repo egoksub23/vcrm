@@ -78,8 +78,9 @@ export async function buildConversationContext(
   db: PgDb,
   conversationId: string,
   limit: number = aiContextMessageLimit(),
+  since?: string | null,
 ): Promise<ChatMessage[]> {
-  const { data, error } = await db
+  let q = db
     .from('messages')
     .select('sender_type, content_text, content_type')
     .eq('conversation_id', conversationId)
@@ -88,6 +89,8 @@ export async function buildConversationContext(
     .eq('is_internal', false)
     // A reply that failed to send was never seen by the customer.
     .neq('status', 'failed')
+  if (since) q = q.gte('created_at', since)
+  const { data, error } = await q
     .order('created_at', { ascending: false })
     .limit(limit)
 
