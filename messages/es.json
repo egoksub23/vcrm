@@ -2892,7 +2892,10 @@
     "signingOut": "Cerrando sesión…",
     "signOutSwitch": "Cerrar sesión y usar otro correo",
     "createAndJoin": "Crear cuenta y unirse",
-    "haveAccount": "Ya tengo una cuenta"
+    "haveAccount": "Ya tengo una cuenta",
+    "continueWithGoogle": "Continuar con Google",
+    "continueWithMicrosoft": "Continuar con Microsoft",
+    "or": "o"
   },
   "Notifications": {
     "title": "Notificaciones",

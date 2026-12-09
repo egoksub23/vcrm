@@ -4502,7 +4502,10 @@
     "createAndJoin": "创建账户并加入",
     "haveAccount": "我已有账户",
     "targetedEmail": "此邀请发送给 <bold>{email}</bold>。",
-    "emailMismatch": "此邀请发送给 {invited}，但你当前登录的是 {current}。请退出登录，并使用 {invited} 登录以接受邀请。"
+    "emailMismatch": "此邀请发送给 {invited}，但你当前登录的是 {current}。请退出登录，并使用 {invited} 登录以接受邀请。",
+    "continueWithGoogle": "使用 Google 继续",
+    "continueWithMicrosoft": "使用 Microsoft 继续",
+    "or": "或"
   },
   "Notifications": {
     "title": "通知",

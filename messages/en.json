@@ -2628,8 +2628,8 @@
         "teamDeleted": "Team deleted",
         "edit": "Edit team",
         "iconLabel": "Icon (optional)",
-      "iconNone": "No icon (default #)",
-      "nameLabel": "Name",
+        "iconNone": "No icon (default #)",
+        "nameLabel": "Name",
         "namePlaceholder": "e.g. Tech Support",
         "descriptionLabel": "Description",
         "descriptionPlaceholder": "What this team handles (optional)",
@@ -5292,7 +5292,10 @@
     "createAndJoin": "Create account & join",
     "haveAccount": "I already have an account",
     "targetedEmail": "This invite is for <bold>{email}</bold>.",
-    "emailMismatch": "This invite is for {invited}, but you are signed in as {current}. Sign out and sign in with {invited} to accept it."
+    "emailMismatch": "This invite is for {invited}, but you are signed in as {current}. Sign out and sign in with {invited} to accept it.",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithMicrosoft": "Continue with Microsoft",
+    "or": "or"
   },
   "Notifications": {
     "title": "Notifications",

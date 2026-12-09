@@ -5269,7 +5269,10 @@
     "createAndJoin": "계정 만들고 참여하기",
     "haveAccount": "이미 계정이 있습니다",
     "targetedEmail": "이 초대는 <bold>{email}</bold>용입니다.",
-    "emailMismatch": "이 초대는 {invited}용이지만 현재 {current}(으)로 로그인되어 있습니다. 로그아웃 후 {invited}(으)로 로그인하여 수락하세요."
+    "emailMismatch": "이 초대는 {invited}용이지만 현재 {current}(으)로 로그인되어 있습니다. 로그아웃 후 {invited}(으)로 로그인하여 수락하세요.",
+    "continueWithGoogle": "Google로 계속",
+    "continueWithMicrosoft": "Microsoft로 계속",
+    "or": "또는"
   },
   "Notifications": {
     "title": "알림",

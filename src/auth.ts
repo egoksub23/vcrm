@@ -67,7 +67,7 @@ async function verifyCredentials(
 async function findOrCreateOAuthUser(
   email: string,
   name: string,
-): Promise<{ id: string; isNew: boolean }> {
+): Promise<string> {
   const { getPool } = await import("@/lib/postgres/client");
   const sql = getPool();
 
@@ -78,7 +78,7 @@ async function findOrCreateOAuthUser(
        AND deleted_at IS NULL
      LIMIT 1
   ` as unknown as Array<{ id: string }>;
-  if (existing.length > 0) return { id: existing[0].id, isNew: false };
+  if (existing.length > 0) return existing[0].id;
 
   // New OAuth user — INSERT directly so handle_new_user trigger fires and
   // builds the profile + account exactly as it did via GoTrue.
@@ -98,49 +98,7 @@ async function findOrCreateOAuthUser(
     RETURNING id
   ` as unknown as Array<{ id: string }>;
   if (created.length === 0) throw new Error("OAuth user creation failed");
-  return { id: created[0].id, isNew: true };
-}
-
-// ── Auto-redeem: move a brand-new SSO user into their invited workspace ───────
-// Only called when findOrCreateOAuthUser creates a fresh auth.users row.
-// Finds the first pending, non-expired invitation for the email and moves
-// the user's profile from the auto-generated empty workspace to the invited
-// account. The orphaned empty workspace is left in place (harmless).
-
-async function autoRedeemInvitation(userId: string, email: string): Promise<void> {
-  try {
-    const { createAdminPgDb } = await import("@/lib/postgres/db");
-    const adminDb = createAdminPgDb();
-
-    type InviteRow = { id: string; account_id: string; role: string };
-    const { data: invite } = await adminDb
-      .from("account_invitations")
-      .select("id, account_id, role")
-      .ilike("email", email)
-      .is("used_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle() as { data: InviteRow | null };
-
-    if (!invite) return;
-
-    // Move the profile to the invited account and mark the invite accepted.
-    await Promise.all([
-      adminDb
-        .from("profiles")
-        .update({ account_id: invite.account_id, account_role: invite.role })
-        .eq("user_id", userId),
-      adminDb
-        .from("account_invitations")
-        .update({ accepted_at: new Date().toISOString(), accepted_by_user_id: userId })
-        .eq("id", invite.id),
-    ]);
-  } catch (err) {
-    // Best-effort — a failure here just means the user lands in their own
-    // new workspace and can still redeem manually via the invite link.
-    console.error("[auth] autoRedeemInvitation failed:", err);
-  }
+  return created[0].id;
 }
 
 // ── Multi-account: resolve which workspaces a user belongs to ────────────────
@@ -227,14 +185,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user && account) {
         if (account.type === "oauth" && user.email) {
           try {
-            const { id: dbUserId, isNew } = await findOrCreateOAuthUser(
+            const dbUserId = await findOrCreateOAuthUser(
               user.email,
               user.name ?? user.email,
             );
             token.sub = dbUserId;
-            if (isNew) {
-              await autoRedeemInvitation(dbUserId, user.email);
-            }
           } catch (err) {
             console.error("[auth] OAuth user resolution failed:", err);
           }

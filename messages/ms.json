@@ -4502,7 +4502,10 @@
     "createAndJoin": "Cipta akaun & sertai",
     "haveAccount": "Saya sudah mempunyai akaun",
     "targetedEmail": "Jemputan ini untuk <bold>{email}</bold>.",
-    "emailMismatch": "Jemputan ini untuk {invited}, tetapi anda log masuk sebagai {current}. Log keluar dan log masuk dengan {invited} untuk menerimanya."
+    "emailMismatch": "Jemputan ini untuk {invited}, tetapi anda log masuk sebagai {current}. Log keluar dan log masuk dengan {invited} untuk menerimanya.",
+    "continueWithGoogle": "Teruskan dengan Google",
+    "continueWithMicrosoft": "Teruskan dengan Microsoft",
+    "or": "atau"
   },
   "Notifications": {
     "title": "Pemberitahuan",
