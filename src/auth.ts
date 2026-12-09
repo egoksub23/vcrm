@@ -177,29 +177,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
 
   callbacks: {
-    async signIn({ user, account }) {
-      // For OAuth providers, ensure the user exists in auth.users.
-      if (account?.type === "oauth" && user.email) {
-        try {
-          user.id = await findOrCreateOAuthUser(
-            user.email,
-            user.name ?? user.email,
-          );
-        } catch (err) {
-          console.error("[auth] OAuth user creation failed:", err);
-          return false;
-        }
-      }
-      return true;
-    },
-
-    async jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, account, trigger, session }) {
       // On initial sign-in: persist user id and resolve workspace memberships.
-      if (user?.id) {
-        token.sub = user.id;
+      // For OAuth providers the `user.id` is the provider's own ID (e.g. a
+      // Google numeric string), NOT a UUID from our auth.users table, so we
+      // must resolve the real DB UUID here where `account` is available.
+      if (user && account) {
+        if (account.type === "oauth" && user.email) {
+          try {
+            const dbUserId = await findOrCreateOAuthUser(
+              user.email,
+              user.name ?? user.email,
+            );
+            token.sub = dbUserId;
+          } catch (err) {
+            console.error("[auth] OAuth user resolution failed:", err);
+          }
+        } else {
+          // Credentials sign-in: user.id is already our DB UUID.
+          token.sub = user.id;
+        }
         token.email = user.email ?? undefined;
 
-        const { profileAccountId, memberships } = await resolveUserAccounts(user.id);
+        const { profileAccountId, memberships } = await resolveUserAccounts(token.sub!);
 
         if (memberships.length > 0) {
           // User has cross-workspace access. Build a unified list that includes
