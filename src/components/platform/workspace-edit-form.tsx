@@ -4,10 +4,18 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -15,6 +23,13 @@ import { PLATFORM_FEATURES, isFeatureEnabled, parsePlatformRow } from "@/lib/pla
 
 const USAGE_LIMIT_FIELDS = ["contacts", "messages_per_month", "ai_tokens_per_month", "storage_mb", "sign_documents_per_month"] as const;
 type UsageLimitField = (typeof USAGE_LIMIT_FIELDS)[number];
+
+interface WorkspaceUser {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  account_role: string | null;
+}
 
 interface TenantRow {
   id: string;
@@ -95,17 +110,27 @@ export function WorkspaceEditForm({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [users, setUsers] = useState<WorkspaceUser[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceUser | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     void (async () => {
       try {
-        const res = await fetch("/api/platform/accounts", { cache: "no-store" });
-        if (!res.ok) throw new Error(await errorFrom(res, t("loadFailed")));
-        const body = (await res.json()) as { accounts: TenantRow[] };
+        const [accountsRes, usersRes] = await Promise.all([
+          fetch("/api/platform/accounts", { cache: "no-store" }),
+          fetch(`/api/platform/accounts/${id}/users`, { cache: "no-store" }),
+        ]);
+        if (!accountsRes.ok) throw new Error(await errorFrom(accountsRes, t("loadFailed")));
+        const body = (await accountsRes.json()) as { accounts: TenantRow[] };
         const found = body.accounts.find((a) => a.id === id) ?? null;
         if (!found) throw new Error("Workspace not found");
         setRow(found);
         setDraft(toDraft(found));
+        if (usersRes.ok) {
+          const ub = (await usersRes.json()) as { users: WorkspaceUser[] };
+          setUsers(ub.users ?? []);
+        }
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : t("loadFailed"));
       } finally {
@@ -113,6 +138,25 @@ export function WorkspaceEditForm({ id }: { id: string }) {
       }
     })();
   }, [id, t]);
+
+  const handleDeleteUser = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(
+        `/api/platform/accounts/${id}/users/${deleteTarget.user_id}/delete`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) },
+      );
+      if (!res.ok) throw new Error(await errorFrom(res, "Failed to delete user"));
+      toast.success(`${deleteTarget.full_name ?? deleteTarget.email ?? "User"}'s login has been deleted`);
+      setUsers((prev) => prev.filter((u) => u.user_id !== deleteTarget.user_id));
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete user");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const save = async () => {
     if (!draft || !row) return;
@@ -289,6 +333,47 @@ export function WorkspaceEditForm({ id }: { id: string }) {
         </CardContent>
       </Card>
 
+      {/* Members */}
+      {users.length > 0 && (
+        <Card className="border-border bg-card">
+          <CardContent className="space-y-3 p-6">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">Members</h2>
+              <p className="text-xs text-muted-foreground">Delete a member's login to revoke all access. Their history is preserved.</p>
+            </div>
+            <div className="divide-y divide-border rounded-lg border border-border">
+              {users.map((u) => (
+                <div key={u.user_id} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {u.full_name || u.email || "Unknown"}
+                    </p>
+                    {u.full_name && (
+                      <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize text-muted-foreground">
+                      {u.account_role ?? "member"}
+                    </span>
+                    {u.account_role !== "owner" && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteTarget(u)}
+                        className="h-7 w-7 p-0 text-muted-foreground hover:bg-red-500/10 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex justify-end gap-3 pb-8">
         <Button variant="outline" disabled={saving} onClick={() => router.push("/platform")}>
           Cancel
@@ -298,6 +383,34 @@ export function WorkspaceEditForm({ id }: { id: string }) {
           Save changes
         </Button>
       </div>
+
+      {/* Delete user confirm dialog */}
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <DialogContent className="bg-popover border-border sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-popover-foreground">
+              <AlertTriangle className="h-4 w-4 text-red-400" />
+              Delete login for {deleteTarget?.full_name ?? deleteTarget?.email}?
+            </DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              This permanently revokes their ability to log in. All their conversation history,
+              tickets and audit records are preserved and remain visible to admins. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)} className="border-border text-popover-foreground">
+              Cancel
+            </Button>
+            <Button
+              disabled={deleting}
+              onClick={() => void handleDeleteUser()}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {deleting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting…</> : "Delete login"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
