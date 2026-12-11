@@ -18,6 +18,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { PLATFORM_FEATURES, isFeatureEnabled, parsePlatformRow } from "@/lib/platform/features";
 
@@ -31,10 +38,13 @@ interface WorkspaceUser {
   account_role: string | null;
 }
 
+type AuthPolicy = 'any' | 'sso_only' | 'microsoft_only' | 'google_only';
+
 interface TenantRow {
   id: string;
   name: string;
   legal_name?: string | null;
+  auth_policy?: AuthPolicy | null;
   plan: string;
   limits: Record<string, number>;
   features: Record<string, boolean>;
@@ -43,6 +53,7 @@ interface TenantRow {
 interface EditDraft {
   name: string;
   legalName: string;
+  authPolicy: AuthPolicy;
   plan: string;
   seats: string;
   broadcastPerDay: string;
@@ -80,11 +91,19 @@ const USAGE_LIMIT_LABELS: Record<string, string> = {
   sign_documents_per_month: "Sign documents / month",
 };
 
+const AUTH_POLICY_LABELS: Record<AuthPolicy, string> = {
+  any:            "Any method (password + Google + Microsoft)",
+  sso_only:       "SSO only (Google or Microsoft)",
+  microsoft_only: "Microsoft SSO only",
+  google_only:    "Google SSO only",
+};
+
 function toDraft(row: TenantRow): EditDraft {
   const platform = parsePlatformRow({ features: row.features });
   return {
     name: row.name,
     legalName: row.legal_name ?? "",
+    authPolicy: (row.auth_policy ?? "any") as AuthPolicy,
     plan: row.plan,
     seats: typeof row.limits?.seats === "number" ? String(row.limits.seats) : "",
     broadcastPerDay: typeof row.limits?.broadcast_per_day === "number" ? String(row.limits.broadcast_per_day) : "",
@@ -179,6 +198,9 @@ export function WorkspaceEditForm({ id }: { id: string }) {
       if (draft.legalName !== (row.legal_name ?? "")) {
         body.legalName = draft.legalName.trim() || null;
       }
+      if (draft.authPolicy !== (row.auth_policy ?? "any")) {
+        body.authPolicy = draft.authPolicy;
+      }
       const res = await fetch(`/api/platform/accounts/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -250,6 +272,27 @@ export function WorkspaceEditForm({ id }: { id: string }) {
               onChange={(e) => setDraft({ ...draft, legalName: e.target.value })}
             />
             <p className="text-xs text-muted-foreground">Leave blank to clear.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="we-auth-policy">Login policy</Label>
+            <Select
+              value={draft.authPolicy}
+              onValueChange={(v) => setDraft({ ...draft, authPolicy: v as AuthPolicy })}
+            >
+              <SelectTrigger id="we-auth-policy" className="border-border bg-background text-foreground">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-popover border-border">
+                {(Object.keys(AUTH_POLICY_LABELS) as AuthPolicy[]).map((p) => (
+                  <SelectItem key={p} value={p} className="text-popover-foreground">
+                    {AUTH_POLICY_LABELS[p]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Controls which sign-in methods are shown on the invitation acceptance page and enforced at login.
+            </p>
           </div>
         </CardContent>
       </Card>

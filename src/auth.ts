@@ -27,7 +27,7 @@ import type { AccountSummary } from "@/types/next-auth";
 async function verifyCredentials(
   email: string,
   password: string,
-): Promise<{ id: string; email: string; name: string } | null> {
+): Promise<{ id: string; email: string; name: string } | "sso_required" | null> {
   try {
     const [{ default: bcrypt }, { getPool }] = await Promise.all([
       import("bcryptjs"),
@@ -35,23 +35,29 @@ async function verifyCredentials(
     ]);
     const sql = getPool();
     const rows = await sql`
-      SELECT id, email, encrypted_password, raw_user_meta_data
-        FROM auth.users
-       WHERE email             = ${email}
-         AND deleted_at        IS NULL
-         AND email_confirmed_at IS NOT NULL
-         AND is_sso_user       = false
+      SELECT u.id, u.email, u.encrypted_password, u.raw_user_meta_data,
+             COALESCE(a.auth_policy, 'any') AS auth_policy
+        FROM auth.users u
+        LEFT JOIN public.profiles pr ON pr.user_id = u.id
+        LEFT JOIN public.accounts  a  ON a.id = pr.account_id
+       WHERE u.email              = ${email}
+         AND u.deleted_at         IS NULL
+         AND u.email_confirmed_at IS NOT NULL
+         AND u.is_sso_user        = false
     ` as unknown as Array<{
       id: string;
       email: string;
       encrypted_password: string | null;
       raw_user_meta_data: Record<string, unknown> | null;
+      auth_policy: string;
     }>;
     if (rows.length === 0) return null;
     const user = rows[0];
     if (!user.encrypted_password) return null; // OAuth-only account
     const match = await bcrypt.compare(password, user.encrypted_password);
     if (!match) return null;
+    // Policy check: if the workspace requires SSO, reject password login.
+    if (user.auth_policy !== "any") return "sso_required";
     return {
       id: user.id,
       email: user.email,
@@ -155,7 +161,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials?.email as string | undefined;
         const password = credentials?.password as string | undefined;
         if (!email || !password) return null;
-        return verifyCredentials(email, password);
+        const result = await verifyCredentials(email, password);
+        if (result === "sso_required") {
+          // Throw so NextAuth surfaces a specific error code the login page can read.
+          throw new Error("sso_required");
+        }
+        return result;
       },
     }),
 

@@ -117,12 +117,16 @@ export function parseCreateTenant(body: unknown): Result<CreateTenantInput> {
   return { ok: true, value: { companyName, legalName, ownerEmail, ownerName, adminEmails, plan, seats, features } };
 }
 
+export const AUTH_POLICIES = ["any", "sso_only", "microsoft_only", "google_only"] as const;
+export type AuthPolicy = (typeof AUTH_POLICIES)[number];
+
 export interface UpdateTenantInput {
   status?: "active" | "suspended";
   reason?: string | null;
   name?: string;
   legalName?: string | null;
   plan?: string;
+  authPolicy?: AuthPolicy;
   /** A key set to null removes that limit. */
   limits?: Record<string, number | null>;
   /** A key set to null removes that override (back to the default). */
@@ -222,6 +226,12 @@ export function parseUpdateTenant(body: unknown): Result<UpdateTenantInput> {
       features[k] = v;
     }
     out.features = features;
+  }
+  if (body.authPolicy !== undefined) {
+    if (!(AUTH_POLICIES as readonly string[]).includes(body.authPolicy as string)) {
+      return { ok: false, error: `'authPolicy' must be one of: ${AUTH_POLICIES.join(", ")}` };
+    }
+    out.authPolicy = body.authPolicy as AuthPolicy;
   }
 
   if (Object.keys(out).length === 0) return { ok: false, error: "Nothing to update" };

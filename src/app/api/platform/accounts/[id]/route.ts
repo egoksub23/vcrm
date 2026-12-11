@@ -37,17 +37,18 @@ export async function PATCH(
 
     const parsed = parseUpdateTenant(await request.json().catch(() => null));
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-    const { status, reason, name, legalName, plan, limits, features, reseed } = parsed.value;
+    const { status, reason, name, legalName, authPolicy, plan, limits, features, reseed } = parsed.value;
 
-    if (name !== undefined || legalName !== undefined) {
+    if (name !== undefined || legalName !== undefined || authPolicy !== undefined) {
       const admin = createAdminPgDb();
       const accountPatch: Record<string, unknown> = {};
       if (name !== undefined) accountPatch.name = name;
       if (legalName !== undefined) accountPatch.legal_name = legalName ?? null;
+      if (authPolicy !== undefined) accountPatch.auth_policy = authPolicy;
       const { error } = await admin.from("accounts").update(accountPatch).eq("id", id);
       if (error) {
         console.error("[PATCH /api/platform/accounts/[id]] name update failed:", error);
-        return NextResponse.json({ error: "Failed to update workspace name" }, { status: 500 });
+        return NextResponse.json({ error: "Failed to update workspace" }, { status: 500 });
       }
     }
 

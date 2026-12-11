@@ -82,6 +82,8 @@ interface PeekOk {
   expires_at: string;
   /** Migration 108. Set only for an email-targeted invite. */
   email: string | null;
+  /** Migration 242. Controls which login methods are shown. */
+  auth_policy: 'any' | 'sso_only' | 'microsoft_only' | 'google_only';
 }
 interface PeekFail {
   ok: false;
@@ -456,6 +458,11 @@ export default function JoinPage() {
   // ----- Not authed: SSO buttons + fallback links -----
   const callbackUrl = `/join/${encodeURIComponent(token!)}`;
   const emailParam = peek.email ? `&email=${encodeURIComponent(peek.email)}` : '';
+  const policy = peek.auth_policy ?? 'any';
+
+  const showGoogle    = policy === 'any' || policy === 'sso_only' || policy === 'google_only';
+  const showMicrosoft = policy === 'any' || policy === 'sso_only' || policy === 'microsoft_only';
+  const showPassword  = policy === 'any';
 
   const handleOAuth = async (provider: 'google' | 'azure') => {
     setOauthLoading(provider);
@@ -466,46 +473,54 @@ export default function JoinPage() {
     <Card className="w-full max-w-md border-border bg-card">
       {inviteHeader}
       <CardContent className="flex flex-col gap-3">
-        {/* SSO — primary path, most invitees will use one of these */}
-        <Button
-          type="button"
-          variant="outline"
-          disabled={oauthLoading !== null}
-          onClick={() => handleOAuth('google')}
-          className="relative h-11 w-full border-border text-foreground hover:bg-muted disabled:opacity-50"
-        >
-          {oauthLoading === 'google' ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleLogo />}
-          <span className="ml-2">{t('continueWithGoogle')}</span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          disabled={oauthLoading !== null}
-          onClick={() => handleOAuth('azure')}
-          className="relative h-11 w-full border-border text-foreground hover:bg-muted disabled:opacity-50"
-        >
-          {oauthLoading === 'azure' ? <Loader2 className="h-4 w-4 animate-spin" /> : <MicrosoftLogo />}
-          <span className="ml-2">{t('continueWithMicrosoft')}</span>
-        </Button>
-
-        <div className="relative my-1">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t border-border" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-card px-2 text-muted-foreground">{t('or')}</span>
-          </div>
-        </div>
-
-        <Link href={`/login?invite=${encodeURIComponent(token!)}${emailParam}`}>
+        {/* SSO buttons — shown according to workspace auth policy */}
+        {showGoogle && (
           <Button
-            variant="ghost"
-            className="w-full text-muted-foreground hover:text-foreground"
+            type="button"
+            variant="outline"
+            disabled={oauthLoading !== null}
+            onClick={() => handleOAuth('google')}
+            className="relative h-11 w-full border-border text-foreground hover:bg-muted disabled:opacity-50"
           >
-            {t('haveAccount')}
+            {oauthLoading === 'google' ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleLogo />}
+            <span className="ml-2">{t('continueWithGoogle')}</span>
           </Button>
-        </Link>
+        )}
+
+        {showMicrosoft && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={oauthLoading !== null}
+            onClick={() => handleOAuth('azure')}
+            className="relative h-11 w-full border-border text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            {oauthLoading === 'azure' ? <Loader2 className="h-4 w-4 animate-spin" /> : <MicrosoftLogo />}
+            <span className="ml-2">{t('continueWithMicrosoft')}</span>
+          </Button>
+        )}
+
+        {/* Password fallback — only when policy allows it */}
+        {showPassword && (
+          <>
+            <div className="relative my-1">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">{t('or')}</span>
+              </div>
+            </div>
+            <Link href={`/login?invite=${encodeURIComponent(token!)}${emailParam}`}>
+              <Button
+                variant="ghost"
+                className="w-full text-muted-foreground hover:text-foreground"
+              >
+                {t('haveAccount')}
+              </Button>
+            </Link>
+          </>
+        )}
       </CardContent>
     </Card>
   );
