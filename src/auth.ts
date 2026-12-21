@@ -196,15 +196,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // must resolve the real DB UUID here where `account` is available.
       if (user && account) {
         if (account.type === "oauth" && user.email) {
-          try {
-            const dbUserId = await findOrCreateOAuthUser(
-              user.email,
-              user.name ?? user.email,
-            );
-            token.sub = dbUserId;
-          } catch (err) {
-            console.error("[auth] OAuth user resolution failed:", err);
-          }
+          console.log(`[auth] OAuth sign-in provider=${account.provider} email=${user.email}`);
+          const dbUserId = await findOrCreateOAuthUser(
+            user.email,
+            user.name ?? user.email,
+          );
+          console.log(`[auth] OAuth user resolved dbUserId=${dbUserId}`);
+          token.sub = dbUserId;
         } else {
           // Credentials sign-in: user.id is already our DB UUID.
           token.sub = user.id;
@@ -266,6 +264,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
     async session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
+      if (token.email) session.user.email = token.email as string;
       session.user.active_account_id = (token.active_account_id as string | null | undefined) ?? null;
       if (token.accounts) {
         session.user.accounts = token.accounts as AccountSummary[];

@@ -20,9 +20,9 @@
 // invitee should confirm what account/role they're accepting.
 // ============================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { signIn } from 'next-auth/react';
@@ -104,6 +104,8 @@ const FAIL_KEY: Record<PeekFail['reason'], 'notFound' | 'used' | 'expired' | 'se
 export default function JoinPage() {
   const params = useParams<{ token: string }>();
   const token = params?.token;
+  const searchParams = useSearchParams();
+  const autoAccept = searchParams.get('accept') === '1';
   const t = useTranslations('JoinPage');
   // Role labels are shared with Settings → Members so the invite page
   // and the member list always agree on what a role is called.
@@ -127,6 +129,7 @@ export default function JoinPage() {
   // step. Surface a blocking modal that walks them through it.
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const autoAcceptFired = useRef(false);
 
   // Extracted so the "Try again" button on the server_error card
   // can re-run the same logic without remounting the component.
@@ -144,6 +147,22 @@ export default function JoinPage() {
       setPeek({ ok: false, reason: 'server_error' });
     }
   }, [token]);
+
+  // Auto-accept when the user arrives back from an SSO flow (?accept=1 in URL).
+  // The ref prevents double-firing in React strict mode.
+  useEffect(() => {
+    if (
+      autoAccept &&
+      !autoAcceptFired.current &&
+      authedUserId &&
+      peek?.ok &&
+      !emailMismatch &&
+      !accepting
+    ) {
+      autoAcceptFired.current = true;
+      handleAccept();
+    }
+  }, [autoAccept, authedUserId, peek, emailMismatch, accepting, handleAccept]);
 
   // Fetch peek on mount. Rate-limited per-IP (30/min) so double-mounting
   // in React 19 strict mode dev is harmless. Auth state comes from
@@ -456,7 +475,8 @@ export default function JoinPage() {
   }
 
   // ----- Not authed: SSO buttons + fallback links -----
-  const callbackUrl = `/join/${encodeURIComponent(token!)}`;
+  // ?accept=1 tells the page to auto-redeem once the OAuth callback lands.
+  const callbackUrl = `/join/${encodeURIComponent(token!)}?accept=1`;
   const emailParam = peek.email ? `&email=${encodeURIComponent(peek.email)}` : '';
   const policy = peek.auth_policy ?? 'any';
 
