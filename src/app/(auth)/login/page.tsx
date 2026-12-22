@@ -72,7 +72,7 @@ function LoginPageInner() {
   );
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(true);
 
   const oauthNext = inviteToken ? `/join/${encodeURIComponent(inviteToken)}` : "/dashboard";
 
