@@ -352,6 +352,8 @@ const KNOWN_CHANNELS: ReadonlySet<string> = new Set([
   'email',
   'gmail',
   'vircle_chat',
+  'telegram',
+  'line',
 ]);
 
 export async function sendMessageToConversation(
@@ -489,6 +491,8 @@ export async function sendMessageToConversation(
   const isEmailConversation = channel === 'email';
   const isGmailConversation = channel === 'gmail';
   const isVircleConversation = channel === 'vircle_chat';
+  const isTelegramConversation = channel === 'telegram';
+  const isLineConversation = channel === 'line';
   // A channel this function has no branch for would be stored as "sent" and delivered
   // nowhere: refuse it instead.
   if (channel && !KNOWN_CHANNELS.has(channel)) {
@@ -499,7 +503,9 @@ export async function sendMessageToConversation(
       isInstagramConversation ||
       isEmailConversation ||
       isGmailConversation ||
-      isVircleConversation) &&
+      isVircleConversation ||
+      isTelegramConversation ||
+      isLineConversation) &&
     messageType !== 'text' &&
     !isMediaKind &&
     !isLinkCard
@@ -1269,6 +1275,34 @@ export async function sendMessageToConversation(
       }
       return failSend(err, `Vircle Chat error: ${message}`);
     }
+  }
+
+  // Telegram: deliver outbound text to the chat via Bot API.
+  if (isTelegramConversation) {
+    const chatId = (contact as { telegram_chat_id?: string | null }).telegram_chat_id ?? null;
+    if (!chatId) {
+      throw new SendMessageError('bad_request', 'Contact has no Telegram chat ID', 400);
+    }
+    const adminTg = createAdminPgDb();
+    const { sendTelegramMessage } = await import('@/lib/telegram/send');
+    await sendTelegramMessage(adminTg, accountId, chatId, contentText ?? '').catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      return failSend(err, `Telegram send error: ${msg}`);
+    });
+  }
+
+  // LINE: deliver outbound text via push message.
+  if (isLineConversation) {
+    const lineUid = (contact as { line_uid?: string | null }).line_uid ?? null;
+    if (!lineUid) {
+      throw new SendMessageError('bad_request', 'Contact has no LINE user ID', 400);
+    }
+    const adminLine = createAdminPgDb();
+    const { sendLineMessage } = await import('@/lib/line/send');
+    await sendLineMessage(adminLine, accountId, lineUid, contentText ?? '').catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      return failSend(err, `LINE send error: ${msg}`);
+    });
   }
 
   // Persist the sent message. Field names MUST match the messages

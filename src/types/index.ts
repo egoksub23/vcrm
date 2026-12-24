@@ -258,7 +258,7 @@ export type ConversationPriority = 'urgent' | 'high' | 'normal' | 'low';
  *  WhatsApp-only send affordances (templates, interactive buttons/lists)
  *  only make sense for `'whatsapp'` — see send-message.ts and the
  *  automation engine's per-step channel guards. */
-export type ChannelType = 'whatsapp' | 'web_widget' | 'messenger' | 'instagram' | 'email' | 'gmail' | 'vircle_chat';
+export type ChannelType = 'whatsapp' | 'web_widget' | 'messenger' | 'instagram' | 'email' | 'gmail' | 'vircle_chat' | 'telegram' | 'line';
 
 export interface Conversation {
   id: string;

@@ -16,6 +16,8 @@ import { EmailChannel } from './channels/email-channel';
 import { GmailChannel } from './channels/gmail-channel';
 import { TikTokChannel } from './channels/tiktok-channel';
 import { VircleChatChannel } from './channels/vircle-chat-channel';
+import { TelegramChannel } from './channels/telegram-channel';
+import { LineChannel } from './channels/line-channel';
 import { CommentsSamplesCard } from './channels/comments-samples-card';
 import { PROVIDER_ICONS } from '@/components/comments/provider-icons';
 import { useCapability } from '@/hooks/use-can';
@@ -32,6 +34,8 @@ type ChannelId =
   | 'email'
   | 'gmail'
   | 'vircle_chat'
+  | 'telegram'
+  | 'line'
   | 'sms';
 
 interface ChannelEntry {
@@ -51,6 +55,8 @@ const CHANNELS: ChannelEntry[] = [
   { id: 'email', icon: CHANNEL_ICONS.email },
   { id: 'gmail', icon: CHANNEL_ICONS.gmail },
   { id: 'vircle_chat', icon: CHANNEL_ICONS.vircle_chat, feature: 'vircle_chat' },
+  { id: 'telegram', icon: CHANNEL_ICONS.telegram },
+  { id: 'line', icon: CHANNEL_ICONS.line },
   // No real channel behind SMS yet — no brand to show, so it keeps the
   // generic outline icon the others used before this changed to logos.
   { id: 'sms', icon: MessageSquareText, comingSoon: true },
@@ -149,6 +155,8 @@ export function ChannelsTab() {
       {shown === 'email' ? <EmailChannel /> : null}
       {shown === 'gmail' ? <GmailChannel /> : null}
       {shown === 'vircle_chat' ? <VircleChatChannel /> : null}
+      {shown === 'telegram' ? <TelegramChannel /> : null}
+      {shown === 'line' ? <LineChannel /> : null}
       {shown === 'sms' ? (
         <div className="rounded-xl border border-dashed border-border p-10 text-center">
           <p className="text-sm font-medium text-foreground">

@@ -115,6 +115,32 @@ const GmailIcon: ChannelIconComponent = (props) => (
   </svg>
 );
 
+const TelegramIcon: ChannelIconComponent = (props) => (
+  <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <circle cx="16" cy="16" r="16" fill="#2AABEE" />
+    <path
+      d="M7 15.5l3.8 1.4 1.5 4.8c.1.3.5.4.7.2l2.2-1.8 4 3c.3.2.7 0 .8-.3l3.5-13.3c.1-.4-.3-.8-.7-.6L7 14.6c-.4.1-.4.7 0 .9Z"
+      fill="#fff"
+    />
+    <path d="M12.8 16.9l-.5 3.8 1.5-2.4-1-.4Z" fill="#C8DAEA" />
+    <path d="M18.4 12.5l-6.1 3.9 1.5.6 7-4.4c.3-.2.1-.6-.3-.4l-2.1.3Z" fill="#C8DAEA" />
+  </svg>
+);
+
+const LineIcon: ChannelIconComponent = (props) => (
+  <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <rect width="32" height="32" rx="8" fill="#06C755" />
+    <path
+      d="M26 15.1C26 10.6 21.5 7 16 7S6 10.6 6 15.1c0 4 3.6 7.4 8.4 8.1.3.1.8.3.9.6.1.3.1.7 0 1l-.1.7c0 .3-.2 1.3 1.1.7s7.2-4.3 9.8-7.3c1.2-1.4 1.9-2.9 1.9-4.8Z"
+      fill="#fff"
+    />
+    <path
+      d="M13.8 17.6h-2.3V13c0-.3-.2-.5-.5-.5s-.5.2-.5.5v5.1c0 .3.2.5.5.5h2.8c.3 0 .5-.2.5-.5s-.2-.5-.5-.5ZM15.3 12.5c-.3 0-.5.2-.5.5v5.1c0 .3.2.5.5.5s.5-.2.5-.5V13c0-.3-.2-.5-.5-.5ZM21.2 12.5c-.3 0-.5.2-.5.5v3l-2.3-3.3c-.1-.1-.3-.2-.4-.2h-.1c-.3 0-.5.2-.5.5v5.1c0 .3.2.5.5.5s.5-.2.5-.5v-3l2.3 3.3c.1.1.3.2.4.2h.1c.3 0 .5-.2.5-.5V13c0-.3-.2-.5-.5-.5Z"
+      fill="#06C755"
+    />
+  </svg>
+);
+
 export const CHANNEL_ICONS: Record<ChannelType, ChannelIconComponent> = {
   whatsapp: WhatsAppIcon,
   web_widget: WebWidgetIcon,
@@ -123,4 +149,6 @@ export const CHANNEL_ICONS: Record<ChannelType, ChannelIconComponent> = {
   email: EmailIcon,
   gmail: GmailIcon,
   vircle_chat: VircleChatIcon,
+  telegram: TelegramIcon,
+  line: LineIcon,
 };
