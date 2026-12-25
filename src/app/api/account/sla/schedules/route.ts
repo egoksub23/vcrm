@@ -29,7 +29,11 @@ export async function GET() {
       console.error("[GET /api/account/sla/schedules] fetch error:", error);
       return NextResponse.json({ error: "Failed to load schedules" }, { status: 500 });
     }
-    return NextResponse.json({ schedules: data ?? [] });
+    const schedules = (data ?? []).map((s) => ({
+      ...s,
+      weekly: typeof s.weekly === "string" ? JSON.parse(s.weekly) : s.weekly,
+    }));
+    return NextResponse.json({ schedules });
   } catch (err) {
     return toErrorResponse(err);
   }
@@ -64,7 +68,8 @@ export async function POST(request: Request) {
         return slaDbFail("POST /api/account/sla/schedules (holidays)", holidayError);
       }
     }
-    return NextResponse.json({ schedule }, { status: 201 });
+    const scheduleOut = { ...schedule, weekly: typeof schedule.weekly === "string" ? JSON.parse(schedule.weekly) : schedule.weekly };
+    return NextResponse.json({ schedule: scheduleOut }, { status: 201 });
   } catch (err) {
     return slaCatch(err);
   }

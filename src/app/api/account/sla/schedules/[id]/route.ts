@@ -80,7 +80,10 @@ export async function PATCH(request: Request, { params }: Params) {
       .select("id, account_id, name, timezone, is_default, weekly, created_at, updated_at")
       .eq("id", id)
       .maybeSingle();
-    return NextResponse.json({ schedule });
+    const scheduleOut = schedule
+      ? { ...schedule, weekly: typeof schedule.weekly === "string" ? JSON.parse(schedule.weekly) : schedule.weekly }
+      : null;
+    return NextResponse.json({ schedule: scheduleOut });
   } catch (err) {
     return slaCatch(err);
   }
