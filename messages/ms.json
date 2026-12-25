@@ -2912,6 +2912,23 @@
       "ownerHint": "Kawalan penuh ke atas ruang kerja dan pengebilan"
     },
     "whatsapp": {
+      "signup": {
+        "title": "Sambungan Pantas",
+        "description": "Log masuk ke Meta dan pilih nombor WhatsApp anda. Tiada token atau ID perlu disalin.",
+        "pinLabel": "PIN pengesahan dua langkah",
+        "pinHint": "Pilih 6 digit dan simpan dengan selamat: Meta akan meminta PIN ini jika nombor didaftarkan semula. Jika nombor sudah mempunyai PIN, masukkan PIN tersebut.",
+        "button": "Sambungkan WhatsApp Business",
+        "connecting": "Menyambung…",
+        "loadFailed": "Pendaftaran Meta tidak dapat dimuatkan. Matikan penyekat iklan untuk halaman ini dan muat semula.",
+        "cancelled": "Pendaftaran WhatsApp dibatalkan. Tiada apa-apa diubah.",
+        "noNumber": "Meta tidak menyatakan nombor yang anda pilih. Cuba lagi dan lengkapkan setiap langkah, termasuk nombor telefon.",
+        "metaError": "Meta tidak dapat melengkapkan pendaftaran: {error}",
+        "failed": "Nombor tidak dapat disambungkan. Sila cuba lagi.",
+        "connected": "Nombor WhatsApp telah disambungkan.",
+        "connectedWithName": "{name} telah disambungkan di WhatsApp.",
+        "notRegistered": "Nombor telah disimpan, tetapi Meta tidak dapat mendaftarkannya: {error}",
+        "tokenExpires": "Meta menetapkan tarikh tamat untuk sambungan ini: ia akan berhenti berfungsi dalam {days} hari. Minta pentadbir Halo anda menukar tetapan pendaftaran, kemudian sambung semula."
+      },
       "title": "Sambungan WhatsApp",
       "description": "Sambungkan Meta WhatsApp Business API anda. Kelayakan, webhook dan langkah persediaan semuanya ada di sini.",
       "tokenCorrupted": "Token yang disimpan tidak dapat dinyahsulit",

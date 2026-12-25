@@ -2912,6 +2912,23 @@
       "ownerHint": "对工作区和计费拥有完全控制权"
     },
     "whatsapp": {
+      "signup": {
+        "title": "快速连接",
+        "description": "登录 Meta 并选择您的 WhatsApp 号码，无需复制令牌或 ID。",
+        "pinLabel": "两步验证 PIN 码",
+        "pinHint": "请设置 6 位数字并妥善保管：如果该号码需要重新注册，Meta 会要求输入此 PIN 码。如果该号码已有 PIN 码，请输入现有的 PIN 码。",
+        "button": "连接 WhatsApp Business",
+        "connecting": "正在连接…",
+        "loadFailed": "无法加载 Meta 注册程序。请为此页面关闭广告拦截器，然后重新加载。",
+        "cancelled": "WhatsApp 注册已取消，未作任何更改。",
+        "noNumber": "Meta 未返回您选择的号码。请重试并完成所有步骤，包括电话号码。",
+        "metaError": "Meta 无法完成注册：{error}",
+        "failed": "无法连接该号码，请重试。",
+        "connected": "WhatsApp 号码已连接。",
+        "connectedWithName": "{name} 已连接到 WhatsApp。",
+        "notRegistered": "号码已保存，但 Meta 无法注册该号码：{error}",
+        "tokenExpires": "Meta 为此连接设置了期限：它将在 {days} 天后停止工作。请让您的 Halo 管理员更改注册设置，然后重新连接。"
+      },
       "title": "WhatsApp 连接",
       "description": "连接您的 Meta WhatsApp Business API。凭据、webhook 和设置步骤都在这里。",
       "tokenCorrupted": "无法解密已存储的令牌",

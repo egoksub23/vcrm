@@ -2927,6 +2927,23 @@
       "ownerHint": "Full control over workspace and billing"
     },
     "whatsapp": {
+      "signup": {
+        "title": "Quick Connect",
+        "description": "Sign in to Meta and choose your WhatsApp number. No tokens or IDs to copy.",
+        "pinLabel": "Two-step verification PIN",
+        "pinHint": "Choose 6 digits and keep them safe: Meta asks for this PIN if the number is ever registered again. If the number already has a PIN, enter that one.",
+        "button": "Connect WhatsApp Business",
+        "connecting": "Connecting…",
+        "loadFailed": "Meta's sign-up could not load. Turn off any ad blocker for this page and reload it.",
+        "cancelled": "WhatsApp sign-up was cancelled. Nothing was changed.",
+        "noNumber": "Meta did not say which number you chose. Try again and finish every step, including the phone number.",
+        "metaError": "Meta could not finish the sign-up: {error}",
+        "failed": "Could not connect the number. Please try again.",
+        "connected": "WhatsApp number connected.",
+        "connectedWithName": "{name} is connected on WhatsApp.",
+        "notRegistered": "The number was saved, but Meta could not register it: {error}",
+        "tokenExpires": "Meta gave this connection an end date: it stops working in {days} days. Ask your Halo administrator to change the sign-up settings, then connect again."
+      },
       "title": "WhatsApp connection",
       "description": "Connect your Meta WhatsApp Business API. Credentials, webhook, and setup steps all live here.",
       "tokenCorrupted": "Stored token can't be decrypted",

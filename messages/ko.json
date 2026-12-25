@@ -2912,6 +2912,23 @@
       "ownerHint": "워크스페이스와 결제에 대한 전체 권한"
     },
     "whatsapp": {
+      "signup": {
+        "title": "빠른 연결",
+        "description": "Meta에 로그인하고 WhatsApp 번호를 선택하세요. 토큰이나 ID를 복사할 필요가 없습니다.",
+        "pinLabel": "2단계 인증 PIN",
+        "pinHint": "6자리 숫자를 정해 안전하게 보관하세요. 번호를 다시 등록할 때 Meta가 이 PIN을 요청합니다. 번호에 이미 PIN이 있으면 기존 PIN을 입력하세요.",
+        "button": "WhatsApp Business 연결",
+        "connecting": "연결 중…",
+        "loadFailed": "Meta 가입 화면을 불러올 수 없습니다. 이 페이지에서 광고 차단기를 끄고 새로고침하세요.",
+        "cancelled": "WhatsApp 가입이 취소되었습니다. 변경된 내용은 없습니다.",
+        "noNumber": "Meta에서 선택한 번호를 알려주지 않았습니다. 전화번호를 포함한 모든 단계를 완료하여 다시 시도하세요.",
+        "metaError": "Meta에서 가입을 완료하지 못했습니다: {error}",
+        "failed": "번호를 연결할 수 없습니다. 다시 시도하세요.",
+        "connected": "WhatsApp 번호가 연결되었습니다.",
+        "connectedWithName": "{name}이(가) WhatsApp에 연결되었습니다.",
+        "notRegistered": "번호는 저장되었지만 Meta에서 등록하지 못했습니다: {error}",
+        "tokenExpires": "Meta가 이 연결에 만료일을 설정했습니다. {days}일 후 작동이 중지됩니다. Halo 관리자에게 가입 설정 변경을 요청한 후 다시 연결하세요."
+      },
       "title": "WhatsApp 연결",
       "description": "Meta WhatsApp 비즈니스 API를 연결하세요. 자격 증명, 웹훅, 설정 단계가 모두 여기 있습니다.",
       "tokenCorrupted": "저장된 토큰을 복호화할 수 없습니다",

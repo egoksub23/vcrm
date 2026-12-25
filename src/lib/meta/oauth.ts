@@ -85,16 +85,17 @@ interface MetaTokenResponse {
   expires_in?: number
 }
 
+/** `redirectUri` is the one the dialog was opened with; leave it out for a code from the JavaScript SDK (Embedded Signup). */
 export async function exchangeCodeForUserToken(args: {
   code: string
-  redirectUri: string
+  redirectUri?: string
 }): Promise<{ accessToken: string; expiresIn: number }> {
   const params = new URLSearchParams({
     client_id: appId(),
     client_secret: appSecret(),
-    redirect_uri: args.redirectUri,
     code: args.code,
   })
+  if (args.redirectUri) params.set('redirect_uri', args.redirectUri)
   const response = await fetch(`${META_API_BASE}/oauth/access_token?${params.toString()}`)
   if (!response.ok) {
     await throwMetaError(response, `Meta OAuth code exchange failed: ${response.status}`)

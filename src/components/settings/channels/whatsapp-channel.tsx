@@ -850,21 +850,15 @@ export function WhatsAppConfig() {
 
         {/* Quick connect via Meta Embedded Signup (no copy-pasting required) */}
         {canManageChannels && (
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-foreground text-base">Quick Connect</CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Connect your WhatsApp Business account instantly — no token or ID copy-pasting required.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WhatsAppEmbeddedSignup onSuccess={() => {
-                setAdding(false);
-                fetchConfig(accountId ?? '', selectedId);
-                setNumbersRefreshKey(k => k + 1);
-              }} />
-            </CardContent>
-          </Card>
+          <WhatsAppEmbeddedSignup onSuccess={(configId) => {
+            // Show the number just connected; it is loaded here because it
+            // may already be the one on screen.
+            setAdding(false);
+            setSaveFailure(null);
+            setSelectedId(configId);
+            if (accountId) void fetchConfig(accountId, configId);
+            setNumbersRefreshKey(k => k + 1);
+          }} />
         )}
 
         {/* API Credentials */}
