@@ -45,31 +45,32 @@ type WhereKind =
 
 // ---- FK cache (module-level; lives for the process lifetime) -------------
 
-interface FkRow { fkTable: string; fkColumn: string; refTable: string; refColumn: string }
+/** One foreign key between two tables, with its columns paired in order. */
+interface FkRow { fkTable: string; fkColumns: string[]; refColumns: string[] }
 const _fkCache = new Map<string, FkRow[]>()
 
+// Read from pg_constraint, not information_schema: the latter lists the columns
+// of a two-column key without saying which one points at which.
 async function lookupFk(sql: Sql, tableA: string, tableB: string): Promise<FkRow[]> {
   const key = [tableA, tableB].sort().join('\x00')
   if (_fkCache.has(key)) return _fkCache.get(key)!
   const rows = await sql.unsafe<FkRow[]>(
     `SELECT
-       tc.table_name    AS "fkTable",
-       kcu.column_name  AS "fkColumn",
-       ccu.table_name   AS "refTable",
-       ccu.column_name  AS "refColumn"
-     FROM information_schema.table_constraints tc
-     JOIN information_schema.key_column_usage kcu
-       ON tc.constraint_name = kcu.constraint_name
-      AND tc.table_schema    = kcu.table_schema
-     JOIN information_schema.constraint_column_usage ccu
-       ON ccu.constraint_name = tc.constraint_name
-      AND ccu.table_schema   = tc.table_schema
-     WHERE tc.constraint_type = 'FOREIGN KEY'
-       AND tc.table_schema    = 'public'
-       AND (
-             (tc.table_name = $1 AND ccu.table_name = $2)
-          OR (tc.table_name = $2 AND ccu.table_name = $1)
-           )`,
+       t.relname::text AS "fkTable",
+       (SELECT array_agg(a.attname::text ORDER BY k.ord)
+          FROM unnest(c.conkey) WITH ORDINALITY k(num, ord)
+          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.num) AS "fkColumns",
+       (SELECT array_agg(a.attname::text ORDER BY k.ord)
+          FROM unnest(c.confkey) WITH ORDINALITY k(num, ord)
+          JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.num) AS "refColumns"
+     FROM pg_constraint c
+     JOIN pg_class t     ON t.oid = c.conrelid
+     JOIN pg_class r     ON r.oid = c.confrelid
+     JOIN pg_namespace n ON n.oid = t.relnamespace
+     WHERE c.contype = 'f'
+       AND n.nspname = 'public'
+       AND ((t.relname = $1 AND r.relname = $2) OR (t.relname = $2 AND r.relname = $1))
+     ORDER BY c.conname`,
     [tableA, tableB],
   )
   _fkCache.set(key, rows)
@@ -197,6 +198,19 @@ function parseOrStr(
     }
     return `${ident(col)} ${pgOp} ${addParam(coerceOrVal(rawVal))}`
   }).join(' OR ')
+}
+
+// ---- filters on an embedded resource: .eq('rel.col', v) --------------------
+
+function isFilterOn(embed: string, f: WhereKind): boolean {
+  return f.k !== 'or' && f.col.startsWith(`${embed}.`)
+}
+
+/** The same filter with its column named inside the embedded table. */
+function withoutPrefix(embed: string, f: WhereKind): WhereKind {
+  if (f.k === 'or') return f
+  const col = f.col.slice(embed.length + 1)
+  return f.k === 'no_val' ? { ...f, col, expr: f.expr.replace(ident(f.col), ident(col)) } : { ...f, col }
 }
 
 // ---- main builder --------------------------------------------------------
@@ -455,16 +469,24 @@ export class PgQueryBuilder<T = any> {
       .filter(c => !c.embedded)
       .map(c => colExpr(c.raw, alias))
 
-    // Embedded-resource subqueries
+    // Embedded-resource subqueries, each with the filters written for it
     const embCols: string[] = []
-    for (const c of spec.columns.filter(c => c.embedded)) {
-      const sub = await this._embeddedSub(c.embedded!, alias ?? this._table, P)
-      if (sub) embCols.push(`${sub} AS ${ident(c.embedded!.alias ?? c.embedded!.relation)}`)
+    const required: string[] = []
+    let ownFilters = this._wheres
+    for (const { embedded: emb } of spec.columns) {
+      if (!emb) continue
+      const name = emb.alias ?? emb.relation
+      const filters = ownFilters.filter(f => isFilterOn(name, f))
+      ownFilters = ownFilters.filter(f => !isFilterOn(name, f))
+      const sub = await this._embedded(emb, alias!, filters.map(f => withoutPrefix(name, f)), P)
+      if (!sub) continue
+      embCols.push(`${sub.column} AS ${ident(name)}`)
+      if (sub.required) required.push(sub.required)
     }
 
     const colList = [...directCols, ...embCols].join(', ') || '*'
     const countExtra = this._count === 'exact' ? `, COUNT(*) OVER() AS _pg_count` : ''
-    const where = this._whereClause(P, alias)
+    const where = this._whereClause(P, alias, ownFilters, required)
     const order = this._orderClause(alias)
     const lim = this._limit !== null ? `LIMIT ${P(this._limit)}` : ''
     const off = this._offset != null && this._offset > 0 ? `OFFSET ${P(this._offset)}` : ''
@@ -474,49 +496,67 @@ export class PgQueryBuilder<T = any> {
     return { query: q, params }
   }
 
-  private async _embeddedSub(
+  /**
+   * How an embedded table joins to this one. `on` is the join condition with the
+   * embedded table as `ea`; null when the two tables are not linked.
+   */
+  private async _embeddedJoin(
     emb: EmbeddedSpec,
     mainAlias: string,
+    ea: string,
+  ): Promise<{ oneToMany: boolean; on: string } | null> {
+    const on = (embCols: string[], mainCols: string[]) =>
+      embCols.map((c, i) => `${ident(ea)}.${ident(c)} = ${ident(mainAlias)}.${ident(mainCols[i])}`).join(' AND ')
+
+    // Explicit hint: trusted to be this table's own FK column.
+    if (emb.hint) return { oneToMany: false, on: on(['id'], [emb.hint]) }
+
+    const fk = (await lookupFk(this._sql, this._table, emb.relation))[0]
+    if (!fk) return null
+    return fk.fkTable === emb.relation
+      ? { oneToMany: true, on: on(fk.fkColumns, fk.refColumns) }
+      : { oneToMany: false, on: on(fk.refColumns, fk.fkColumns) }
+  }
+
+  /**
+   * SQL for one embedded resource: the JSON subquery for its column, and the
+   * condition it puts on the parent rows when it is `!inner`.
+   *
+   * As in PostgREST, a filter on the embed (`.eq('rel.col', v)`) narrows the
+   * embedded rows, and only with `!inner` also drops parents left without any.
+   */
+  private async _embedded(
+    emb: EmbeddedSpec,
+    mainAlias: string,
+    filters: WhereKind[],
     P: (v: unknown) => string,
-  ): Promise<string | null> {
-    const embTbl = `${ident(this._schema)}.${ident(emb.relation)}`
+  ): Promise<{ column: string; required: string | null } | null> {
     const ea = `_e_${emb.relation}`
-
-    // Determine join columns
-    let fkCol: string, refCol: string, oneToMany: boolean
-
-    if (emb.hint) {
-      // Explicit hint: could be FK column on either side. Heuristic:
-      // if main table has hint column, many-to-one; else one-to-many.
-      // We'll verify against information_schema in a follow-up; for now trust the hint.
-      fkCol = emb.hint; refCol = 'id'; oneToMany = false
-    } else {
-      const fks = await lookupFk(this._sql, this._table, emb.relation)
-      if (fks.length === 0) {
-        console.warn(`[pg] no FK between ${this._table} and ${emb.relation}; skipping embed`)
-        return null
+    const join = await this._embeddedJoin(emb, mainAlias, ea)
+    if (!join) {
+      // Leaving out a join that decides which rows come back would return too
+      // many of them, possibly another workspace's: fail instead.
+      if (emb.inner || filters.length > 0) {
+        throw new Error(`no foreign key between ${this._table} and ${emb.relation}`)
       }
-      const fk = fks[0]
-      if (fk.fkTable === emb.relation) {
-        oneToMany = true; fkCol = fk.fkColumn; refCol = fk.refColumn
-      } else {
-        oneToMany = false; fkCol = fk.fkColumn; refCol = fk.refColumn
-      }
+      console.warn(`[pg] no FK between ${this._table} and ${emb.relation}; skipping embed`)
+      return null
     }
 
+    const from = `${ident(this._schema)}.${ident(emb.relation)} ${ident(ea)}`
+    // Built once per use, so each copy gets its own parameters.
+    const where = () => [join.on, ...filters.map(f => this._filterSql(f, P, ea))].join(' AND ')
     const subCols = emb.select.columns
       .filter(c => !c.embedded)
       .map(c => colExpr(c.raw, ea))
-      .join(', ') || `${ea}.*`
+      .join(', ') || `${ident(ea)}.*`
+    const row = ident(`${ea}_row`)
 
-    if (oneToMany) {
-      const agg = emb.inner
-        ? `(SELECT json_agg(${ea}_row) FROM (SELECT ${subCols} FROM ${embTbl} ${ea} WHERE ${ident(ea)}.${ident(fkCol)} = ${ident(mainAlias)}.${ident(refCol)}) ${ea}_row)`
-        : `(SELECT COALESCE(json_agg(${ea}_row), '[]'::json) FROM (SELECT ${subCols} FROM ${embTbl} ${ea} WHERE ${ident(ea)}.${ident(fkCol)} = ${ident(mainAlias)}.${ident(refCol)}) ${ea}_row)`
-      return agg
-    } else {
-      return `(SELECT row_to_json(${ea}_row) FROM (SELECT ${subCols} FROM ${embTbl} ${ea} WHERE ${ident(ea)}.${ident(refCol)} = ${ident(mainAlias)}.${ident(fkCol)} LIMIT 1) ${ea}_row)`
-    }
+    const column = join.oneToMany
+      ? `(SELECT COALESCE(json_agg(${row}), '[]'::json) FROM (SELECT ${subCols} FROM ${from} WHERE ${where()}) ${row})`
+      : `(SELECT row_to_json(${row}) FROM (SELECT ${subCols} FROM ${from} WHERE ${where()} LIMIT 1) ${row})`
+    const required = emb.inner ? `EXISTS (SELECT 1 FROM ${from} WHERE ${where()})` : null
+    return { column, required }
   }
 
   private _buildInsert(tbl: string, P: (v: unknown) => string, params: unknown[]): { query: string; params: unknown[] } {
@@ -563,8 +603,13 @@ export class PgQueryBuilder<T = any> {
     return { query: `INSERT INTO ${tbl} (${colList}) VALUES ${valRows} ${onConflict} RETURNING *`, params }
   }
 
-  private _whereClause(P: (v: unknown) => string, tableAlias?: string): string {
-    const parts = this._wheres.map(f => this._filterSql(f, P, tableAlias)).filter(Boolean)
+  private _whereClause(
+    P: (v: unknown) => string,
+    tableAlias?: string,
+    filters: WhereKind[] = this._wheres,
+    extra: string[] = [],
+  ): string {
+    const parts = [...filters.map(f => this._filterSql(f, P, tableAlias)), ...extra].filter(Boolean)
     return parts.length > 0 ? `WHERE ${parts.join(' AND ')}` : ''
   }
 
