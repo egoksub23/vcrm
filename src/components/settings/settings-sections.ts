@@ -154,6 +154,19 @@ export function resolveSection(raw: string | null): SettingsSection {
   return DEFAULT_SECTION;
 }
 
+/** The tabs inside Chat settings, which were sections of their own. */
+export const CHAT_VIEWS = ['quick-replies', 'tags', 'labels', 'fields'] as const;
+export type ChatView = (typeof CHAT_VIEWS)[number];
+
+/**
+ * Which Chat settings tab to open. `?view=` wins; otherwise the legacy
+ * tab that got the person here (`?tab=tags`) decides.
+ */
+export function resolveChatView(tab: string | null, view: string | null): ChatView {
+  const wanted = [view, tab === 'custom-fields' ? 'fields' : tab];
+  return CHAT_VIEWS.find((v) => v === wanted[0]) ?? CHAT_VIEWS.find((v) => v === wanted[1]) ?? 'quick-replies';
+}
+
 /** The two views of the merged Team section. */
 export type TeamView = 'members' | 'teams';
 

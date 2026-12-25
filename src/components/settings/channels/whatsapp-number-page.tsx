@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { numberProblem, type NumberHealth } from '@/lib/whatsapp/number-status';
+import { numberNames, numberProblem, type NumberHealth } from '@/lib/whatsapp/number-status';
 import type { WhatsAppConfig } from '@/types';
 import { ChannelEnabledSwitch } from './channel-enabled-switch';
 import { WhatsAppAppSecretCard } from './whatsapp-app-secret-card';
@@ -137,7 +137,7 @@ export function WhatsAppNumberPage({
     }
   }
 
-  const name = number.display_name || number.phone_number || number.phone_number_id;
+  const { name, phone } = numberNames(number, health);
 
   async function change(method: 'PATCH' | 'DELETE', failed: string) {
     setBusy(true);
@@ -189,7 +189,7 @@ export function WhatsAppNumberPage({
             {number.is_primary && !alone && <Badge variant="secondary">{t('numbers.primary')}</Badge>}
           </h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-            {number.phone_number && number.phone_number !== name && <span>{number.phone_number}</span>}
+            {phone && <span>{phone}</span>}
             <NumberStatusLabel number={config} health={health} />
           </p>
         </div>

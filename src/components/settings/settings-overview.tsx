@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronRight, FileText, Loader2, type LucideIcon } from 'lucide-react';
+import { Bookmark, ChevronRight, FileText, Layers, Loader2, Tag, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useAuth, useCapability } from '@/hooks/use-auth';
@@ -106,7 +106,7 @@ export function SettingsOverview({
       const health = await fetch('/api/whatsapp/config', { cache: 'no-store' }).then((r) => r.json()).catch(() => null);
       if (cancelled) return;
       setWhatsapp({
-        configured: !!health?.phone_number_id,
+        configured: !!health && health.reason !== 'no_config',
         connected: !!health?.connected,
       });
       setWhatsappLoading(false);
@@ -193,20 +193,29 @@ export function SettingsOverview({
     },
     {
       key: 'tags',
-      section: 'tags',
+      section: 'chat',
+      label: tSections('tags'),
+      icon: Tag,
+      extraParams: { view: 'tags' },
       loading: countsLoading,
       subtitle: counts?.tags == null ? t('manageTags') : t('tagsCount', { count: counts.tags }),
     },
     {
       key: 'labels',
-      section: 'labels',
+      section: 'chat',
+      label: tSections('labels'),
+      icon: Bookmark,
+      extraParams: { view: 'labels' },
       loading: countsLoading,
       subtitle:
         counts?.labels == null ? t('manageLabels') : t('labelsCount', { count: counts.labels }),
     },
     {
       key: 'fields',
-      section: 'fields',
+      section: 'chat',
+      label: tSections('fields'),
+      icon: Layers,
+      extraParams: { view: 'fields' },
       loading: countsLoading,
       subtitle:
         counts?.customFields == null

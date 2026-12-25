@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { numberStatus, type NumberHealth, type NumberState, type NumberStatus } from '@/lib/whatsapp/number-status';
+import { numberNames, numberStatus, type NumberHealth, type NumberState, type NumberStatus } from '@/lib/whatsapp/number-status';
 
 export type WhatsAppNumber = NumberState & {
   id: string;
@@ -97,7 +97,7 @@ export function WhatsAppNumbersList({
     <div className="space-y-4">
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {numbers.map((n) => {
-          const name = n.display_name || n.phone_number || n.phone_number_id;
+          const { name, phone } = numberNames(n, health[n.id]);
           return (
             <li key={n.id}>
               <button
@@ -110,8 +110,8 @@ export function WhatsAppNumbersList({
                     <span className="truncate text-sm font-medium text-foreground">{name}</span>
                     {n.is_primary && numbers.length > 1 && <Badge variant="secondary">{t('primary')}</Badge>}
                   </span>
-                  {n.phone_number && n.phone_number !== name && (
-                    <span className="block text-xs text-muted-foreground">{n.phone_number}</span>
+                  {phone && (
+                    <span className="block text-xs text-muted-foreground">{phone}</span>
                   )}
                 </span>
                 <NumberStatusLabel number={n} health={health[n.id]} />

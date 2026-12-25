@@ -13,6 +13,7 @@ export interface NumberHealth {
   reason?: string
   message?: string
   meta?: MetaErrorDetails | null
+  phone_info?: { display_phone_number?: string; verified_name?: string }
   waba_subscription?: { checked: boolean; subscribed: boolean | null }
 }
 
@@ -23,6 +24,19 @@ export interface MetaErrorDetails {
   fbtrace_id: string | null
   step: string
   message?: string | null
+}
+
+interface NumberNames {
+  phone_number_id: string
+  display_name: string | null
+  phone_number: string | null
+}
+
+/** Name and phone to show. Numbers saved before Halo stored these take them from Meta's answer. */
+export function numberNames(n: NumberNames, health: NumberHealth | null = null): { name: string; phone: string | null } {
+  const phone = n.phone_number || health?.phone_info?.display_phone_number || null
+  const name = n.display_name || health?.phone_info?.verified_name || phone || n.phone_number_id
+  return { name, phone: phone === name ? null : phone }
 }
 
 /**

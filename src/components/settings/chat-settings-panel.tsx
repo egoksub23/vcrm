@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Bookmark, Layers, MessageSquareText, Tag } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SettingsPanelHead } from './settings-panel-head';
@@ -8,11 +9,13 @@ import { QuickRepliesManager } from './quick-replies-manager';
 import { TagsSettings } from './tags/tags-settings';
 import { ConversationLabelsSettings } from './tags/conversation-labels-settings';
 import { FieldsAndTagsPanel } from './fields-and-tags-panel';
-
-type Tab = 'quick-replies' | 'tags' | 'labels' | 'fields';
+import { resolveChatView, type ChatView } from './settings-sections';
 
 export function ChatSettingsPanel() {
-  const [activeTab, setActiveTab] = useState<Tab>('quick-replies');
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<ChatView>(() =>
+    resolveChatView(searchParams.get('tab'), searchParams.get('view')),
+  );
 
   return (
     <div className="space-y-6">
@@ -21,7 +24,7 @@ export function ChatSettingsPanel() {
         description="Manage quick replies, tags, conversation labels, and custom contact fields."
       />
 
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as Tab)}>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ChatView)}>
         <TabsList>
           <TabsTrigger value="quick-replies">
             <MessageSquareText className="mr-1.5 h-3.5 w-3.5" />
