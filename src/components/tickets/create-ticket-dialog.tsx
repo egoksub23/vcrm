@@ -323,7 +323,7 @@ export function CreateTicketDialog({
       }
       if (failed > 0) toast.error(t("attachmentsFailed", { count: failed }));
 
-      const key = `${prefix}-${ticketNumber}`;
+      const key = `${prefix}-${ticket.ticket_number}`;
       toast.success(t("created", { key }), {
         action: {
           label: t("open"),

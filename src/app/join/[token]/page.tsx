@@ -148,22 +148,6 @@ export default function JoinPage() {
     }
   }, [token]);
 
-  // Auto-accept when the user arrives back from an SSO flow (?accept=1 in URL).
-  // The ref prevents double-firing in React strict mode.
-  useEffect(() => {
-    if (
-      autoAccept &&
-      !autoAcceptFired.current &&
-      authedUserId &&
-      peek?.ok &&
-      !emailMismatch &&
-      !accepting
-    ) {
-      autoAcceptFired.current = true;
-      handleAccept();
-    }
-  }, [autoAccept, authedUserId, peek, emailMismatch, accepting, handleAccept]);
-
   // Fetch peek on mount. Rate-limited per-IP (30/min) so double-mounting
   // in React 19 strict mode dev is harmless. Auth state comes from
   // useSession() above. `cancelled` flag drops setState if unmounted mid-fetch.
@@ -224,6 +208,29 @@ export default function JoinPage() {
       setAccepting(false);
     }
   }, [token, t]);
+
+  // Migration 108 — an email-targeted invite can only be redeemed by
+  // that exact email; check it here too so the visitor sees a clear
+  // explanation instead of only finding out after clicking Accept.
+  const emailMismatch = Boolean(
+    peek?.ok && peek.email && authedEmail && peek.email.toLowerCase() !== authedEmail.toLowerCase(),
+  );
+
+  // Auto-accept when the user arrives back from an SSO flow (?accept=1 in URL).
+  // The ref prevents double-firing in React strict mode.
+  useEffect(() => {
+    if (
+      autoAccept &&
+      !autoAcceptFired.current &&
+      authedUserId &&
+      peek?.ok &&
+      !emailMismatch &&
+      !accepting
+    ) {
+      autoAcceptFired.current = true;
+      handleAccept();
+    }
+  }, [autoAccept, authedUserId, peek, emailMismatch, accepting, handleAccept]);
 
   const handleSignOutAndRetry = useCallback(async () => {
     setSigningOut(true);
@@ -353,12 +360,6 @@ export default function JoinPage() {
       )}
     </CardHeader>
   );
-
-  // Migration 108 — an email-targeted invite can only be redeemed by
-  // that exact email; check it here too so the visitor sees a clear
-  // explanation instead of only finding out after clicking Accept.
-  const emailMismatch =
-    !!peek.email && !!authedEmail && peek.email.toLowerCase() !== authedEmail.toLowerCase();
 
   // ----- Authed: show Accept button (or the email-mismatch notice) -----
   if (authedUserId) {
