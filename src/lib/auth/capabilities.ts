@@ -183,9 +183,11 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   // 'database' tier and grantable down to Agent; the parity table in
   // capability-parity.test.ts pins each table's floor against the default.
   // ---- Menus (show/hide a sidebar item and block its page) ----
-  ...MENU_CAPABILITIES.filter((k) => k !== "menu.sembang" && k !== "menu.sign" && k !== "menu.kyc" && k !== "menu.compliance" && k !== "menu.share").map((k) =>
+  ...MENU_CAPABILITIES.filter((k) => k !== "menu.sembang" && k !== "menu.sign" && k !== "menu.kyc" && k !== "menu.compliance" && k !== "menu.share" && k !== "menu.agents").map((k) =>
     menu(k.slice("menu.".length)),
   ),
+  // AI Agents: admin-only tool, not for general agents or viewers.
+  def("menu.agents", "menus", ADMIN_UP, "agent"),
   // Sembang (internal team chat) is the one "menu" capability that is
   // ALSO a real database-tier gate: the requirement is "admin + whoever
   // an admin has explicitly given access to", and plain account
