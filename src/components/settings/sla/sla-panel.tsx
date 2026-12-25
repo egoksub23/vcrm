@@ -1,27 +1,32 @@
 "use client";
 
 // Settings > SLA & business hours (sla.configure). Migration 086 / src/lib/sla.
-// Two tabs: Business hours (schedules with timezone, weekly slots, holidays, one
-// default) and SLA policies (ordered, first match wins, targets in business
-// hours). Reading needs no route (RLS); every write goes through
+// Three tabs: Business hours, SLA policies, and Response time (formerly its own
+// section). Reading needs no route (RLS); every write goes through
 // /api/account/sla/* which checks sla.configure.
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSlaConfig } from "@/hooks/use-sla-config";
+import { resolveSlaView } from "@/components/settings/settings-sections";
 import { SettingsPanelHead } from "../settings-panel-head";
 import { BusinessHoursTab } from "./business-hours-tab";
 import { PoliciesTab } from "./policies-tab";
+import { ResponseTimeSettings } from "../response-time-settings";
 
-type Tab = "hours" | "policies";
+type Tab = "hours" | "policies" | "response-time";
 
 export function SlaPanel() {
   const t = useTranslations("Settings.sla");
+  const searchParams = useSearchParams();
   const { schedules, policies, loading, error, reload } = useSlaConfig();
-  const [tab, setTab] = useState<Tab>("hours");
+  const [tab, setTab] = useState<Tab>(
+    resolveSlaView(searchParams.get("tab"), searchParams.get("view"))
+  );
 
   const policyCountBySchedule = useMemo(() => {
     const m = new Map<string, number>();
@@ -44,10 +49,13 @@ export function SlaPanel() {
               </span>
             ) : null}
           </TabsTrigger>
+          <TabsTrigger value="response-time">{t("tabs.responseTime")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {error ? (
+      {tab === "response-time" ? (
+        <ResponseTimeSettings embedded />
+      ) : error ? (
         <p role="alert" className="text-sm text-destructive">
           {t("loadFailed")}
         </p>

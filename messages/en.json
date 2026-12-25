@@ -5043,7 +5043,8 @@
       "loadFailed": "Could not load the SLA settings. Try again.",
       "tabs": {
         "hours": "Business hours",
-        "policies": "SLA policies"
+        "policies": "SLA policies",
+        "responseTime": "Response time"
       },
       "channels": {
         "whatsapp": "WhatsApp",

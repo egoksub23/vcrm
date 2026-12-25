@@ -18,7 +18,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   SwatchBook,
-  Timer,
   User,
   UsersRound,
   Zap,
@@ -45,7 +44,6 @@ export const SETTINGS_SECTIONS = [
   'ai',
   'ticket-form',
   'deals',
-  'response-time',
   'sla',
   'incidents',
   'sign',
@@ -89,7 +87,6 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   ai: { id: 'ai', label: 'Halo AI', icon: Bot, group: 'workspace', capability: 'ai.configure' },
   'ticket-form': { id: 'ticket-form', label: 'Ticket form', icon: ClipboardList, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
-  'response-time': { id: 'response-time', label: 'Response time', icon: Timer, group: 'workspace' },
   // Migration 086: Settings > SLA & business hours (sla.configure).
   sla: { id: 'sla', label: 'SLA & business hours', icon: CalendarClock, group: 'workspace', capability: 'sla.configure' },
   // Migration 122/123: Settings > Incidents (incidents.manage) — escalation
@@ -148,10 +145,26 @@ export function resolveSection(raw: string | null): SettingsSection {
   if (raw === 'quick-replies' || raw === 'tags' || raw === 'labels' || raw === 'fields' || raw === 'custom-fields') return 'chat';
   // Team members and Teams merged into one Team section (two views).
   if (raw === 'members' || raw === 'teams') return 'team';
+  // Response time merged into SLA & business hours (third tab).
+  if (raw === 'response-time') return 'sla';
   // WhatsApp templates moved under Channels → WhatsApp → Templates.
   if (raw === 'whatsapp' || raw === 'templates') return 'channels';
   if (isSection(raw)) return raw;
   return DEFAULT_SECTION;
+}
+
+/** The tabs inside SLA & business hours, response-time being a third tab. */
+export const SLA_VIEWS = ['hours', 'policies', 'response-time'] as const;
+export type SlaView = (typeof SLA_VIEWS)[number];
+
+/**
+ * Which SLA tab to open. `?view=` wins; `?tab=response-time` (legacy
+ * standalone section) also opens that tab.
+ */
+export function resolveSlaView(tab: string | null, view: string | null): SlaView {
+  if (view === 'hours' || view === 'policies' || view === 'response-time') return view;
+  if (tab === 'response-time') return 'response-time';
+  return 'hours';
 }
 
 /** The tabs inside Chat settings, which were sections of their own. */

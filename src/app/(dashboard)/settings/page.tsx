@@ -87,7 +87,7 @@ function SettingsPageInner() {
     () => ({
       appearance: mode.charAt(0).toUpperCase() + mode.slice(1),
       deals: defaultCurrency,
-      'response-time': `${slaResponseMinutes} min`,
+      sla: `${slaResponseMinutes} min`,
       // Proposals waiting for a decision (only reviewers ever see a number).
       approvals: approvalsCount > 0 ? (
         <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500/15 px-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
@@ -115,7 +115,6 @@ function SettingsPageInner() {
       </div>
     ),
     deals: <DealsSettings />,
-    'response-time': <ResponseTimeSettings />,
     workspace: <WorkspacePanel />,
     sla: <SlaPanel />,
     incidents: <IncidentsSettingsPanel />,

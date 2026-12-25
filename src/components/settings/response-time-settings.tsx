@@ -28,7 +28,7 @@ import { SettingsPanelHead } from "./settings-panel-head";
  * the `accounts_update` RLS policy (017) already restricts that to
  * admins+, mirroring `DealsSettings`'s currency field exactly.
  */
-export function ResponseTimeSettings() {
+export function ResponseTimeSettings({ embedded }: { embedded?: boolean } = {}) {
   const {
     accountId,
     slaResponseMinutes,
@@ -69,7 +69,7 @@ export function ResponseTimeSettings() {
 
   return (
     <section className="max-w-2xl animate-in fade-in-50 duration-200">
-      <SettingsPanelHead title={t("title")} description={t("description")} />
+      {!embedded && <SettingsPanelHead title={t("title")} description={t("description")} />}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-foreground">
