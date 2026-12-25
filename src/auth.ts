@@ -27,7 +27,7 @@ import type { AccountSummary } from "@/types/next-auth";
 async function verifyCredentials(
   email: string,
   password: string,
-): Promise<{ id: string; email: string; name: string } | "sso_required" | null> {
+): Promise<{ id: string; email: string; name: string; mfaRequired: boolean } | "sso_required" | null> {
   try {
     const [{ default: bcrypt }, { getPool }] = await Promise.all([
       import("bcryptjs"),
@@ -36,7 +36,8 @@ async function verifyCredentials(
     const sql = getPool();
     const rows = await sql`
       SELECT u.id, u.email, u.encrypted_password, u.raw_user_meta_data,
-             COALESCE(a.auth_policy, 'any') AS auth_policy
+             COALESCE(a.auth_policy, 'any') AS auth_policy,
+             pr.account_id
         FROM auth.users u
         LEFT JOIN public.profiles pr ON pr.user_id = u.id
         LEFT JOIN public.accounts  a  ON a.id = pr.account_id
@@ -50,6 +51,7 @@ async function verifyCredentials(
       encrypted_password: string | null;
       raw_user_meta_data: Record<string, unknown> | null;
       auth_policy: string;
+      account_id: string | null;
     }>;
     if (rows.length === 0) return null;
     const user = rows[0];
@@ -58,10 +60,23 @@ async function verifyCredentials(
     if (!match) return null;
     // Policy check: if the workspace requires SSO, reject password login.
     if (user.auth_policy !== "any") return "sso_required";
+
+    // Check workspace MFA requirement
+    let mfaRequired = false;
+    if (user.account_id) {
+      const mfaRows = await sql`
+        SELECT mfa_required FROM workspace_mfa_config
+         WHERE account_id = ${user.account_id}
+         LIMIT 1
+      ` as unknown as Array<{ mfa_required: boolean }>;
+      mfaRequired = mfaRows[0]?.mfa_required ?? false;
+    }
+
     return {
       id: user.id,
       email: user.email,
       name: (user.raw_user_meta_data?.full_name as string | undefined) ?? "",
+      mfaRequired,
     };
   } catch {
     return null;
@@ -166,7 +181,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // Throw so NextAuth surfaces a specific error code the login page can read.
           throw new Error("sso_required");
         }
-        return result;
+        // Pass mfaRequired through to the jwt callback via the user object.
+        // NextAuth forwards the full return value of authorize() as `user` in jwt().
+        return result as typeof result & { mfaRequired?: boolean };
       },
     }),
 
@@ -203,9 +220,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           );
           console.log(`[auth] OAuth user resolved dbUserId=${dbUserId}`);
           token.sub = dbUserId;
+          // OAuth users skip MFA for now — they are verified by the IdP.
+          token.mfaPending = false;
         } else {
           // Credentials sign-in: user.id is already our DB UUID.
           token.sub = user.id;
+          // If the workspace requires MFA, mark the session as pending.
+          const mfaRequired = (user as { mfaRequired?: boolean }).mfaRequired ?? false;
+          token.mfaPending = mfaRequired;
         }
         token.email = user.email ?? undefined;
 
@@ -244,14 +266,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
       }
 
-      // Session update triggered by the account-picker (`useSession().update()`).
-      // Validate the requested account is in the user's known list before accepting.
+      // Session update triggered by the account-picker or MFA completion.
       if (trigger === "update" && session && typeof session === "object") {
-        const req = session as { active_account_id?: unknown };
+        const req = session as { active_account_id?: unknown; mfaCompleted?: unknown };
+
+        // MFA completed — clear the pending flag.
+        if (req.mfaCompleted === true) {
+          token.mfaPending = false;
+        }
+
+        // Account-picker — validate the requested account is in the user's known list.
         if (typeof req.active_account_id === "string") {
           const allowed =
             token.accounts?.some((a) => a.id === req.active_account_id) ||
-            // Single-account user requesting their own account is always fine.
             token.active_account_id === req.active_account_id;
           if (allowed) {
             token.active_account_id = req.active_account_id;
@@ -269,6 +296,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.accounts) {
         session.user.accounts = token.accounts as AccountSummary[];
       }
+      // Expose MFA pending state so middleware and pages can check it.
+      session.user.mfaPending = token.mfaPending === true;
       return session;
     },
   },
