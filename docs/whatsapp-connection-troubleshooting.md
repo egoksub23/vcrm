@@ -1,13 +1,13 @@
 # WhatsApp connection troubleshooting
 
 Settings → WhatsApp connection talks to the Meta Graph API in a fixed
-order when you click **Save Configuration**. When one of those calls
+order when you connect a number or save its details (**Advanced**). When one of those calls
 fails, wacrm now tells you *which* call failed, *which field* to check,
 and gives you the Meta error code and trace id to quote to Meta support
 (issue #505). This page lists the common causes and the exact text
 wacrm shows for each.
 
-## What Save Configuration does
+## What saving does
 
 | Step (shown in the error details) | Meta call | Proves |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ wacrm shows for each.
 The first four failures stop the save; nothing is written until the
 cause is fixed. A `register` failure still saves the credentials (so
 you can retry with only the PIN) and shows the reason in the
-*Registration status* banner.
+number's status, with a field for the PIN.
 
-**Test API Connection** re-runs `verify_number` with the stored token
+**Check connection** (also run when a number is opened) re-runs `verify_number` with the stored token
 and, when a WABA ID is on file, reads `GET /{waba_id}/subscribed_apps`
 and reports whether the WABA is subscribed to an app. Valid
 credentials plus an unsubscribed WABA is exactly the "connected but no
@@ -171,18 +171,19 @@ If the server cannot reach `graph.facebook.com` at all:
 
 ## Credentials valid, but no messages arrive
 
-1. Click **Test API Connection**. If it says *"The WhatsApp Business
-   Account is not subscribed to this app"*, re-enter the token and save
-   again — the save subscribes the WABA.
-2. Check the *Registration status* banner. *Not registered* means
-   `/register` never succeeded for this number; enter the two-step PIN
-   and save.
-3. Click **Verify with Meta** for a per-check breakdown
+1. Open the number. If it says *"Incoming messages are not turned on"*,
+   click **Turn on incoming messages** — that subscribes the WABA.
+2. If it says Meta has not registered the number, or that it was not
+   registered through Halo, enter the two-step PIN and click
+   **Register number**.
+3. `GET /api/whatsapp/config/verify-registration?id=<number>` gives a
+   per-check breakdown
    (`phone_metadata_ok`, `waba_subscribed_to_app`,
    `locally_marked_registered`).
 4. Confirm the webhook itself: in the Meta App → WhatsApp →
    Configuration, the callback URL must be `https://<your host>/api/whatsapp/webhook`,
-   the verify token must match the one saved here, and the `messages`
+   the verify token must match `META_WEBHOOK_VERIFY_TOKEN` on the server
+   or the one saved under the number's **Advanced**, and the `messages`
    field must be subscribed. `META_APP_SECRET` in the server
    environment must be *that* app's secret, or every delivery is
    rejected with a 401 before wacrm looks at it.

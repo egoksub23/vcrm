@@ -132,8 +132,8 @@ template header upload.
 
 ## Checking a multi-WABA deployment
 
-* Settings → WhatsApp connection → **Verify with Meta** runs, per
-  account, the per-check diagnostic (`phone_metadata_ok`,
+* `GET /api/whatsapp/config/verify-registration?id=<number>` (signed in)
+  runs, per number, the diagnostic (`phone_metadata_ok`,
   `waba_subscribed_to_app`, `locally_marked_registered`).
   `waba_subscribed_to_app` false means the save never managed to
   subscribe the WABA to its app — re-enter the token and save again.

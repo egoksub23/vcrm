@@ -141,7 +141,13 @@ export async function GET(request: Request) {
       )
     }
 
-    // Fetch all whatsapp configs to check verify tokens
+    // The deployment's own token: it belongs to the Meta app, so it must not
+    // disappear when the number that happened to carry it is removed.
+    if (verifyToken === process.env.META_WEBHOOK_VERIFY_TOKEN?.trim()) {
+      return new Response(challenge, { status: 200, headers: { 'Content-Type': 'text/plain' } })
+    }
+
+    // Otherwise any number's saved token
     const { data: configs, error: configError } = await createAdminPgDb()
       .from('whatsapp_config')
       .select('id, verify_token')

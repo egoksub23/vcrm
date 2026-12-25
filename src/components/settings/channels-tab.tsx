@@ -23,6 +23,7 @@ import { PROVIDER_ICONS } from '@/components/comments/provider-icons';
 import { useCapability } from '@/hooks/use-can';
 import { useAuth } from '@/hooks/use-auth';
 import { isFeatureEnabled } from '@/lib/platform/features';
+import { ChannelHealthPanel } from './channel-health-panel';
 import { RegisteredUrlsCard } from './channels/registered-urls-card';
 
 type ChannelId =
@@ -167,6 +168,9 @@ export function ChannelsTab() {
           </p>
         </div>
       ) : null}
+      <div className="mt-8">
+        <ChannelHealthPanel />
+      </div>
       {canManageChannels ? <RegisteredUrlsCard /> : null}
     </div>
   );

@@ -45,7 +45,7 @@ function metaFailure(err: unknown, step: MetaConnectStep, ctx: MetaErrorContext)
 /**
  * GET /api/whatsapp/config
  *
- * Used by the "Test API Connection" button and by the page to check
+ * Used by the "Check connection" button and by the page to check
  * whether the saved config is healthy. Returns 200 in all non-auth cases
  * so the UI can render an appropriate message rather than show a 500.
  *
@@ -93,7 +93,7 @@ export async function GET(request: Request) {
         {
           connected: false,
           reason: 'no_config',
-          message: 'No WhatsApp configuration saved yet. Fill in the form and click Save Configuration.',
+          message: 'No WhatsApp number is connected yet.',
         },
         { status: 200 }
       )
@@ -112,7 +112,7 @@ export async function GET(request: Request) {
           reason: 'token_corrupted',
           needs_reset: true,
           message:
-            'The stored access token cannot be decrypted with the current ENCRYPTION_KEY. This usually means the key changed, or it differs between environments (local vs Hostinger vs Vercel). Click "Reset Configuration" below, then re-save.',
+            'The saved access token can no longer be read (the server\'s encryption key changed). Connect the number again.',
         },
         { status: 200 }
       )
@@ -604,8 +604,6 @@ export async function POST(request: Request) {
  *
  * Removes ONE number: the one named by ?id=, or the primary. The
  * workspace's other numbers stay connected.
- * Used by the "Reset Configuration" button to recover from a corrupted
- * encrypted token (mismatched ENCRYPTION_KEY across environments).
  */
 export async function DELETE(request: Request) {
   try {

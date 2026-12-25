@@ -1,261 +1,127 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
-import {
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  Loader2,
-  Trash2,
-  Star,
-  Phone,
-  Plus,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { useCapability } from '@/hooks/use-auth';
+import { useEffect, useState } from 'react';
+import { ChevronRight, Phone, Plus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
-type WhatsAppNumber = {
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { numberStatus, type NumberHealth, type NumberState, type NumberStatus } from '@/lib/whatsapp/number-status';
+
+export type WhatsAppNumber = NumberState & {
   id: string;
   phone_number_id: string;
-  waba_id: string | null;
   display_name: string | null;
   phone_number: string | null;
   is_primary: boolean;
-  status: 'connected' | 'disconnected';
-  enabled: boolean;
-  registered_at: string | null;
-  connected_at: string | null;
-  last_registration_error: string | null;
 };
 
-type Props = {
-  /** Called when the user wants to edit a specific number */
-  onEdit: (id: string) => void;
-  /** Called when the user wants to add a new number */
+const DOT: Record<NumberStatus, string> = {
+  live: 'bg-emerald-500',
+  connected: 'bg-emerald-500',
+  attention: 'bg-amber-500',
+  paused: 'bg-muted-foreground',
+};
+
+/** A number's state as a coloured dot and a word. */
+export function NumberStatusLabel({ number, health = null }: { number: NumberState; health?: NumberHealth | null }) {
+  const t = useTranslations('Settings.whatsapp.numbers');
+  const status = numberStatus(number, health);
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-status={status}>
+      <span className={cn('size-2 rounded-full', DOT[status])} aria-hidden />
+      {t(`status.${status}`)}
+    </span>
+  );
+}
+
+/** Ask Meta about each number, so one whose access has since stopped does not read as live. */
+function useNumbersHealth(numbers: WhatsAppNumber[]) {
+  const [health, setHealth] = useState<Record<string, NumberHealth>>({});
+  const ids = numbers.map((n) => n.id).join(',');
+  useEffect(() => {
+    let active = true;
+    for (const id of ids ? ids.split(',') : []) {
+      fetch(`/api/whatsapp/config?id=${id}`, { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((state: NumberHealth | null) => {
+          if (active && state) setHealth((all) => ({ ...all, [id]: state }));
+        })
+        .catch(() => {}); // the saved state stays on screen
+    }
+    return () => {
+      active = false;
+    };
+  }, [ids]);
+  return health;
+}
+
+/** The connected numbers, one row each; a row opens that number's page. */
+export function WhatsAppNumbersList({
+  numbers,
+  canManage,
+  onOpen,
+  onAdd,
+}: {
+  numbers: WhatsAppNumber[];
+  canManage: boolean;
+  onOpen: (id: string) => void;
   onAdd: () => void;
-  /** Called after a number was removed */
-  onRemoved: (id: string) => void;
-  /** Ref bump to trigger a list refresh from the parent */
-  refreshKey?: number;
-};
+}) {
+  const t = useTranslations('Settings.whatsapp.numbers');
 
-export function WhatsAppNumbersList({ onEdit, onAdd, onRemoved, refreshKey }: Props) {
-  const canManage = useCapability('channels.manage');
-  const [numbers, setNumbers] = useState<WhatsAppNumber[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [removingId, setRemovingId] = useState<string | null>(null);
-  const [promotingId, setPromotingId] = useState<string | null>(null);
+  const health = useNumbersHealth(numbers);
 
-  const fetchNumbers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/whatsapp/numbers');
-      const json = await res.json();
-      if (res.ok) setNumbers(json.numbers ?? []);
-    } catch (err) {
-      console.error('Failed to load WhatsApp numbers:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { fetchNumbers(); }, [fetchNumbers, refreshKey]);
-
-  async function handleRemove(num: WhatsAppNumber) {
-    if (!confirm(`Remove ${num.display_name || num.phone_number || num.phone_number_id} from this workspace?`)) return;
-    setRemovingId(num.id);
-    try {
-      const res = await fetch(`/api/whatsapp/numbers?id=${num.id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        toast.error(j.error || 'Failed to remove number');
-        return;
-      }
-      toast.success('Number removed');
-      onRemoved(num.id);
-      await fetchNumbers();
-    } finally {
-      setRemovingId(null);
-    }
-  }
-
-  async function handleSetPrimary(num: WhatsAppNumber) {
-    if (num.is_primary) return;
-    setPromotingId(num.id);
-    try {
-      const res = await fetch('/api/whatsapp/numbers', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: num.id }),
-      });
-      if (!res.ok) {
-        toast.error('Failed to set primary');
-        return;
-      }
-      await fetchNumbers();
-    } finally {
-      setPromotingId(null);
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground py-3">
-        <Loader2 className="size-4 animate-spin" />
-        Loading connected numbers…
-      </div>
-    );
-  }
+  const add = canManage && (
+    <Button onClick={onAdd}>
+      <Plus className="size-4" />
+      {t('add')}
+    </Button>
+  );
 
   if (numbers.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-6 text-center space-y-3">
-        <div className="flex justify-center">
-          <div className="rounded-full bg-muted p-3">
-            <Phone className="size-6 text-muted-foreground" />
-          </div>
-        </div>
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-10 text-center">
+        <Phone className="size-6 text-muted-foreground" />
         <div>
-          <p className="text-sm font-medium text-foreground">No numbers connected yet</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Connect a WhatsApp Business number to start receiving messages.
-          </p>
+          <p className="text-sm font-medium text-foreground">{t('emptyTitle')}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('emptyDescription')}</p>
         </div>
-        {canManage && (
-          <Button size="sm" onClick={onAdd} className="mt-1">
-            <Plus className="size-4" />
-            Connect a Number
-          </Button>
-        )}
+        {add}
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
-        {numbers.map((num) => {
-          const isConnected = num.status === 'connected';
-          const isRegistered = Boolean(num.registered_at);
-          const displayLabel = num.display_name || num.phone_number || num.phone_number_id;
-
+    <div className="space-y-4">
+      <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        {numbers.map((n) => {
+          const name = n.display_name || n.phone_number || n.phone_number_id;
           return (
-            <div
-              key={num.id}
-              className="flex items-center gap-3 rounded-lg border border-border bg-card/60 px-4 py-3"
-            >
-              {/* Status dot */}
-              <div className="shrink-0">
-                {isConnected && isRegistered ? (
-                  <CheckCircle2 className="size-4 text-emerald-400" />
-                ) : isConnected ? (
-                  <AlertTriangle className="size-4 text-amber-400" />
-                ) : (
-                  <XCircle className="size-4 text-red-400" />
-                )}
-              </div>
-
-              {/* Number info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium text-foreground truncate">
-                    {displayLabel}
+            <li key={n.id}>
+              <button
+                type="button"
+                onClick={() => onOpen(n.id)}
+                className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-sm font-medium text-foreground">{name}</span>
+                    {n.is_primary && numbers.length > 1 && <Badge variant="secondary">{t('primary')}</Badge>}
                   </span>
-                  {num.is_primary && (
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20"
-                    >
-                      Primary
-                    </Badge>
+                  {n.phone_number && n.phone_number !== name && (
+                    <span className="block text-xs text-muted-foreground">{n.phone_number}</span>
                   )}
-                  {!num.enabled && (
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                      Disabled
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                  {num.phone_number && num.display_name && (
-                    <span className="text-xs text-muted-foreground">{num.phone_number}</span>
-                  )}
-                  {num.phone_number_id !== displayLabel && (
-                    <span className="text-xs text-muted-foreground font-mono">
-                      ID: {num.phone_number_id}
-                    </span>
-                  )}
-                  <span className="text-xs text-muted-foreground">
-                    {isConnected && isRegistered
-                      ? 'Live — receiving messages'
-                      : isConnected
-                        ? 'Connected but not registered'
-                        : num.last_registration_error || 'Disconnected'}
-                  </span>
-                </div>
-              </div>
-
-              {/* Actions */}
-              {canManage && (
-                <div className="flex items-center gap-1 shrink-0">
-                  {!num.is_primary && numbers.length > 1 && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 text-muted-foreground hover:text-foreground"
-                      title="Set as primary"
-                      disabled={!!promotingId}
-                      onClick={() => handleSetPrimary(num)}
-                    >
-                      {promotingId === num.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Star className="size-3.5" />
-                      )}
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                    onClick={() => onEdit(num.id)}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-red-400"
-                    title="Remove number"
-                    disabled={removingId === num.id}
-                    onClick={() => handleRemove(num)}
-                  >
-                    {removingId === num.id ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Trash2 className="size-3.5" />
-                    )}
-                  </Button>
-                </div>
-              )}
-            </div>
+                </span>
+                <NumberStatusLabel number={n} health={health[n.id]} />
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+            </li>
           );
         })}
-      </div>
-
-      {/* Add another number */}
-      {canManage && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onAdd}
-          className="border-dashed border-border text-muted-foreground hover:text-foreground w-full"
-        >
-          <Plus className="size-4" />
-          Add Another Number
-        </Button>
-      )}
+      </ul>
+      {add}
     </div>
   );
 }

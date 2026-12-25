@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, CheckCircle2, AlertTriangle, XCircle, Clock } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHANNEL_ICONS } from '@/components/inbox/channel-icons';
@@ -20,12 +20,13 @@ function errorRate(row: ChannelHealth): number {
 }
 
 function HealthBadge({ row }: { row: ChannelHealth }) {
+  const t = useTranslations('Settings.channels.health');
   const rate = errorRate(row);
   if (row.total_24h === 0) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
         <Clock className="size-3" />
-        No activity
+        {t('noActivity')}
       </span>
     );
   }
@@ -33,7 +34,7 @@ function HealthBadge({ row }: { row: ChannelHealth }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-500">
         <CheckCircle2 className="size-3" />
-        Healthy
+        {t('healthy')}
       </span>
     );
   }
@@ -41,34 +42,23 @@ function HealthBadge({ row }: { row: ChannelHealth }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-500">
         <AlertTriangle className="size-3" />
-        {Math.round(rate * 100)}% errors
+        {t('errorRate', { percent: Math.round(rate * 100) })}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] text-destructive">
       <XCircle className="size-3" />
-      {Math.round(rate * 100)}% errors
+      {t('errorRate', { percent: Math.round(rate * 100) })}
     </span>
   );
 }
 
-const CHANNEL_DISPLAY: Record<string, string> = {
-  whatsapp: 'WhatsApp',
-  telegram: 'Telegram',
-  line: 'LINE',
-  messenger: 'Messenger',
-  instagram: 'Instagram',
-  email: 'Email',
-  gmail: 'Gmail',
-  tiktok: 'TikTok',
-  vircle_chat: 'Vircle Chat',
-};
-
 export function ChannelHealthPanel() {
+  const t = useTranslations('Settings.channels');
+  const format = useFormatter();
   const [channels, setChannels] = useState<ChannelHealth[]>([]);
   const [loading, setLoading] = useState(true);
-  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,7 +66,6 @@ export function ChannelHealthPanel() {
       const res = await fetch('/api/account/channels/health');
       const data = await res.json().catch(() => ({}));
       setChannels(data.channels ?? []);
-      setLastRefreshed(new Date());
     } catch {
       // ignore
     } finally {
@@ -94,9 +83,9 @@ export function ChannelHealthPanel() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Channel Health</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t('health.title')}</h3>
           <p className="text-xs text-muted-foreground">
-            Webhook events in the last 24 hours · auto-refreshes every minute
+            {t('health.description')}
           </p>
         </div>
         <Button
@@ -107,17 +96,15 @@ export function ChannelHealthPanel() {
           className="gap-1.5 text-xs text-muted-foreground"
         >
           <RefreshCw className={cn('size-3', loading && 'animate-spin')} />
-          {lastRefreshed
-            ? `Refreshed ${formatDistanceToNow(lastRefreshed, { addSuffix: true })}`
-            : 'Refresh'}
+          {t('health.refresh')}
         </Button>
       </div>
 
       {!loading && channels.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-8 text-center">
-          <p className="text-sm font-medium text-foreground">No webhook activity yet</p>
+          <p className="text-sm font-medium text-foreground">{t('health.emptyTitle')}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Once your channels receive messages, health data will appear here.
+            {t('health.emptyDescription')}
           </p>
         </div>
       ) : (
@@ -142,24 +129,24 @@ export function ChannelHealthPanel() {
                           <Icon className="size-4 shrink-0 text-muted-foreground" />
                         ) : null}
                         <span className="text-sm font-medium text-foreground">
-                          {CHANNEL_DISPLAY[row.channel] ?? row.channel}
+                          {t.has(`names.${row.channel}` as never) ? t(`names.${row.channel}` as never) : row.channel}
                         </span>
                       </div>
                       <HealthBadge row={row} />
                     </div>
                     <div className="flex gap-4 text-xs text-muted-foreground">
                       <span>
-                        <span className="font-semibold tabular-nums text-foreground">{row.total_24h}</span> events
+                        {t('health.events', { count: row.total_24h })}
                       </span>
                       {row.errors_24h > 0 && (
-                        <span>
-                          <span className="font-semibold tabular-nums text-destructive">{row.errors_24h}</span> errors
+                        <span className="text-destructive">
+                          {t('health.errors', { count: row.errors_24h })}
                         </span>
                       )}
                     </div>
                     {row.last_event_at && (
                       <p className="text-[11px] text-muted-foreground">
-                        Last: {formatDistanceToNow(new Date(row.last_event_at), { addSuffix: true })}
+                        {t('health.last', { time: format.relativeTime(new Date(row.last_event_at), new Date()) })}
                       </p>
                     )}
                   </div>

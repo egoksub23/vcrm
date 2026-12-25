@@ -17,7 +17,10 @@ Meta only lets outside clients finish this after App Review approves Advanced Ac
 META_APP_ID=<the app's ID>
 META_APP_SECRET=<that app's secret, first if there are several>
 META_WHATSAPP_SIGNUP_CONFIG_ID=<the configuration ID>
+META_WEBHOOK_VERIFY_TOKEN=<the Verify Token in the app's WhatsApp webhook settings>
 ```
+
+Set the last one because numbers connected this way carry no verify token of their own: without it, Meta can only confirm Halo's address while a number that was set up by hand is still connected. A token saved on a number keeps working.
 
 These are read when Halo runs, so a restart that loads `.env.local` is enough. `NEXT_PUBLIC_META_APP_ID` is no longer used.
 

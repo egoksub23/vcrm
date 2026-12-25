@@ -55,6 +55,8 @@ function loadFacebookSdk(appId: string): Promise<void> {
 interface EmbeddedSignupProps {
   /** Called once the number is saved, with the id of its row. */
   onSuccess?: (configId: string | null) => void;
+  /** Tells the parent whether this deployment offers sign-up at all. */
+  onAvailable?: (available: boolean) => void;
 }
 
 /**
@@ -62,7 +64,7 @@ interface EmbeddedSignupProps {
  * account and number. Shown only when the deployment has a Meta app and a
  * sign-up configuration (META_APP_ID, META_WHATSAPP_SIGNUP_CONFIG_ID).
  */
-export function WhatsAppEmbeddedSignup({ onSuccess }: EmbeddedSignupProps) {
+export function WhatsAppEmbeddedSignup({ onSuccess, onAvailable }: EmbeddedSignupProps) {
   const t = useTranslations('Settings.whatsapp.signup');
   const [configId, setConfigId] = useState<string | null>(null);
   const [sdk, setSdk] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -74,9 +76,12 @@ export function WhatsAppEmbeddedSignup({ onSuccess }: EmbeddedSignupProps) {
     let active = true;
     (async () => {
       try {
-        const res = await fetch(ENDPOINT);
-        const data = await res.json();
-        if (!active || !res.ok || !data.configured) return;
+        const res = await fetch(ENDPOINT).catch(() => null);
+        const data = res?.ok ? await res.json().catch(() => ({})) : {};
+        if (!active) return;
+        const available = data.configured === true;
+        onAvailable?.(available);
+        if (!available) return;
         setConfigId(data.config_id);
         await loadFacebookSdk(data.app_id);
         if (active) setSdk('ready');
@@ -88,7 +93,7 @@ export function WhatsAppEmbeddedSignup({ onSuccess }: EmbeddedSignupProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [onAvailable]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
