@@ -7,6 +7,7 @@
 import { NextResponse, after } from 'next/server'
 
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { recordChannelEvent } from '@/lib/channels/health'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { verifyLineSignature } from '@/lib/line/api'
 import { findOrCreateConversation } from '@/lib/conversations/find-or-create'
@@ -241,6 +242,8 @@ async function processMessage({
     contactPhone: contact.phone ?? null,
     messageText: text,
   }).catch((err: unknown) => console.error('[line/webhook] push notify failed:', err))
+
+  await recordChannelEvent(accountId, 'line', 'message', 'ok')
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

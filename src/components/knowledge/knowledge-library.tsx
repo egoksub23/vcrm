@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
-import { BookOpen, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, BookOpen, Loader2, RefreshCw } from 'lucide-react';
 
 import { useAuth } from '@/hooks/use-auth';
 import { useCapability } from '@/hooks/use-can';
@@ -290,6 +290,22 @@ export function KnowledgeLibrary() {
           <AddContentMenu collections={collections} onImported={() => void load()} disabled={!canWrite} />
         </div>
       </div>
+
+      {!loading && openGaps > 0 && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>
+            <span className="font-semibold">{openGaps}</span> unanswered {openGaps === 1 ? 'question' : 'questions'} waiting for a KB article.{' '}
+            <button
+              type="button"
+              onClick={() => setView('gaps')}
+              className="underline underline-offset-2 hover:no-underline"
+            >
+              Review gaps
+            </button>
+          </span>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex justify-center py-16">

@@ -16,6 +16,7 @@ import { AwaitingBadge } from "@/components/sign/awaiting-badge";
 import { ComplianceWaitingBadge } from "@/components/compliance/waiting-badge";
 import { useComplianceWaiting } from "@/hooks/use-compliance-waiting";
 import { useAwaitingSignature } from "@/hooks/use-sign-shortcuts";
+import { useKnowledgeGapsCount } from "@/hooks/use-knowledge-gaps-count";
 import { badgeLabel } from "@/lib/approvals/rules";
 import {
   ChevronsLeft,
@@ -145,6 +146,7 @@ export function Sidebar({
   const { count: signAwaiting } = useAwaitingSignature(!capabilitiesLoading && hasCap("menu.sign") && hasCap("sign.sign"));
   // Compliance requests waiting for this person (migration 184): to sign off (compliance.approve) or to check and review (compliance.review). Nothing is fetched for anyone else.
   const { count: complianceWaiting } = useComplianceWaiting(!capabilitiesLoading && hasCap("menu.compliance") && (hasCap("compliance.review") || hasCap("compliance.approve")));
+  const knowledgeGaps = useKnowledgeGapsCount();
 
   // Only matters at lg+ — mobile always shows the full drawer regardless
   // of `pinned`. Tracked via matchMedia rather than a CSS-only approach
@@ -374,6 +376,14 @@ export function Sidebar({
                       </span>
                     )}
                     {showTicketsBadge && <TicketsWaitingBadge count={ticketsWaiting} />}
+                    {item.href === "/knowledge" && knowledgeGaps > 0 && (
+                      <span
+                        aria-label={`${knowledgeGaps} unanswered questions`}
+                        className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white"
+                      >
+                        {knowledgeGaps > 9 ? "9+" : knowledgeGaps}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

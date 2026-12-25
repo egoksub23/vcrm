@@ -9,6 +9,7 @@
 import { NextResponse, after } from 'next/server'
 
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { recordChannelEvent } from '@/lib/channels/health'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { findOrCreateConversation } from '@/lib/conversations/find-or-create'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
@@ -242,6 +243,8 @@ async function processUpdate(secretHeader: string, rawBody: string) {
     contactPhone: contact.phone ?? null,
     messageText: text,
   }).catch((err: unknown) => console.error('[telegram/webhook] push notify failed:', err))
+
+  await recordChannelEvent(accountId, 'telegram', 'message', 'ok')
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

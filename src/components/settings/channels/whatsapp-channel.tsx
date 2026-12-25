@@ -17,6 +17,8 @@ import {
 import { useAuth, useCapability } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
 import { WhatsAppAppSecretCard } from './whatsapp-app-secret-card';
+import { WhatsAppEmbeddedSignup } from '../whatsapp-embedded-signup';
+import { ChannelHealthPanel } from '../channel-health-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -741,6 +743,21 @@ export function WhatsAppConfig() {
           </Alert>
         )}
 
+        {/* Quick connect via Meta Embedded Signup (no copy-pasting required) */}
+        {canManageChannels && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-foreground text-base">Quick Connect</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                Connect your WhatsApp Business account instantly — no token or ID copy-pasting required.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <WhatsAppEmbeddedSignup onSuccess={() => fetchConfig(accountId ?? '')} />
+            </CardContent>
+          </Card>
+        )}
+
         {/* API Credentials */}
         <Card>
           <CardHeader>
@@ -1061,6 +1078,11 @@ export function WhatsAppConfig() {
           </CardContent>
         </Card>
       </div>
+    </div>
+
+    {/* Channel health — full width, below the two-column layout */}
+    <div className="mt-6 rounded-xl border border-border bg-card p-5">
+      <ChannelHealthPanel />
     </div>
     </section>
   );
