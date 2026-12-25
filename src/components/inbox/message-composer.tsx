@@ -26,6 +26,7 @@ import {
   AtSign,
   ChevronDown,
   MessageSquare,
+  Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatedButton, readOnlyTitle } from "@/components/ui/gated-button";
@@ -201,6 +202,10 @@ interface MessageComposerProps {
   contactLanguage?: string | null;
   /** Opens the "Add to knowledge base" dialog (owned by the thread). */
   onAddToKnowledge?: (seed: ArticleDraftSeed) => void;
+  /** A draft text from the copilot panel — populates the textarea when set. */
+  copilotDraft?: string | null;
+  /** Called after the copilot draft has been consumed so the panel can clear. */
+  onCopilotDraftConsumed?: () => void;
 }
 
 const NO_FILES: StagedKbFile[] = [];
@@ -238,6 +243,8 @@ export function MessageComposer({
   knowledgeQuery = "",
   contactLanguage,
   onAddToKnowledge,
+  copilotDraft,
+  onCopilotDraftConsumed,
 }: MessageComposerProps) {
   const t = useTranslations("Inbox.composer");
   const tk = useTranslations("Knowledge.agent");
@@ -302,6 +309,7 @@ export function MessageComposer({
   const [drafting, setDrafting] = useState(false);
   // Which article an AI draft is being written from (its card shows the spinner).
   const [draftingId, setDraftingId] = useState<string | null>(null);
+  const [rephrasing, setRephrasing] = useState(false);
   // Knowledge base files staged above the box, and the articles the last AI
   // draft was based on. Tied to a conversation so switching threads never
   // carries one chat's files into another.
@@ -881,6 +889,60 @@ export function MessageComposer({
       setDraftingId(null);
     }
   }, [drafting, conversationId, adjustHeight, t, isEmailChannel, updateKb]);
+
+  // Consume a draft text from the AiCopilotPanel when the parent sets it.
+  useEffect(() => {
+    if (!copilotDraft) return;
+    setText(copilotDraft);
+    requestAnimationFrame(() => {
+      adjustHeight();
+      const el = textareaRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+    onCopilotDraftConsumed?.();
+  }, [copilotDraft, adjustHeight, onCopilotDraftConsumed]);
+
+  const handleRephrase = useCallback(
+    async (instruction: "formal" | "shorter" | "friendly" | "grammar") => {
+      if (rephrasing || !text.trim()) return;
+      setRephrasing(true);
+      try {
+        const res = await fetch("/api/ai/rephrase", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text.trim(), instruction }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (data.code === "ai_not_configured") {
+            toast.error(t("aiNotConfigured"));
+          } else {
+            toast.error(data.error ?? t("rephraseFailed"));
+          }
+          return;
+        }
+        const rephrased = typeof data.text === "string" ? data.text.trim() : "";
+        if (!rephrased) return;
+        setText(rephrased);
+        requestAnimationFrame(() => {
+          adjustHeight();
+          const el = textareaRef.current;
+          if (el) {
+            el.focus();
+            el.setSelectionRange(el.value.length, el.value.length);
+          }
+        });
+      } catch {
+        toast.error(t("aiUnreachable"));
+      } finally {
+        setRephrasing(false);
+      }
+    },
+    [rephrasing, text, adjustHeight, t],
+  );
 
   // The right-hand Knowledge tab hands articles over through window events.
   // A read-only viewer has no reply box to put them in.
@@ -1808,6 +1870,28 @@ export function MessageComposer({
           >
             <Send className="h-4 w-4" />
           </GatedButton>
+        </div>
+      )}
+
+      {/* Rephrase toolbar — shown when there's text in the box, AI is on, and we're not in comment mode */}
+      {!draft && !recording && !isComment && canUseAi && text.trim().length > 0 && (
+        <div className="mt-1.5 flex items-center gap-1 pl-[4.5rem]">
+          {rephrasing ? (
+            <Loader2 className="h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
+          ) : (
+            <Wand2 className="h-3 w-3 shrink-0 text-muted-foreground" />
+          )}
+          {(["formal", "shorter", "friendly", "grammar"] as const).map((inst) => (
+            <button
+              key={inst}
+              type="button"
+              disabled={rephrasing}
+              onClick={() => void handleRephrase(inst)}
+              className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+            >
+              {t(`rephrase.${inst}`)}
+            </button>
+          ))}
         </div>
       )}
 

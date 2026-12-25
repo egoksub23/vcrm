@@ -453,7 +453,25 @@
       "modeKnowledge": "Knowledge",
       "emailInboxOffHint": "The email inbox is switched off. Turn it on in Settings > Channels > Email to reply.",
       "gmailInboxOffHint": "The Gmail inbox is switched off. Turn it on in Settings > Channels > Gmail to reply.",
-      "emailInboxOffPlaceholder": "The email inbox is switched off"
+      "emailInboxOffPlaceholder": "The email inbox is switched off",
+      "rephraseFailed": "Couldn't rephrase the message.",
+      "rephrase": {
+        "formal": "Formal",
+        "shorter": "Shorter",
+        "friendly": "Friendly",
+        "grammar": "Fix grammar"
+      }
+    },
+    "copilot": {
+      "title": "AI Suggestion",
+      "thinking": "AI is drafting a suggestion…",
+      "failed": "Couldn't get a suggestion.",
+      "retry": "Retry",
+      "use": "Use this",
+      "regenerate": "Regenerate",
+      "dismiss": "Dismiss",
+      "expand": "Expand",
+      "collapse": "Collapse"
     },
     "bubble": {
       "photo": "Photo",

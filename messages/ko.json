@@ -450,7 +450,25 @@
       "modeKnowledge": "지식",
       "emailInboxOffHint": "이메일 받은편지함이 꺼져 있습니다. 답장하려면 설정 > 채널 > 이메일에서 켜세요.",
       "gmailInboxOffHint": "Gmail 받은편지함이 꺼져 있습니다. 답장하려면 설정 > 채널 > Gmail에서 켜세요.",
-      "emailInboxOffPlaceholder": "이메일 받은편지함이 꺼져 있습니다"
+      "emailInboxOffPlaceholder": "이메일 받은편지함이 꺼져 있습니다",
+      "rephraseFailed": "메시지를 다시 작성할 수 없습니다.",
+      "rephrase": {
+        "formal": "격식체",
+        "shorter": "더 짧게",
+        "friendly": "친근하게",
+        "grammar": "문법 수정"
+      }
+    },
+    "copilot": {
+      "title": "AI 제안",
+      "thinking": "AI가 제안을 작성 중입니다…",
+      "failed": "제안을 가져올 수 없습니다.",
+      "retry": "다시 시도",
+      "use": "사용",
+      "regenerate": "다시 생성",
+      "dismiss": "닫기",
+      "expand": "펼치기",
+      "collapse": "접기"
     },
     "bubble": {
       "photo": "사진",

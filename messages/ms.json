@@ -450,7 +450,25 @@
       "modeKnowledge": "Pengetahuan",
       "emailInboxOffHint": "Peti masuk e-mel dimatikan. Hidupkannya di Tetapan > Saluran > E-mel untuk membalas.",
       "gmailInboxOffHint": "Peti masuk Gmail dimatikan. Hidupkannya di Tetapan > Saluran > Gmail untuk membalas.",
-      "emailInboxOffPlaceholder": "Peti masuk e-mel dimatikan"
+      "emailInboxOffPlaceholder": "Peti masuk e-mel dimatikan",
+      "rephraseFailed": "Tidak dapat mengulangi mesej.",
+      "rephrase": {
+        "formal": "Formal",
+        "shorter": "Lebih pendek",
+        "friendly": "Mesra",
+        "grammar": "Betulkan tatabahasa"
+      }
+    },
+    "copilot": {
+      "title": "Cadangan AI",
+      "thinking": "AI sedang merangka cadangan…",
+      "failed": "Tidak dapat mendapatkan cadangan.",
+      "retry": "Cuba semula",
+      "use": "Gunakan ini",
+      "regenerate": "Jana semula",
+      "dismiss": "Tutup",
+      "expand": "Kembangkan",
+      "collapse": "Runtuhkan"
     },
     "bubble": {
       "photo": "Foto",

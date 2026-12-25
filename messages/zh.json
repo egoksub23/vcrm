@@ -450,7 +450,25 @@
       "modeKnowledge": "知识",
       "emailInboxOffHint": "电子邮件收件箱已关闭。请在“设置 > 渠道 > 电子邮件”中开启后再回复。",
       "gmailInboxOffHint": "Gmail 收件箱已关闭。请在“设置 > 渠道 > Gmail”中开启后再回复。",
-      "emailInboxOffPlaceholder": "电子邮件收件箱已关闭"
+      "emailInboxOffPlaceholder": "电子邮件收件箱已关闭",
+      "rephraseFailed": "无法改写消息。",
+      "rephrase": {
+        "formal": "正式",
+        "shorter": "更简短",
+        "friendly": "友好",
+        "grammar": "修正语法"
+      }
+    },
+    "copilot": {
+      "title": "AI 建议",
+      "thinking": "AI 正在起草建议…",
+      "failed": "无法获取建议。",
+      "retry": "重试",
+      "use": "使用",
+      "regenerate": "重新生成",
+      "dismiss": "关闭",
+      "expand": "展开",
+      "collapse": "折叠"
     },
     "bubble": {
       "photo": "照片",
