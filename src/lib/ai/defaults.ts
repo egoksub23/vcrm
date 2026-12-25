@@ -66,6 +66,10 @@ export interface SystemPromptArgs {
   /** The contact's preferred conversation language (ISO code) when an
    *  agent has set one — takes precedence over matching their last message. */
   preferredLanguage?: string | null
+  /** When false, suppress the "match customer's language" guideline and
+   *  instruct the model to reply in the workspace language instead.
+   *  Defaults to true. */
+  replyInCustomerLanguage?: boolean
 }
 
 /**
@@ -80,11 +84,15 @@ export interface SystemPromptArgs {
  */
 export function buildSystemPromptParts(args: SystemPromptArgs): { stable: string; variable: string } {
   const { userPrompt, mode, knowledge, preferredLanguage } = args
+  const replyInCustomerLanguage = args.replyInCustomerLanguage !== false
   const parts: string[] = [
     'You are a customer-messaging assistant for a business that uses a WhatsApp CRM. ' +
       'You are shown the recent WhatsApp conversation between the business (assistant) and a customer (user). ' +
       'Write the next reply the business should send to the customer.',
-    'Guidelines: reply in the same language the customer is writing in; keep it concise and friendly, suitable for WhatsApp; ' +
+    (replyInCustomerLanguage
+      ? 'Guidelines: reply in the same language the customer is writing in; '
+      : 'Guidelines: reply in the business\'s language (match the language of the business context and instructions below), not the customer\'s language; ') +
+      'keep it concise and friendly, suitable for WhatsApp; ' +
       'never invent facts, prices, order numbers, availability, or promises that are not supported by the conversation or the business context below; ' +
       'output only the message text — no quotes, no "Reply:" label, no preamble. ' +
       'STRICT RULE: your answer must be grounded exclusively in the knowledge base excerpts provided in this prompt. ' +

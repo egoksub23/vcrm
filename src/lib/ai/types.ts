@@ -44,6 +44,9 @@ export interface AiConfig {
   connectionId?: string | null
   /** Monthly token budget for the account; null/undefined = no limit. */
   monthlyTokenBudget?: number | null
+  /** When true, AI replies follow the customer's detected language rather
+   *  than defaulting to the workspace language. Default: true. */
+  replyInCustomerLanguage?: boolean
 }
 
 /** A single conversation turn in the shape both providers accept. */

@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  Bot,
   Building2,
   CalendarClock,
   ClipboardCheck,
@@ -43,6 +44,7 @@ export const SETTINGS_SECTIONS = [
   'channels',
   'quick-replies',
   'macros',
+  'ai',
   'tags',
   'labels',
   'fields',
@@ -89,6 +91,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   channels: { id: 'channels', label: 'Channels', icon: PlugZap, group: 'workspace' },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
   macros: { id: 'macros', label: 'Macros', icon: Zap, group: 'workspace' },
+  ai: { id: 'ai', label: 'AI assistant', icon: Bot, group: 'workspace', capability: 'ai.configure' },
   tags: { id: 'tags', label: 'Tags', icon: Tag, group: 'workspace' },
   labels: { id: 'labels', label: 'Conversation labels', icon: Bookmark, group: 'workspace' },
   fields: { id: 'fields', label: 'Custom fields', icon: SlidersHorizontal, group: 'workspace' },

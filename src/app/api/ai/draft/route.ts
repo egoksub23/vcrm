@@ -115,6 +115,7 @@ export async function POST(request: Request) {
       mode: 'draft',
       knowledge,
       preferredLanguage,
+      replyInCustomerLanguage: config.replyInCustomerLanguage,
     })
 
     const { text: rawText, usage } = await generateReply({

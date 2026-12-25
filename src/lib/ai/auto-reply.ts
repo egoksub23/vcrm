@@ -149,6 +149,7 @@ export async function dispatchInboundToAiReply(
       mode: 'auto_reply',
       knowledge,
       preferredLanguage,
+      replyInCustomerLanguage: config.replyInCustomerLanguage,
     })
 
     const { text: rawText, handoff, usage } = await generateReply({
