@@ -16,7 +16,6 @@ export const PAGE_TITLE_KEYS: Record<string, string> = {
   "/automations": "automations",
   "/flows": "flows",
   "/knowledge": "knowledge",
-  "/agents": "aiAgents",
   "/reports": "reports",
   "/settings": "settings",
   "/help": "userGuide",

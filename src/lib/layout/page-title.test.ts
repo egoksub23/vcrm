@@ -17,7 +17,7 @@ describe("getPageTitleKey", () => {
     ["/automations", "automations"],
     ["/flows", "flows"],
     ["/knowledge", "knowledge"],
-    ["/agents", "aiAgents"],
+    ["/agents", "dashboard"],
     ["/reports", "reports"],
     ["/settings", "settings"],
     ["/help", "userGuide"],

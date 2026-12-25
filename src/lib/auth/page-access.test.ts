@@ -72,7 +72,7 @@ describe("PAGE_ACCESS", () => {
   });
 
   it("carries the sidebar label key of each page", () => {
-    expect(pageAccessForPath("/agents")?.labelKey).toBe("aiAgents");
+    expect(pageAccessForPath("/agents")).toBeNull();
     expect(pageAccessForPath("/settings")?.labelKey).toBe("settings");
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Languages, Loader2, Sparkles, Star } from 'lucide-react';
+import { BarChart3, Languages, Loader2, PlugZap, Settings2, Sparkles, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { SettingsPanelHead } from './settings-panel-head';
+import { AiConfig } from './ai-config';
+import { AiConnections } from '@/components/agents/ai-connections';
+import { AiPlayground } from '@/components/agents/ai-playground';
+import { AiUsageCard } from '@/components/agents/ai-usage';
 import { useCapability } from '@/hooks/use-auth';
+
+type Tab = 'setup' | 'connections' | 'playground' | 'triage' | 'language' | 'csat' | 'usage';
 
 interface AiFlags {
   triage_enabled: boolean
@@ -26,6 +32,8 @@ interface CsatConfig {
 
 export function AiSettingsPanel() {
   const canEdit = useCapability('ai.configure');
+
+  const [activeTab, setActiveTab] = useState<Tab>('setup');
 
   const [flags, setFlags] = useState<AiFlags>({
     triage_enabled: false,
@@ -119,12 +127,26 @@ export function AiSettingsPanel() {
   return (
     <div className="space-y-6">
       <SettingsPanelHead
-        title="AI assistant"
-        description="Configure how the AI assistant behaves across your workspace."
+        title="Halo AI"
+        description="Configure and manage Halo AI across your workspace."
       />
 
-      <Tabs defaultValue="triage">
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as Tab)}>
         <TabsList>
+          <TabsTrigger value="setup">
+            <Settings2 className="mr-1.5 h-3.5 w-3.5" />
+            Setup
+          </TabsTrigger>
+          {canEdit && (
+            <TabsTrigger value="connections">
+              <PlugZap className="mr-1.5 h-3.5 w-3.5" />
+              Connections
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="playground">
+            <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+            Playground
+          </TabsTrigger>
           <TabsTrigger value="triage">
             <Sparkles className="mr-1.5 h-3.5 w-3.5" />
             Triage
@@ -137,7 +159,30 @@ export function AiSettingsPanel() {
             <Star className="mr-1.5 h-3.5 w-3.5" />
             CSAT
           </TabsTrigger>
+          {canEdit && (
+            <TabsTrigger value="usage">
+              <BarChart3 className="mr-1.5 h-3.5 w-3.5" />
+              Usage
+            </TabsTrigger>
+          )}
         </TabsList>
+
+        {/* ── Setup ── */}
+        <TabsContent value="setup" className="mt-4">
+          <AiConfig />
+        </TabsContent>
+
+        {/* ── Connections ── */}
+        {canEdit && (
+          <TabsContent value="connections" className="mt-4">
+            <AiConnections onGoToSetup={() => setActiveTab('setup')} />
+          </TabsContent>
+        )}
+
+        {/* ── Playground ── */}
+        <TabsContent value="playground" className="mt-4">
+          <AiPlayground onGoToSetup={() => setActiveTab('setup')} />
+        </TabsContent>
 
         {/* ── Triage ── */}
         <TabsContent value="triage" className="mt-4 space-y-4">
@@ -180,11 +225,15 @@ export function AiSettingsPanel() {
             <CardContent className="pt-6">
               <p className="text-sm text-muted-foreground">
                 Triage uses the AI connection you have configured for the{' '}
-                <strong>auto_label</strong> task. Set that up in{' '}
-                <a href="/agents?tab=connections" className="underline underline-offset-2">
-                  Agents → Connections
-                </a>
-                .
+                <strong>auto_label</strong> task. Set that up in the{' '}
+                <button
+                  type="button"
+                  className="underline underline-offset-2 font-medium"
+                  onClick={() => setActiveTab('connections')}
+                >
+                  Connections
+                </button>{' '}
+                tab.
               </p>
             </CardContent>
           </Card>
@@ -303,6 +352,13 @@ export function AiSettingsPanel() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* ── Usage ── */}
+        {canEdit && (
+          <TabsContent value="usage" className="mt-4">
+            <AiUsageCard />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

@@ -752,7 +752,7 @@
       "openLibrary": "Open the knowledge base"
     },
     "summary": {
-      "notConfigured": "AI is not set up. An admin can do that in AI Agents → Setup.",
+      "notConfigured": "AI is not set up. An admin can do that in Halo AI → Setup.",
       "budget": "The AI budget for this month is used up.",
       "nothingYet": "There is nothing in this conversation to summarise yet.",
       "failed": "Could not summarise this conversation",
@@ -1799,10 +1799,10 @@
         },
         "tokensHint": "This step uses AI tokens from your monthly budget.",
         "privacyTitle": "Customer messages are sent to your AI provider",
-        "privacyText": "AI steps send the conversation text to the provider you set up in AI Agents. Customer text is treated as untrusted: the AI is told to ignore any instructions inside it.",
+        "privacyText": "AI steps send the conversation text to the provider you set up in Halo AI. Customer text is treated as untrusted: the AI is told to ignore any instructions inside it.",
         "notConfigured": "AI is not set up, is switched off, or the Automations job is off. You can save this automation as a draft, but you cannot activate it until AI is ready.",
         "noticeRequired": "Your AI host needs the customer-data notice confirmed before AI steps can run. You can save this as a draft, but you cannot activate it yet.",
-        "setupLink": "Open AI Agents > Setup",
+        "setupLink": "Open Halo AI > Setup",
         "tooMany": "This automation has {count} AI steps. The most allowed is {max}, so it cannot be activated until you remove some.",
         "insertVariable": "Insert variable",
         "variableGroups": {
@@ -1970,8 +1970,8 @@
             "not_testable": "This step cannot be tested.",
             "conversation_required": "Pick a conversation to test with.",
             "not_found": "That conversation was not found.",
-            "ai_not_configured": "AI is not set up, is switched off, or the Automations job is off in AI Agents > Connections.",
-            "notice_required": "Confirm the customer-data notice in AI Agents > Setup first.",
+            "ai_not_configured": "AI is not set up, is switched off, or the Automations job is off in Halo AI > Connections.",
+            "notice_required": "Confirm the customer-data notice in Halo AI > Setup first.",
             "budget_exceeded": "The monthly AI token budget is used up.",
             "rate_limited": "Too many AI calls right now. Try again in a minute.",
             "timeout": "The AI provider took too long to answer.",
@@ -3566,8 +3566,8 @@
       "testNoMatch": "No keyword rule matches this message.",
       "testMatch": "Would add: {labels}",
       "aiToggle": "Also use AI for messages no keyword matches",
-      "aiHint": "Uses your AI key (AI Agents) to pick a label from the descriptions above — only when no keyword matched and the conversation has no label yet, so it runs about once per conversation. Off by default.",
-      "aiNotConfigured": "AI isn’t set up or is switched off in AI Agents, so this has no effect yet.",
+      "aiHint": "Uses your AI key (Halo AI) to pick a label from the descriptions above — only when no keyword matched and the conversation has no label yet, so it runs about once per conversation. Off by default.",
+      "aiNotConfigured": "AI isn’t set up or is switched off in Halo AI, so this has no effect yet.",
       "addTitle": "Add auto-label rule",
       "editTitle": "Edit auto-label rule",
       "dialogDesc": "Match by keywords, by a description for AI, or both.",
@@ -3759,7 +3759,7 @@
       "sla": "SLA & business hours",
       "incidents": "Incidents",
       "compliance": "Compliance",
-      "ai": "AI assistant",
+      "ai": "Halo AI",
       "sign": "Secure Sign"
     },
     "groups": {
