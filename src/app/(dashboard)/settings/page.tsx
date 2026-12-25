@@ -12,12 +12,9 @@ import { ProfileForm } from '@/components/settings/profile-form';
 import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { ChannelsTab } from '@/components/settings/channels-tab';
-import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
+import { ChatSettingsPanel } from '@/components/settings/chat-settings-panel';
 import { MacrosPanel } from '@/components/settings/macros-panel';
 import { AiSettingsPanel } from '@/components/settings/ai-settings-panel';
-import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
-import { TagsSettings } from '@/components/settings/tags/tags-settings';
-import { ConversationLabelsSettings } from '@/components/settings/tags/conversation-labels-settings';
 import { TicketFormSettings } from '@/components/settings/ticket-form-settings';
 import { TicketResolutionsSettings } from '@/components/settings/ticket-resolutions-settings';
 import { TicketTypesSettings } from '@/components/settings/ticket-types-settings';
@@ -107,12 +104,9 @@ function SettingsPageInner() {
     security: <SecurityPanel />,
     appearance: <AppearancePanel />,
     channels: <ChannelsTab />,
-    'quick-replies': <QuickRepliesManager />,
+    chat: <ChatSettingsPanel />,
     macros: <MacrosPanel />,
     ai: <AiSettingsPanel />,
-    tags: <TagsSettings />,
-    labels: <ConversationLabelsSettings />,
-    fields: <FieldsAndTagsPanel />,
     'ticket-form': (
       <div className="space-y-10">
         <TicketFormSettings />

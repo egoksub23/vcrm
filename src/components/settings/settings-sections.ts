@@ -1,5 +1,4 @@
 import {
-  Bookmark,
   Bot,
   Building2,
   CalendarClock,
@@ -11,15 +10,14 @@ import {
   History,
   KeyRound,
   LayoutGrid,
+  MessageSquare,
   Palette,
   Plug,
   PlugZap,
   Shield,
   ShieldAlert,
   ShieldCheck,
-  SlidersHorizontal,
   SwatchBook,
-  Tag,
   Timer,
   User,
   UsersRound,
@@ -42,12 +40,9 @@ export const SETTINGS_SECTIONS = [
   'appearance',
   'workspace',
   'channels',
-  'quick-replies',
+  'chat',
   'macros',
   'ai',
-  'tags',
-  'labels',
-  'fields',
   'ticket-form',
   'deals',
   'response-time',
@@ -89,12 +84,9 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
   workspace: { id: 'workspace', label: 'Workspace', icon: Building2, group: 'workspace', capability: 'settings.workspace' },
   channels: { id: 'channels', label: 'Channels', icon: PlugZap, group: 'workspace' },
-  'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
+  chat: { id: 'chat', label: 'Chat settings', icon: MessageSquare, group: 'workspace' },
   macros: { id: 'macros', label: 'Macros', icon: Zap, group: 'workspace' },
-  ai: { id: 'ai', label: 'AI assistant', icon: Bot, group: 'workspace', capability: 'ai.configure' },
-  tags: { id: 'tags', label: 'Tags', icon: Tag, group: 'workspace' },
-  labels: { id: 'labels', label: 'Conversation labels', icon: Bookmark, group: 'workspace' },
-  fields: { id: 'fields', label: 'Custom fields', icon: SlidersHorizontal, group: 'workspace' },
+  ai: { id: 'ai', label: 'Halo AI', icon: Bot, group: 'workspace', capability: 'ai.configure' },
   'ticket-form': { id: 'ticket-form', label: 'Ticket form', icon: ClipboardList, group: 'workspace' },
   deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
   'response-time': { id: 'response-time', label: 'Response time', icon: Timer, group: 'workspace' },
@@ -152,7 +144,8 @@ function isSection(value: string | null): value is SettingsSection {
  * back to the Overview landing.
  */
 export function resolveSection(raw: string | null): SettingsSection {
-  if (raw === 'custom-fields') return 'fields';
+  // Quick replies, tags, labels, custom fields merged into Chat settings.
+  if (raw === 'quick-replies' || raw === 'tags' || raw === 'labels' || raw === 'fields' || raw === 'custom-fields') return 'chat';
   // Team members and Teams merged into one Team section (two views).
   if (raw === 'members' || raw === 'teams') return 'team';
   // WhatsApp templates moved under Channels → WhatsApp → Templates.
