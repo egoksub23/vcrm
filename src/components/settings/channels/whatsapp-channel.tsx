@@ -18,6 +18,7 @@ import { useAuth, useCapability } from '@/hooks/use-auth';
 import { useTranslations } from 'next-intl';
 import { WhatsAppAppSecretCard } from './whatsapp-app-secret-card';
 import { WhatsAppEmbeddedSignup } from '../whatsapp-embedded-signup';
+import { WhatsAppNumbersList } from './whatsapp-numbers-list';
 import { ChannelHealthPanel } from '../channel-health-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,6 +79,12 @@ export function WhatsAppConfig() {
     profileLoading,
   } = useAuth();
   const canManageChannels = useCapability('channels.manage');
+
+  // The DB id of the number currently loaded into the form.
+  // null = primary number (default). Set when user clicks "Edit" on a card.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Bump to trigger the numbers list to refresh
+  const [numbersRefreshKey, setNumbersRefreshKey] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -140,16 +147,16 @@ export function WhatsAppConfig() {
 
   const webhookUrl = `${publicOrigin()}/api/whatsapp/webhook`;
 
-  const fetchConfig = useCallback(async (_acctId: string) => {
+  const fetchConfig = useCallback(async (_acctId: string, forId?: string | null) => {
     setLoading(true);
     try {
-      // Load form values from Supabase (shows what's in DB).
-      // Switched from `user_id` (which would only match the row's
-      // original author) to `account_id` so every member of the
-      // account sees the same saved configuration. UNIQUE(account_id)
-      // on the table guarantees the .maybeSingle() return type
-      // remains accurate.
-      const settingsRes = await fetch('/api/whatsapp/config/settings');
+      // Load form values from Supabase.
+      // Pass ?id= to load a specific number for editing (multi-number).
+      // Without id, loads the primary number for the account.
+      const settingsUrl = forId
+        ? `/api/whatsapp/config/settings?id=${forId}`
+        : '/api/whatsapp/config/settings';
+      const settingsRes = await fetch(settingsUrl);
       const settingsJson = await settingsRes.json().catch(() => ({}));
       const data = settingsJson.config ?? null;
       const error = !settingsRes.ok ? settingsJson.error : null;
@@ -189,7 +196,10 @@ export function WhatsAppConfig() {
       // Then verify health via the API (decrypts token + pings Meta)
       if (data) {
         try {
-          const res = await fetch('/api/whatsapp/config', { method: 'GET' });
+          const healthUrl = forId
+            ? `/api/whatsapp/config?id=${forId}`
+            : '/api/whatsapp/config';
+          const res = await fetch(healthUrl, { method: 'GET' });
           const payload = await res.json();
 
           if (payload.connected) {
@@ -236,10 +246,11 @@ export function WhatsAppConfig() {
       setLoading(false);
       return;
     }
-    if (loadedAccountIdRef.current === accountId) return;
+    // Re-fetch when the selected number changes (multi-number editing)
+    fetchConfig(accountId, selectedId);
     loadedAccountIdRef.current = accountId;
-    fetchConfig(accountId);
-  }, [authLoading, profileLoading, user?.id, accountId, fetchConfig]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, profileLoading, user?.id, accountId, selectedId, fetchConfig]);
 
   async function handleToggleMirrorMedia(next: boolean) {
     if (!config || !accountId || savingMirror) return;
@@ -300,6 +311,8 @@ export function WhatsAppConfig() {
         // requires it on first save or when changing numbers; for a
         // simple token rotation, leaving it blank skips re-register.
         pin: pin.trim() || null,
+        // Tell the server which row to update (multi-number)
+        ...(selectedId ? { config_id: selectedId } : {}),
       };
 
       // Only send a new access_token if the user actually typed one.
@@ -373,7 +386,10 @@ export function WhatsAppConfig() {
         setPin('');
       }
 
-      if (accountId) await fetchConfig(accountId);
+      if (accountId) {
+        await fetchConfig(accountId, selectedId);
+        setNumbersRefreshKey(k => k + 1);
+      }
     } catch (err) {
       console.error('Save error:', err);
       toast.error(t('saveFailed'));
@@ -385,7 +401,10 @@ export function WhatsAppConfig() {
   async function handleTestConnection() {
     try {
       setTesting(true);
-      const res = await fetch('/api/whatsapp/config', { method: 'GET' });
+      const testUrl = selectedId
+        ? `/api/whatsapp/config?id=${selectedId}`
+        : '/api/whatsapp/config';
+      const res = await fetch(testUrl, { method: 'GET' });
       const payload = await res.json();
 
       if (payload.connected) {
@@ -433,7 +452,7 @@ export function WhatsAppConfig() {
           { duration: 8000 },
         );
       }
-      if (accountId) await fetchConfig(accountId);
+      if (accountId) await fetchConfig(accountId, selectedId);
     } catch (err) {
       console.error('verify-registration failed:', err);
       toast.error(t('verifyEndpointUnreachable'));
@@ -449,7 +468,11 @@ export function WhatsAppConfig() {
 
     try {
       setResetting(true);
-      const res = await fetch('/api/whatsapp/config', { method: 'DELETE' });
+      // For multi-number: delete by specific ID via the numbers API
+      const deleteUrl = selectedId
+        ? `/api/whatsapp/numbers?id=${selectedId}`
+        : '/api/whatsapp/config';
+      const res = await fetch(deleteUrl, { method: 'DELETE' });
       const data = await res.json();
 
       if (!res.ok) {
@@ -470,6 +493,8 @@ export function WhatsAppConfig() {
       setStatusMeta(null);
       setSaveFailure(null);
       setWabaSubscription(null);
+      setSelectedId(null);
+      setNumbersRefreshKey(k => k + 1);
     } catch (err) {
       console.error('Reset error:', err);
       toast.error(t('resetFailed'));
@@ -549,6 +574,46 @@ export function WhatsAppConfig() {
           ) : undefined
         }
       />
+      {/* Connected numbers — full-width panel above the two-column layout */}
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-foreground text-base">Connected Numbers</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                All WhatsApp phone numbers linked to this workspace.
+              </CardDescription>
+            </div>
+            {selectedId && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedId(null)}
+                className="border-border text-muted-foreground hover:text-foreground text-xs h-7"
+              >
+                ← Back to primary
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          <WhatsAppNumbersList
+            onEdit={(id) => setSelectedId(id)}
+            onAdd={() => setSelectedId(null)}
+            refreshKey={numbersRefreshKey}
+          />
+        </CardContent>
+      </Card>
+
+      {/* Form section label when editing a secondary number */}
+      {selectedId && (
+        <div className="mb-2 flex items-center gap-2">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground px-2">Editing selected number</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       {/* Main config form */}
       <div className="space-y-6">
@@ -753,7 +818,10 @@ export function WhatsAppConfig() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <WhatsAppEmbeddedSignup onSuccess={() => fetchConfig(accountId ?? '')} />
+              <WhatsAppEmbeddedSignup onSuccess={() => {
+                fetchConfig(accountId ?? '', selectedId);
+                setNumbersRefreshKey(k => k + 1);
+              }} />
             </CardContent>
           </Card>
         )}

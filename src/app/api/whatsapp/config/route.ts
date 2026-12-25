@@ -56,7 +56,7 @@ function metaFailure(err: unknown, step: MetaConnectStep, ctx: MetaErrorContext)
  *   { connected: false, reason: 'meta_api_error',   message: '...',
  *     meta: { code, subcode, fbtrace_id, step, field, message } }
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
     let _ctx: Awaited<ReturnType<typeof getCurrentAccount>>
     try {
@@ -72,11 +72,24 @@ export async function GET() {
     }
     const { accountId, supabase } = _ctx
 
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('phone_number_id, waba_id, access_token, status, enabled')
-      .eq('account_id', accountId)
-      .maybeSingle()
+    // Support ?id=<uuid> to health-check a specific number (multi-number).
+    // Falls back to the primary number for the account when omitted.
+    const { searchParams } = new URL(request.url)
+    const configId = searchParams.get('id')
+
+    const configQuery = configId
+      ? supabase
+          .from('whatsapp_config')
+          .select('phone_number_id, waba_id, access_token, status, enabled')
+          .eq('id', configId)
+          .eq('account_id', accountId)
+      : supabase
+          .from('whatsapp_config')
+          .select('phone_number_id, waba_id, access_token, status, enabled')
+          .eq('account_id', accountId)
+          .eq('is_primary', true)
+
+    const { data: config, error: configError } = await configQuery.maybeSingle()
 
     if (configError) {
       console.error('Error fetching whatsapp_config:', configError)
@@ -211,7 +224,15 @@ export async function POST(request: Request) {
     const { accountId, userId, supabase } = ctx
 
     const body = await request.json()
-    const { phone_number_id, waba_id, access_token: bodyAccessToken, verify_token, pin } = body
+    const {
+      phone_number_id,
+      waba_id,
+      access_token: bodyAccessToken,
+      verify_token,
+      pin,
+      // Optional: when editing a specific number by its DB id (multi-number support)
+      config_id,
+    } = body
 
     if (!phone_number_id) {
       return NextResponse.json(
@@ -223,11 +244,21 @@ export async function POST(request: Request) {
     // Fetch existing config early so we can fall back to the stored token when
     // the caller omits access_token (i.e. they only changed phone_number_id or
     // waba_id without re-entering the token).
-    const { data: existing } = await supabase
-      .from('whatsapp_config')
-      .select('id, registered_at, phone_number_id, access_token, verify_token')
-      .eq('account_id', accountId)
-      .maybeSingle()
+    // For multi-number: look up by config_id when provided, else by
+    // (account_id, phone_number_id) so adding a new number doesn't collide
+    // with a different existing number on the same account.
+    const existingQuery = config_id
+      ? supabase
+          .from('whatsapp_config')
+          .select('id, registered_at, phone_number_id, access_token, verify_token')
+          .eq('id', config_id)
+          .eq('account_id', accountId)
+      : supabase
+          .from('whatsapp_config')
+          .select('id, registered_at, phone_number_id, access_token, verify_token')
+          .eq('account_id', accountId)
+          .eq('phone_number_id', phone_number_id)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     let access_token: string
     if (bodyAccessToken) {
@@ -491,13 +522,16 @@ export async function POST(request: Request) {
       subscribed_apps_at: subscribedAppsAt ?? null,
       last_registration_error: registrationError,
       updated_at: new Date().toISOString(),
+      // Store Meta display info so the numbers list can render without a live API call
+      display_name: (phoneInfo as { verified_name?: string } | undefined)?.verified_name ?? null,
+      phone_number: (phoneInfo as { display_phone_number?: string } | undefined)?.display_phone_number ?? null,
     }
 
     if (existing) {
       const { error: updateError } = await supabase
         .from('whatsapp_config')
         .update(baseRow)
-        .eq('account_id', accountId)
+        .eq('id', existing.id)
 
       if (updateError) {
         console.error('Error updating whatsapp_config:', updateError)
@@ -507,15 +541,20 @@ export async function POST(request: Request) {
         )
       }
     } else {
-      // Insert with both columns: `account_id` is the tenancy key
-      // (NOT NULL post-017, UNIQUE so duplicates trip the constraint
-      // up-front), `user_id` is the audit column identifying which
-      // member of the account saved the config.
+      // Insert with both columns: `account_id` is the tenancy key,
+      // `user_id` is the audit column identifying which member saved it.
+      // The first number for an account is automatically primary.
+      const { data: existingCount } = await supabase
+        .from('whatsapp_config')
+        .select('id', { count: 'exact', head: true })
+        .eq('account_id', accountId)
+      const isFirstNumber = !existingCount || (existingCount as unknown as { count?: number })?.count === 0
       const { error: insertError } = await supabase
         .from('whatsapp_config')
         .insert({
           account_id: accountId,
           user_id: userId,
+          is_primary: isFirstNumber,
           ...baseRow,
         })
 

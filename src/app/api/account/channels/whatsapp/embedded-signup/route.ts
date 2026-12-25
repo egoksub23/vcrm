@@ -123,11 +123,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Failed to encrypt token' }, { status: 500 })
   }
 
+  // Look up by (account_id, phone_number_id) so embedded signup can add a
+  // second number without overwriting an existing one (multi-number support).
   const { data: existing } = await supabase
+    .from('whatsapp_config')
+    .select('id, is_primary')
+    .eq('account_id', accountId)
+    .eq('phone_number_id', phone_number_id)
+    .maybeSingle()
+
+  // Determine if this will be the first number for the account
+  const { data: anyExisting } = await supabase
     .from('whatsapp_config')
     .select('id')
     .eq('account_id', accountId)
+    .limit(1)
     .maybeSingle()
+  const isFirstNumber = !anyExisting
 
   const baseRow = {
     phone_number_id,
@@ -138,6 +150,8 @@ export async function POST(request: Request) {
     connected_at: new Date().toISOString(),
     subscribed_apps_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
+    display_name: (phoneInfo as { verified_name?: string } | undefined)?.verified_name ?? null,
+    phone_number: (phoneInfo as { display_phone_number?: string } | undefined)?.display_phone_number ?? null,
   }
 
   let dbError
@@ -145,12 +159,12 @@ export async function POST(request: Request) {
     const { error } = await supabase
       .from('whatsapp_config')
       .update(baseRow)
-      .eq('account_id', accountId)
+      .eq('id', existing.id)
     dbError = error
   } else {
     const { error } = await supabase
       .from('whatsapp_config')
-      .insert({ account_id: accountId, user_id: userId, ...baseRow })
+      .insert({ account_id: accountId, user_id: userId, is_primary: isFirstNumber, ...baseRow })
     dbError = error
   }
 

@@ -5,14 +5,27 @@ import { requireCapability, toErrorResponse } from "@/lib/auth/account";
 
 const ALLOWED_PATCH = ["mirror_inbound_media"] as const;
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const ctx = await requireCapability("settings.workspace");
-    const { data, error } = await ctx.supabase
-      .from("whatsapp_config")
-      .select("*")
-      .eq("account_id", ctx.accountId)
-      .maybeSingle();
+    const { searchParams } = new URL(request.url);
+    const id = searchParams.get("id");
+
+    // When a specific number id is provided (multi-number), load that row.
+    // Otherwise fall back to the first/primary number for this account.
+    const query = id
+      ? ctx.supabase
+          .from("whatsapp_config")
+          .select("*")
+          .eq("id", id)
+          .eq("account_id", ctx.accountId)
+      : ctx.supabase
+          .from("whatsapp_config")
+          .select("*")
+          .eq("account_id", ctx.accountId)
+          .eq("is_primary", true);
+
+    const { data, error } = await query.maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ config: data ?? null });
   } catch (err) {
