@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthBrand } from "@/components/auth/auth-brand";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -15,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Loader2, MessageSquare, UsersRound, ChevronDown } from "lucide-react";
+import { Loader2, ChevronDown } from "lucide-react";
 
 // Google / Microsoft SVG logos (inline — no external asset dependency)
 function GoogleLogo() {
@@ -113,13 +114,7 @@ function LoginPageInner() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-            {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
-            ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
-            )}
-          </div>
+          <AuthBrand />
           <CardTitle className="text-xl text-foreground">
             {inviteToken ? t("titleAccept") : t("titleWelcome")}
           </CardTitle>
