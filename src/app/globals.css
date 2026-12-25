@@ -217,6 +217,20 @@ html[data-theme="rose"] {
   --sidebar-ring: oklch(0.645 0.22 16);
 }
 
+html[data-theme="vircle"] {
+  --primary: oklch(0.72 0.21 210);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-hover: oklch(0.79 0.19 210);
+  --primary-soft: oklch(0.72 0.21 210 / 0.12);
+  --primary-soft-2: oklch(0.72 0.21 210 / 0.22);
+  --ring: oklch(0.72 0.21 210);
+  --chart-1: oklch(0.72 0.21 210);
+  --chart-2: oklch(0.68 0.26 340);
+  --sidebar-primary: oklch(0.72 0.21 210);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.72 0.21 210);
+}
+
 /* Scrollbars + native controls follow the app's own light/dark mode
    (html[data-mode]), not the OS setting — with viewport color-scheme
    "dark light", a dark-OS user on the app's light theme got a black

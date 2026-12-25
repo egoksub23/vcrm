@@ -19,6 +19,7 @@ export const THEME_IDS = [
   "cobalt",
   "amber",
   "rose",
+  "vircle",
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -96,6 +97,12 @@ export const THEMES: ReadonlyArray<ThemeMeta> = [
     name: "Rose",
     tagline: "Bold and modern — D2C, creator-economy, lifestyle.",
     swatch: "oklch(0.645 0.22 16)",
+  },
+  {
+    id: "vircle",
+    name: "Vircle",
+    tagline: "The brand — electric cyan meets hot pink.",
+    swatch: "linear-gradient(135deg, #00BFFF 0%, #E040FB 100%)",
   },
 ];
 
