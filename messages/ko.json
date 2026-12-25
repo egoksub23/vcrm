@@ -448,6 +448,7 @@
         "vircle_chat": "Vircle Chat"
       },
       "modeKnowledge": "지식",
+      "macros": "매크로",
       "emailInboxOffHint": "이메일 받은편지함이 꺼져 있습니다. 답장하려면 설정 > 채널 > 이메일에서 켜세요.",
       "gmailInboxOffHint": "Gmail 받은편지함이 꺼져 있습니다. 답장하려면 설정 > 채널 > Gmail에서 켜세요.",
       "emailInboxOffPlaceholder": "이메일 받은편지함이 꺼져 있습니다",
@@ -3707,6 +3708,7 @@
       "channels": "채널",
       "templates": "템플릿",
       "quick-replies": "빠른 답장",
+      "macros": "매크로",
       "fields": "커스텀 필드",
       "ticket-form": "티켓 양식",
       "deals": "딜 & 통화",

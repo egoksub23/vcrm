@@ -13,6 +13,7 @@ import { SecurityPanel } from '@/components/settings/security-panel';
 import { AppearancePanel } from '@/components/settings/appearance-panel';
 import { ChannelsTab } from '@/components/settings/channels-tab';
 import { QuickRepliesManager } from '@/components/settings/quick-replies-manager';
+import { MacrosPanel } from '@/components/settings/macros-panel';
 import { FieldsAndTagsPanel } from '@/components/settings/fields-and-tags-panel';
 import { TagsSettings } from '@/components/settings/tags/tags-settings';
 import { ConversationLabelsSettings } from '@/components/settings/tags/conversation-labels-settings';
@@ -106,6 +107,7 @@ function SettingsPageInner() {
     appearance: <AppearancePanel />,
     channels: <ChannelsTab />,
     'quick-replies': <QuickRepliesManager />,
+    macros: <MacrosPanel />,
     tags: <TagsSettings />,
     labels: <ConversationLabelsSettings />,
     fields: <FieldsAndTagsPanel />,

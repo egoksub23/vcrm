@@ -2147,3 +2147,35 @@ export interface SembangMyTaskItem {
   };
 }
 
+// ============================================================
+// Macros (migration 244)
+// ============================================================
+export type MacroActionType =
+  | 'assign_agent'
+  | 'set_status'
+  | 'add_label'
+  | 'send_message';
+
+export interface MacroStep {
+  action: MacroActionType;
+  value?: string;
+}
+
+export interface Macro {
+  id: string;
+  account_id: string;
+  name: string;
+  description?: string | null;
+  steps: MacroStep[];
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationViewer {
+  user_id: string;
+  full_name: string;
+  avatar_url?: string | null;
+  last_seen_at: string;
+}
+

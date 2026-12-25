@@ -37,6 +37,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Dialog,
   DialogContent,
   DialogFooter,
@@ -454,6 +459,42 @@ export function MessageComposer({
   const [interactivePayload, setInteractivePayload] =
     useState<InteractiveMessagePayload>(blankButtonsPayload);
   const [savingQuickReply, setSavingQuickReply] = useState(false);
+
+  // ---- Macros --------------------------------------------------------
+  const [macrosOpen, setMacrosOpen] = useState(false);
+  const [macrosList, setMacrosList] = useState<import("@/types").Macro[] | null>(null);
+  const [runningMacro, setRunningMacro] = useState<string | null>(null);
+
+  const loadMacros = useCallback(async () => {
+    if (macrosList !== null) return;
+    try {
+      const res = await fetch("/api/macros");
+      if (res.ok) setMacrosList(await res.json());
+    } catch { /* ignore */ }
+  }, [macrosList]);
+
+  const runMacro = useCallback(
+    async (macroId: string) => {
+      if (!conversationId) return;
+      setRunningMacro(macroId);
+      setMacrosOpen(false);
+      try {
+        const res = await fetch(`/api/macros/${macroId}/run`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversation_id: conversationId }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) toast.success("Macro applied");
+        else toast.error(data.error ?? "Macro failed");
+      } catch {
+        toast.error("Macro failed");
+      } finally {
+        setRunningMacro(null);
+      }
+    },
+    [conversationId],
+  );
 
   // ---- Inline snippet panel (Snippets mode) ---------------------------
   // Fetched on demand rather than eagerly — most composer sessions never
@@ -1516,6 +1557,78 @@ export function MessageComposer({
               <BookOpen className="h-3 w-3" />
               {t("modeKnowledge")}
             </button>
+            <Popover
+              open={macrosOpen}
+              onOpenChange={(o) => {
+                setMacrosOpen(o);
+                if (o) loadMacros();
+              }}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
+                    macrosOpen
+                      ? "bg-primary/15 text-primary"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Wand2 className="h-3 w-3" />
+                  {t("macros")}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-72 p-0">
+                <div className="border-b border-border px-3 py-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    Macros
+                  </p>
+                </div>
+                {macrosList === null ? (
+                  <div className="flex items-center justify-center py-6">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : macrosList.length === 0 ? (
+                  <div className="px-3 py-6 text-center">
+                    <p className="text-xs text-muted-foreground">
+                      No macros yet. Create some in Settings → Macros.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto py-1">
+                    {macrosList.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => runMacro(m.id)}
+                        disabled={runningMacro === m.id}
+                        className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-accent/50 disabled:opacity-50"
+                      >
+                        {runningMacro === m.id ? (
+                          <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-primary" />
+                        ) : (
+                          <Wand2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">
+                            {m.name}
+                          </span>
+                          {m.description && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {m.description}
+                            </span>
+                          )}
+                          <span className="text-xs text-muted-foreground">
+                            {m.steps.length} step
+                            {m.steps.length !== 1 ? "s" : ""}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Right side of tab row: attach/interactive/template icons + channel selector.

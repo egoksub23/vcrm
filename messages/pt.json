@@ -351,7 +351,8 @@
         "email": "E-mail",
         "gmail": "Gmail"
       },
-      "modeKnowledge": "Conhecimento"
+      "modeKnowledge": "Conhecimento",
+      "macros": "Macros"
     },
     "bubble": {
       "photo": "Foto",
@@ -2385,6 +2386,7 @@
       "channels": "Canais",
       "templates": "Modelos",
       "quick-replies": "Respostas rápidas",
+      "macros": "Macros",
       "fields": "Campos personalizados",
       "ticket-form": "Formulário de tickets",
       "deals": "Negócios e moeda",

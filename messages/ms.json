@@ -448,6 +448,7 @@
         "vircle_chat": "Vircle Chat"
       },
       "modeKnowledge": "Pengetahuan",
+      "macros": "Makro",
       "emailInboxOffHint": "Peti masuk e-mel dimatikan. Hidupkannya di Tetapan > Saluran > E-mel untuk membalas.",
       "gmailInboxOffHint": "Peti masuk Gmail dimatikan. Hidupkannya di Tetapan > Saluran > Gmail untuk membalas.",
       "emailInboxOffPlaceholder": "Peti masuk e-mel dimatikan",
@@ -3707,6 +3708,7 @@
       "channels": "Saluran",
       "templates": "Templat",
       "quick-replies": "Balasan pantas",
+      "macros": "Makro",
       "fields": "Medan tersuai",
       "ticket-form": "Borang tiket",
       "deals": "Tawaran & mata wang",

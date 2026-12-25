@@ -448,6 +448,7 @@
         "vircle_chat": "Vircle Chat"
       },
       "modeKnowledge": "知识",
+      "macros": "宏",
       "emailInboxOffHint": "电子邮件收件箱已关闭。请在“设置 > 渠道 > 电子邮件”中开启后再回复。",
       "gmailInboxOffHint": "Gmail 收件箱已关闭。请在“设置 > 渠道 > Gmail”中开启后再回复。",
       "emailInboxOffPlaceholder": "电子邮件收件箱已关闭",
@@ -3707,6 +3708,7 @@
       "channels": "渠道",
       "templates": "模板",
       "quick-replies": "快捷回复",
+      "macros": "宏",
       "fields": "自定义字段",
       "ticket-form": "工单表单",
       "deals": "商机与货币",

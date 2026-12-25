@@ -103,6 +103,7 @@ import {
 import { SessionEventMarker } from "./session-event-marker";
 import { AiThreadBanner } from "./ai-thread-banner";
 import { AiCopilotPanel } from "./ai-copilot-panel";
+import { useConversationViewers } from "@/hooks/use-conversation-viewers";
 import { WidgetDuplicateBar, WidgetIdentityBadges, useWidgetIdentity } from "./widget-identity";
 import { buildReplyPreview } from "./reply-quote";
 import { renderTemplateBody } from "@/lib/whatsapp/template-body";
@@ -311,6 +312,7 @@ export function MessageThread({
   }, [isRefreshing, onRefresh]);
   const [replyTo, setReplyTo] = useState<ReplyDraft | null>(null);
   const [copilotDraft, setCopilotDraft] = useState<string | null>(null);
+  const viewers = useConversationViewers(conversation?.id ?? null);
   // Which attachment the media viewer is showing. Lives here rather than in
   // the bubble so the viewer can page through every image/video in the
   // thread (issue #373). Paired with the conversation it belongs to and read
@@ -2220,6 +2222,36 @@ export function MessageThread({
         hasCustomerMessages={messages.some((m) => m.sender_type === "customer")}
         onUseDraft={(text) => setCopilotDraft(text)}
       />
+
+      {/* Collision detection: also-viewing bar */}
+      {viewers.length > 0 && (
+        <div className="flex items-center gap-2 border-t border-border bg-muted/30 px-4 py-1.5">
+          <span className="text-xs text-muted-foreground">Also viewing:</span>
+          <div className="flex -space-x-1">
+            {viewers.slice(0, 5).map((v) => (
+              <div
+                key={v.user_id}
+                title={v.full_name}
+                className="relative inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border-2 border-background bg-primary/20 text-[9px] font-bold uppercase text-primary"
+              >
+                {v.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={v.avatar_url} alt={v.full_name} className="h-full w-full object-cover" />
+                ) : (
+                  v.full_name.charAt(0)
+                )}
+              </div>
+            ))}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {viewers
+              .slice(0, 2)
+              .map((v) => v.full_name.split(" ")[0])
+              .join(", ")}
+            {viewers.length > 2 && ` and ${viewers.length - 2} others`}
+          </span>
+        </div>
+      )}
 
       {/* Composer */}
       <MessageComposer

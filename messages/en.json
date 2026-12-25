@@ -451,6 +451,7 @@
         "vircle_chat": "Vircle Chat"
       },
       "modeKnowledge": "Knowledge",
+      "macros": "Macros",
       "emailInboxOffHint": "The email inbox is switched off. Turn it on in Settings > Channels > Email to reply.",
       "gmailInboxOffHint": "The Gmail inbox is switched off. Turn it on in Settings > Channels > Gmail to reply.",
       "emailInboxOffPlaceholder": "The email inbox is switched off",
@@ -3722,6 +3723,7 @@
       "channels": "Channels",
       "templates": "Templates",
       "quick-replies": "Quick replies",
+      "macros": "Macros",
       "fields": "Custom fields",
       "ticket-form": "Ticket form",
       "deals": "Deals & currency",
