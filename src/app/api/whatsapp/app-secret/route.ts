@@ -16,6 +16,7 @@
 // The secret is stored encrypted (same key and format as every channel
 // credential) and is never returned. The row must already exist: connect
 // the number first.
+// Each number has its own: pass ?id=, or omit it for the primary number.
 // ============================================================
 import { NextResponse } from 'next/server'
 
@@ -26,18 +27,17 @@ import {
 } from '@/lib/auth/account'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import { encrypt } from '@/lib/whatsapp/encryption'
+import { loadNumberById } from '@/lib/whatsapp/numbers'
 
 // Meta app secrets are 32 hex characters; allow a little slack for format changes.
 const SECRET_RE = /^[A-Za-z0-9]{16,128}$/
 
-export async function GET() {
+const numberId = (request: Request) => new URL(request.url).searchParams.get('id')
+
+export async function GET(request: Request) {
   try {
     const ctx = await getCurrentAccount()
-    const { data, error } = await ctx.supabase
-      .from('whatsapp_config')
-      .select('app_secret_enc')
-      .eq('account_id', ctx.accountId)
-      .maybeSingle()
+    const { data, error } = await loadNumberById(ctx.supabase, ctx.accountId, numberId(request))
     if (error) {
       console.error('[GET /api/whatsapp/app-secret] read failed:', error)
       return NextResponse.json({ error: 'Failed to load' }, { status: 500 })
@@ -67,11 +67,15 @@ export async function PUT(request: Request) {
       )
     }
 
-    const { data, error } = await ctx.supabase
-      .from('whatsapp_config')
-      .update({ app_secret_enc: encrypt(secret) })
-      .eq('account_id', ctx.accountId)
-      .select('id')
+    const target = await loadNumberById(ctx.supabase, ctx.accountId, numberId(request))
+    const { data, error } = target.data
+      ? await ctx.supabase
+          .from('whatsapp_config')
+          .update({ app_secret_enc: encrypt(secret) })
+          .eq('id', target.data.id)
+          .eq('account_id', ctx.accountId)
+          .select('id')
+      : { data: null, error: target.error }
     if (error) {
       console.error('[PUT /api/whatsapp/app-secret] update failed:', error)
       return NextResponse.json({ error: 'Failed to save' }, { status: 500 })
@@ -88,17 +92,21 @@ export async function PUT(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   try {
     const ctx = await requireCapability('channels.manage')
 
     const limit = checkRateLimit(`admin:waAppSecret:${ctx.userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
 
-    const { error } = await ctx.supabase
-      .from('whatsapp_config')
-      .update({ app_secret_enc: null })
-      .eq('account_id', ctx.accountId)
+    const target = await loadNumberById(ctx.supabase, ctx.accountId, numberId(request))
+    const { error } = target.data
+      ? await ctx.supabase
+          .from('whatsapp_config')
+          .update({ app_secret_enc: null })
+          .eq('id', target.data.id)
+          .eq('account_id', ctx.accountId)
+      : { error: target.error }
     if (error) {
       console.error('[DELETE /api/whatsapp/app-secret] update failed:', error)
       return NextResponse.json({ error: 'Failed to remove' }, { status: 500 })

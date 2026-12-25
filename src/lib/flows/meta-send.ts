@@ -7,6 +7,7 @@ import {
   type InteractiveListSection,
   type MediaKind,
 } from '@/lib/whatsapp/meta-api'
+import { loadNumberForConversation } from '@/lib/whatsapp/numbers'
 import { assertCanSendMessage } from '@/lib/platform/usage'
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive'
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -34,20 +35,17 @@ import { createAdminPgDb, type PgDb } from '@/lib/postgres/db'
 // ------------------------------------------------------------
 
 /**
- * Resolve the account's Meta sending credentials: the phone number id
- * plus the DECRYPTED access token from `whatsapp_config`. The single
+ * Resolve the Meta sending credentials for a conversation: the id of the
+ * number the customer wrote to, plus the DECRYPTED access token from `whatsapp_config`. The single
  * home for that decrypt step — callers outside this file (the AI
  * auto-reply's typing indicator) reuse it rather than growing a copy.
  */
 export async function loadAccountMetaCredentials(
   db: PgDb,
   accountId: string,
+  conversationId: string,
 ): Promise<{ phoneNumberId: string; accessToken: string }> {
-  const { data: config, error: configErr } = await db
-    .from('whatsapp_config')
-    .select('phone_number_id, access_token')
-    .eq('account_id', accountId)
-    .single()
+  const { data: config, error: configErr } = await loadNumberForConversation(db, accountId, conversationId)
   if (configErr || !config) {
     throw new Error('WhatsApp not configured for this account')
   }
@@ -116,6 +114,7 @@ export async function engineSendText(
   const { phoneNumberId, accessToken } = await loadAccountMetaCredentials(
     db,
     args.accountId,
+    args.conversationId,
   )
 
   const attempt = async (phone: string): Promise<string> => {
@@ -243,6 +242,7 @@ export async function engineSendMedia(
   const { phoneNumberId, accessToken } = await loadAccountMetaCredentials(
     db,
     args.accountId,
+    args.conversationId,
   )
 
   const attempt = async (phone: string): Promise<string> => {
@@ -408,6 +408,7 @@ async function sendInteractiveViaMeta(
   const { phoneNumberId, accessToken } = await loadAccountMetaCredentials(
     db,
     input.accountId,
+    input.conversationId,
   )
 
   const attempt = async (phone: string): Promise<string> => {

@@ -22,6 +22,7 @@ import { type PgDb } from '@/lib/postgres/db'
 
 import { findExistingContact, isUniqueViolation } from '@/lib/contacts/dedupe';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
+import { loadPrimaryNumber } from '@/lib/whatsapp/numbers';
 import { SendMessageError } from '@/lib/whatsapp/send-message';
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts';
 
@@ -55,11 +56,7 @@ export async function resolveConversationByPhone(
 
   // Fail fast (and create nothing) when the account has no WhatsApp
   // connected — the same error the send would raise anyway.
-  const { data: config } = await db
-    .from('whatsapp_config')
-    .select('id')
-    .eq('account_id', accountId)
-    .maybeSingle();
+  const { data: config } = await loadPrimaryNumber(db, accountId);
   if (!config) {
     throw new SendMessageError(
       'whatsapp_not_configured',

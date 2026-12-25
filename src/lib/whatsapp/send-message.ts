@@ -59,6 +59,7 @@ import type { CustomerLocale } from '@/lib/compliance/types';
 import { MetaApiError } from '@/lib/meta/errors';
 import { isPrivateMediaUrl } from '@/lib/storage/media-urls';
 import { randomUUID } from 'node:crypto';
+import { loadNumberByPhoneNumberId } from '@/lib/whatsapp/numbers';
 import { findConfigForAccount, openConfig } from '@/lib/vircle-chat/config';
 import { vircleChatEnabled } from '@/lib/vircle-chat/feature';
 import { GatewayError, sendToGateway } from '@/lib/vircle-chat/gateway';
@@ -547,11 +548,12 @@ export async function sendMessageToConversation(
   let config: { id: string; phone_number_id: string; access_token: string } | null = null;
   let accessToken = '';
   if (channel === 'whatsapp') {
-    const { data: configRow, error: configError } = await db
-      .from('whatsapp_config')
-      .select('*')
-      .eq('account_id', accountId)
-      .single();
+    // The number the customer wrote to, not just any number of the workspace.
+    const { data: configRow, error: configError } = await loadNumberByPhoneNumberId(
+      db,
+      accountId,
+      conversation.whatsapp_phone_number_id
+    );
 
     if (configError || !configRow) {
       throw new SendMessageError(
@@ -1351,6 +1353,24 @@ export async function sendMessageToConversation(
       updated_at: new Date().toISOString(),
     })
     .eq('id', conversationId);
+
+  // A conversation we started has no number yet. Keep the one this went out
+  // from, so changing the primary number later does not move the thread.
+  // Admin client: the sender may only hold messages.send.
+  if (config && !conversation.whatsapp_phone_number_id) {
+    // Best effort: the message is already out, so this must never report the
+    // send as failed and have it sent twice.
+    try {
+      const { error: numberError } = await createAdminPgDb()
+        .from('conversations')
+        .update({ whatsapp_phone_number_id: config.phone_number_id })
+        .eq('id', conversationId)
+        .eq('account_id', accountId);
+      if (numberError) throw new Error(numberError.message);
+    } catch (err) {
+      console.error('[send-message] saving the conversation number failed:', err);
+    }
+  }
 
   // Vircle Chat: an agent reply means the agent has read what the user wrote, so any "read" tick
   // an earlier notification failed to deliver goes now. Best-effort and never throws (contract 4.1).

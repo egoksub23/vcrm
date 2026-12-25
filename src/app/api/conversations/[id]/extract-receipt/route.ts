@@ -4,7 +4,7 @@ import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 import { CommentWriteError, postInternalComment } from '@/lib/conversations/comment-write'
 import { loadAiConfig } from '@/lib/ai/config'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
-import { decrypt } from '@/lib/whatsapp/encryption'
+import { withAnyNumberToken } from '@/lib/whatsapp/numbers'
 import { privateMediaPath, PRIVATE_MEDIA_BUCKET } from '@/lib/storage/media-urls'
 import { appStorage } from '@/lib/storage/provider'
 import type { PgDb } from '@/lib/postgres/db'
@@ -24,15 +24,12 @@ async function fetchImageBytes(
 ): Promise<{ buffer: Buffer; contentType: string }> {
   if (mediaUrl.startsWith(PROXY_PREFIX)) {
     const mediaId = mediaUrl.slice(PROXY_PREFIX.length).split('?')[0]!
-    const { data: config } = await supabase
-      .from('whatsapp_config')
-      .select('access_token')
-      .eq('account_id', accountId)
-      .maybeSingle()
-    if (!config) throw new Error('whatsapp_not_configured')
-    const accessToken = decrypt(config.access_token as string)
-    const mediaInfo = await getMediaUrl({ mediaId, accessToken })
-    return await downloadMedia({ downloadUrl: mediaInfo.url, accessToken })
+    const file = await withAnyNumberToken(supabase, accountId, async (accessToken) => {
+      const mediaInfo = await getMediaUrl({ mediaId, accessToken })
+      return downloadMedia({ downloadUrl: mediaInfo.url, accessToken })
+    })
+    if (!file) throw new Error('whatsapp_not_configured')
+    return file
   }
 
   const path = privateMediaPath(mediaUrl)

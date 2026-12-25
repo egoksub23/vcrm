@@ -132,6 +132,7 @@ function planDb(fx: PlanFixture, writes: PlanWrites = {}): PgDb {
         select: () => b,
         eq: () => b,
         order: () => b,
+        limit: () => b,
         in: (col: string, vals: unknown) => {
           if (col === 'status') writes.statusFilter = vals;
           if (col === 'id') writes.failedIds = vals;
@@ -142,11 +143,7 @@ function planDb(fx: PlanFixture, writes: PlanWrites = {}): PgDb {
           return b;
         },
         maybeSingle: async () => ({
-          data: fx.broadcast === undefined ? null : fx.broadcast,
-          error: null,
-        }),
-        single: async () => ({
-          data: fx.config === undefined ? null : fx.config,
+          data: (table === 'whatsapp_config' ? fx.config : fx.broadcast) ?? null,
           error: null,
         }),
         then: (resolve: (r: { data: unknown[]; error: null }) => unknown) => {

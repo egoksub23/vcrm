@@ -17,6 +17,7 @@ import type { EmailAttachment } from "@/lib/email/resend";
 import { HALO_SIGN_HEADER, HALO_SIGN_VALUE } from "@/lib/email/halo-mail-marker";
 import { chooseEmailTransport as chooseWorkspaceTransport, realWorkspaceMailDeps, sendWorkspaceEmail, type EmailTransport, type WorkspaceMailDeps } from "@/lib/email/workspace-mail";
 import { sendTemplateMessage } from "@/lib/whatsapp/meta-api";
+import { loadPrimaryNumber } from "@/lib/whatsapp/numbers";
 import { decrypt } from "@/lib/whatsapp/encryption";
 
 import { cancelEmail, type CancelEmailArgs } from "./cancel-messages";
@@ -77,7 +78,7 @@ async function sendWhatsAppTemplate(
   admin: PgDb,
   args: { accountId: string; to: string; templateName: string; language: string; params: string[] },
 ): Promise<void> {
-  const { data, error } = await admin.from("whatsapp_config").select("phone_number_id, access_token, enabled").eq("account_id", args.accountId).maybeSingle();
+  const { data, error } = await loadPrimaryNumber(admin, args.accountId);
   if (error || !data) throw new Error("whatsapp_not_configured");
   if ((data as { enabled?: boolean }).enabled === false) throw new Error("whatsapp_disabled");
   await sendTemplateMessage({

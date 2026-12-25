@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireCapability, toErrorResponse, type CapabilityContext } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { loadPrimaryNumber, numberForWaba } from '@/lib/whatsapp/numbers'
 import {
   deleteMessageTemplate,
   editMessageTemplate,
@@ -78,7 +79,7 @@ export async function PATCH(
     // meta_template_id and status — fetch explicitly.
     const { data: existing, error: lookupErr } = await supabase
       .from('message_templates')
-      .select('id, name, status, meta_template_id, language')
+      .select('id, name, status, meta_template_id, language, waba_id')
       .eq('id', id)
       .eq('account_id', accountId)
       .maybeSingle()
@@ -125,17 +126,15 @@ export async function PATCH(
     }
 
     if (!isDryRun()) {
-      const { data: config, error: configError } = await supabase
-        .from('whatsapp_config')
-        .select('*')
-        .eq('account_id', accountId)
-        .single()
-      if (configError || !config) {
+      const { data: primary, error: configError } = await loadPrimaryNumber(supabase, accountId)
+      if (configError || !primary) {
         return NextResponse.json(
           { error: 'WhatsApp not configured.' },
           { status: 400 },
         )
       }
+      // The template lives in the account that owns it, which may not be the primary's.
+      const config = await numberForWaba(supabase, accountId, primary, existing.waba_id)
       const accessToken = decrypt(config.access_token)
 
       // Media headers (image/video/document) need a fresh Resumable-Upload
@@ -243,7 +242,7 @@ export async function DELETE(
 
     const { data: existing, error: lookupErr } = await supabase
       .from('message_templates')
-      .select('id, name, meta_template_id')
+      .select('id, name, meta_template_id, waba_id')
       .eq('id', id)
       .eq('account_id', accountId)
       .maybeSingle()
@@ -252,11 +251,9 @@ export async function DELETE(
     }
 
     if (existing.meta_template_id && !isDryRun()) {
-      const { data: config, error: configError } = await supabase
-        .from('whatsapp_config')
-        .select('*')
-        .eq('account_id', accountId)
-        .single()
+      const { data: primary, error: configError } = await loadPrimaryNumber(supabase, accountId)
+      // The template lives in the account that owns it, which may not be the primary's.
+      const config = primary && (await numberForWaba(supabase, accountId, primary, existing.waba_id))
       if (configError || !config || !config.waba_id) {
         return NextResponse.json(
           { error: 'WhatsApp not configured — cannot delete on Meta.' },

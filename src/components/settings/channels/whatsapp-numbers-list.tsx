@@ -35,11 +35,13 @@ type Props = {
   onEdit: (id: string) => void;
   /** Called when the user wants to add a new number */
   onAdd: () => void;
+  /** Called after a number was removed */
+  onRemoved: (id: string) => void;
   /** Ref bump to trigger a list refresh from the parent */
   refreshKey?: number;
 };
 
-export function WhatsAppNumbersList({ onEdit, onAdd, refreshKey }: Props) {
+export function WhatsAppNumbersList({ onEdit, onAdd, onRemoved, refreshKey }: Props) {
   const canManage = useCapability('channels.manage');
   const [numbers, setNumbers] = useState<WhatsAppNumber[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +74,7 @@ export function WhatsAppNumbersList({ onEdit, onAdd, refreshKey }: Props) {
         return;
       }
       toast.success('Number removed');
+      onRemoved(num.id);
       await fetchNumbers();
     } finally {
       setRemovingId(null);

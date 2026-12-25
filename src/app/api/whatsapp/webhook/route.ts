@@ -408,7 +408,8 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
           // Default ON: the column is NOT NULL DEFAULT TRUE, but a row
           // read before migration 039 lands would have it undefined,
           // and losing attachments is the failure mode worth avoiding.
-          config.mirror_inbound_media !== false
+          config.mirror_inbound_media !== false,
+          phoneNumberId
         )
       }
     }
@@ -738,7 +739,9 @@ async function processMessage(
   accessToken: string,
   // Per-account opt-out for the inbound-media mirror (migration 039).
   // See parseMessageContent for what it turns off.
-  mirrorMedia: boolean
+  mirrorMedia: boolean,
+  // Meta's id of OUR number the customer wrote to (migration 248).
+  phoneNumberId: string
 ) {
   // Phone number OR business-scoped user ID — Meta sends only the
   // latter for a sender who has adopted a WhatsApp username (#519).
@@ -874,6 +877,7 @@ async function processMessage(
         media_type: mediaType,
         message_id: message.id,
         channel_type: 'whatsapp',
+        whatsapp_phone_number_id: phoneNumberId,
         status: 'delivered',
         created_at: new Date(parseInt(message.timestamp) * 1000).toISOString(),
         reply_to_message_id: replyToInternalId,
@@ -921,6 +925,20 @@ async function processMessage(
 
   if (convError) {
     console.error('Error updating conversation:', convError)
+  }
+
+  // Remember which of our numbers they wrote to, so every reply leaves from
+  // that one. Must be saved before the flow, automation and AI dispatches
+  // below, which all answer in this conversation.
+  if (conversation.whatsapp_phone_number_id !== phoneNumberId) {
+    const { error: numberError } = await createAdminPgDb()
+      .from('conversations')
+      .update({ whatsapp_phone_number_id: phoneNumberId })
+      .eq('id', conversation.id)
+      .eq('account_id', accountId)
+    if (numberError) {
+      console.error('Error saving the conversation number:', numberError)
+    }
   }
 
   // A customer writing again re-opens the thread (issue #409). Kept as a

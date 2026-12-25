@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api'
+import { loadPrimaryNumber, numberForWaba } from '@/lib/whatsapp/numbers'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder'
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body'
@@ -128,13 +129,9 @@ export async function POST(request: Request) {
     const capped = await enforceBroadcastRecipientCap(accountId, platform, recipients.length)
     if (capped) return capped
 
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('*')
-      .eq('account_id', accountId)
-      .single()
+    const { data: primary, error: configError } = await loadPrimaryNumber(supabase, accountId)
 
-    if (configError || !config) {
+    if (configError || !primary) {
       return NextResponse.json(
         {
           error:
@@ -143,8 +140,6 @@ export async function POST(request: Request) {
         { status: 400 }
       )
     }
-
-    const accessToken = decrypt(config.access_token)
 
     // Load the template row once so sendTemplateMessage can build
     // header + button components on each iteration. Loading inside
@@ -167,6 +162,10 @@ export async function POST(request: Request) {
       )
     }
     const templateRow = resolvedTemplate.row
+
+    // The primary number, unless the template belongs to another one.
+    const config = await numberForWaba(supabase, accountId, primary, templateRow?.waba_id)
+    const accessToken = decrypt(config.access_token)
 
     const results: BroadcastResult[] = []
     let sentCount = 0

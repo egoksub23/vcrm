@@ -83,6 +83,9 @@ export function WhatsAppConfig() {
   // The DB id of the number currently loaded into the form.
   // null = primary number (default). Set when user clicks "Edit" on a card.
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // True while the form is blank for a new number, so nothing on it can
+  // change a number that is already connected.
+  const [adding, setAdding] = useState(false);
   // Bump to trigger the numbers list to refresh
   const [numbersRefreshKey, setNumbersRefreshKey] = useState(0);
 
@@ -252,6 +255,33 @@ export function WhatsAppConfig() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, profileLoading, user?.id, accountId, selectedId, fetchConfig]);
 
+  function showNumber(id: string | null) {
+    setSaveFailure(null);
+    // The selected number is loaded by the effect above; ask again when it is
+    // the same one, because the blank form replaced its values.
+    if (adding && id === selectedId && accountId) void fetchConfig(accountId, id);
+    setAdding(false);
+    setSelectedId(id);
+  }
+
+  function startAdding() {
+    setAdding(true);
+    setConfig(null);
+    setPhoneNumberId('');
+    setWabaId('');
+    setAccessToken('');
+    setVerifyToken('');
+    setPin('');
+    setTokenEdited(false);
+    setConnectionStatus('disconnected');
+    setResetReason(null);
+    setStatusMessage('');
+    setStatusMeta(null);
+    setSaveFailure(null);
+    setWabaSubscription(null);
+    setRegistrationProbe(null);
+  }
+
   async function handleToggleMirrorMedia(next: boolean) {
     if (!config || !accountId || savingMirror) return;
     // Optimistic — the switch should feel instant; a failure rolls it
@@ -260,7 +290,7 @@ export function WhatsAppConfig() {
     setMirrorMedia(next);
     setSavingMirror(true);
     try {
-      const res = await fetch('/api/whatsapp/config/settings', {
+      const res = await fetch(`/api/whatsapp/config/settings?id=${config.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mirror_inbound_media: next }),
@@ -312,7 +342,7 @@ export function WhatsAppConfig() {
         // simple token rotation, leaving it blank skips re-register.
         pin: pin.trim() || null,
         // Tell the server which row to update (multi-number)
-        ...(selectedId ? { config_id: selectedId } : {}),
+        ...(config ? { config_id: config.id } : {}),
       };
 
       // Only send a new access_token if the user actually typed one.
@@ -387,7 +417,11 @@ export function WhatsAppConfig() {
       }
 
       if (accountId) {
-        await fetchConfig(accountId, selectedId);
+        // Stay on the number just saved (a new one gets its id here).
+        const savedId = adding ? (data.config_id ?? null) : selectedId;
+        setAdding(false);
+        setSelectedId(savedId);
+        await fetchConfig(accountId, savedId);
         setNumbersRefreshKey(k => k + 1);
       }
     } catch (err) {
@@ -401,8 +435,8 @@ export function WhatsAppConfig() {
   async function handleTestConnection() {
     try {
       setTesting(true);
-      const testUrl = selectedId
-        ? `/api/whatsapp/config?id=${selectedId}`
+      const testUrl = config
+        ? `/api/whatsapp/config?id=${config.id}`
         : '/api/whatsapp/config';
       const res = await fetch(testUrl, { method: 'GET' });
       const payload = await res.json();
@@ -439,9 +473,10 @@ export function WhatsAppConfig() {
     setVerifyingRegistration(true);
     setRegistrationProbe(null);
     try {
-      const res = await fetch('/api/whatsapp/config/verify-registration', {
-        method: 'GET',
-      });
+      const res = await fetch(
+        `/api/whatsapp/config/verify-registration${config ? `?id=${config.id}` : ''}`,
+        { method: 'GET' },
+      );
       const data = (await res.json()) as RegistrationProbe;
       setRegistrationProbe(data);
       if (data.live) {
@@ -462,17 +497,14 @@ export function WhatsAppConfig() {
   }
 
   async function handleReset() {
-    if (!confirm(t('resetConfirm'))) {
+    if (!config || !confirm(t('resetConfirm'))) {
       return;
     }
 
     try {
       setResetting(true);
-      // For multi-number: delete by specific ID via the numbers API
-      const deleteUrl = selectedId
-        ? `/api/whatsapp/numbers?id=${selectedId}`
-        : '/api/whatsapp/config';
-      const res = await fetch(deleteUrl, { method: 'DELETE' });
+      // Only the number on screen; the others stay connected.
+      const res = await fetch(`/api/whatsapp/config?id=${config.id}`, { method: 'DELETE' });
       const data = await res.json();
 
       if (!res.ok) {
@@ -493,7 +525,9 @@ export function WhatsAppConfig() {
       setStatusMeta(null);
       setSaveFailure(null);
       setWabaSubscription(null);
+      // Another number may now be the primary: show it.
       setSelectedId(null);
+      if (accountId) await fetchConfig(accountId, null);
       setNumbersRefreshKey(k => k + 1);
     } catch (err) {
       console.error('Reset error:', err);
@@ -567,7 +601,7 @@ export function WhatsAppConfig() {
             <ChannelEnabledSwitch
               enabled={channelEnabled}
               onChange={setChannelEnabled}
-              patchUrl="/api/whatsapp/config"
+              patchUrl={`/api/whatsapp/config?id=${config.id}`}
               disabled={!canManageChannels}
               idPrefix="whatsapp"
             />
@@ -584,11 +618,11 @@ export function WhatsAppConfig() {
                 All WhatsApp phone numbers linked to this workspace.
               </CardDescription>
             </div>
-            {selectedId && (
+            {(selectedId || adding) && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setSelectedId(null)}
+                onClick={() => showNumber(null)}
                 className="border-border text-muted-foreground hover:text-foreground text-xs h-7"
               >
                 ← Back to primary
@@ -598,18 +632,24 @@ export function WhatsAppConfig() {
         </CardHeader>
         <CardContent>
           <WhatsAppNumbersList
-            onEdit={(id) => setSelectedId(id)}
-            onAdd={() => setSelectedId(null)}
+            onEdit={showNumber}
+            onAdd={startAdding}
+            onRemoved={(id) => {
+              // The form must not keep showing a number that is gone.
+              if (config?.id !== id || !accountId) return;
+              setSelectedId(null);
+              void fetchConfig(accountId, null);
+            }}
             refreshKey={numbersRefreshKey}
           />
         </CardContent>
       </Card>
 
       {/* Form section label when editing a secondary number */}
-      {selectedId && (
+      {(selectedId || adding) && (
         <div className="mb-2 flex items-center gap-2">
           <div className="h-px flex-1 bg-border" />
-          <span className="text-xs text-muted-foreground px-2">Editing selected number</span>
+          <span className="text-xs text-muted-foreground px-2">{adding ? 'Adding a new number' : 'Editing selected number'}</span>
           <div className="h-px flex-1 bg-border" />
         </div>
       )}
@@ -819,6 +859,7 @@ export function WhatsAppConfig() {
             </CardHeader>
             <CardContent>
               <WhatsAppEmbeddedSignup onSuccess={() => {
+                setAdding(false);
                 fetchConfig(accountId ?? '', selectedId);
                 setNumbersRefreshKey(k => k + 1);
               }} />
@@ -926,7 +967,7 @@ export function WhatsAppConfig() {
         </Card>
 
         {/* Optional: this workspace's own Meta app secret (migration 136) */}
-        <WhatsAppAppSecretCard />
+        {config && <WhatsAppAppSecretCard key={config.id} numberId={config.id} />}
 
         {/* Webhook URL */}
         <Card>

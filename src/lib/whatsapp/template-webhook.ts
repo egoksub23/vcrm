@@ -311,7 +311,12 @@ async function createStubForUnknownTemplate(p: StubParams): Promise<void> {
     )
     return
   }
-  const rows = (configs ?? []) as { account_id: string; user_id: string }[]
+  // Several numbers of one workspace can share a WABA: that is still one owner.
+  const rows = [
+    ...new Map(
+      ((configs ?? []) as { account_id: string; user_id: string }[]).map((c) => [c.account_id, c]),
+    ).values(),
+  ]
   if (rows.length !== 1) {
     console.warn(
       `[template-webhook] ${kind} for unknown template ${where} — ${rows.length === 0 ? 'no' : rows.length} whatsapp_config rows match that WABA id; not creating a stub. Run "Sync from Meta" for the owning account.`,
@@ -328,6 +333,7 @@ async function createStubForUnknownTemplate(p: StubParams): Promise<void> {
     account_id: config.account_id,
     user_id: config.user_id,
     meta_template_id: metaTemplateId,
+    waba_id: wabaId,
     name,
     language: p.language || DEFAULT_TEMPLATE_LANGUAGE,
     body_text: STUB_BODY_TEXT,

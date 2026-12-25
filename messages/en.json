@@ -3741,7 +3741,9 @@
       "integrations": "Integrations",
       "sla": "SLA & business hours",
       "incidents": "Incidents",
-      "compliance": "Compliance"
+      "compliance": "Compliance",
+      "ai": "AI assistant",
+      "sign": "Secure Sign"
     },
     "groups": {
       "account": "Account",

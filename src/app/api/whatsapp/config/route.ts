@@ -21,6 +21,7 @@ import {
   phoneNumberBelongsToWaba,
 } from '@/lib/whatsapp/waba-pairing'
 import { encrypt, decrypt } from '@/lib/whatsapp/encryption'
+import { loadNumberById, loadPrimaryNumber, removeNumber } from '@/lib/whatsapp/numbers'
 
 /**
  * Shape every failed Meta call into `{ error, meta }` — the actionable
@@ -77,19 +78,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const configId = searchParams.get('id')
 
-    const configQuery = configId
-      ? supabase
-          .from('whatsapp_config')
-          .select('phone_number_id, waba_id, access_token, status, enabled')
-          .eq('id', configId)
-          .eq('account_id', accountId)
-      : supabase
-          .from('whatsapp_config')
-          .select('phone_number_id, waba_id, access_token, status, enabled')
-          .eq('account_id', accountId)
-          .eq('is_primary', true)
-
-    const { data: config, error: configError } = await configQuery.maybeSingle()
+    const { data: config, error: configError } = await loadNumberById(supabase, accountId, configId)
 
     if (configError) {
       console.error('Error fetching whatsapp_config:', configError)
@@ -259,6 +248,10 @@ export async function POST(request: Request) {
           .eq('account_id', accountId)
           .eq('phone_number_id', phone_number_id)
     const { data: existing } = await existingQuery.maybeSingle()
+    // Never turn an edit of a removed number into a new connection.
+    if (config_id && !existing) {
+      return NextResponse.json({ error: 'Number not found' }, { status: 404 })
+    }
 
     let access_token: string
     if (bodyAccessToken) {
@@ -527,6 +520,8 @@ export async function POST(request: Request) {
       phone_number: (phoneInfo as { display_phone_number?: string } | undefined)?.display_phone_number ?? null,
     }
 
+    // Which row was saved, so the settings form can stay on that number.
+    let savedId: string | null = existing?.id ?? null
     if (existing) {
       const { error: updateError } = await supabase
         .from('whatsapp_config')
@@ -544,19 +539,21 @@ export async function POST(request: Request) {
       // Insert with both columns: `account_id` is the tenancy key,
       // `user_id` is the audit column identifying which member saved it.
       // The first number for an account is automatically primary.
-      const { data: existingCount } = await supabase
-        .from('whatsapp_config')
-        .select('id', { count: 'exact', head: true })
-        .eq('account_id', accountId)
-      const isFirstNumber = !existingCount || (existingCount as unknown as { count?: number })?.count === 0
-      const { error: insertError } = await supabase
+      const { data: anyNumber, error: anyNumberError } = await loadPrimaryNumber(supabase, accountId)
+      if (anyNumberError) {
+        console.error('Error reading existing numbers:', anyNumberError)
+        return NextResponse.json({ error: 'Failed to save configuration' }, { status: 500 })
+      }
+      const { data: created, error: insertError } = await supabase
         .from('whatsapp_config')
         .insert({
           account_id: accountId,
           user_id: userId,
-          is_primary: isFirstNumber,
+          is_primary: !anyNumber,
           ...baseRow,
         })
+        .select('id')
+        .single()
 
       if (insertError) {
         console.error('Error inserting whatsapp_config:', insertError)
@@ -565,6 +562,7 @@ export async function POST(request: Request) {
           { status: 500 }
         )
       }
+      savedId = (created as { id: string } | null)?.id ?? null
     }
 
     if (registrationError) {
@@ -574,6 +572,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: false,
         saved: true,
+        config_id: savedId,
         registered: false,
         registration_error: registrationError,
         error: registrationError,
@@ -585,6 +584,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       saved: true,
+      config_id: savedId,
       registered: registeredAt != null,
       // Credentials are valid and saved, but inbound webhook
       // registration was skipped because no PIN was supplied (e.g. a
@@ -602,11 +602,12 @@ export async function POST(request: Request) {
 /**
  * DELETE /api/whatsapp/config
  *
- * Removes the authenticated user's WhatsApp configuration row.
+ * Removes ONE number: the one named by ?id=, or the primary. The
+ * workspace's other numbers stay connected.
  * Used by the "Reset Configuration" button to recover from a corrupted
  * encrypted token (mismatched ENCRYPTION_KEY across environments).
  */
-export async function DELETE() {
+export async function DELETE(request: Request) {
   try {
     // Writing channel settings needs `channels.manage` (admins by default),
     // checked BEFORE anything is sent to Meta. RLS on the table enforces the
@@ -619,12 +620,15 @@ export async function DELETE() {
     }
     const { accountId, supabase } = ctx
 
-    const { error: deleteError } = await supabase
-      .from('whatsapp_config')
-      .delete()
-      .eq('account_id', accountId)
-
-    if (deleteError) {
+    const id = new URL(request.url).searchParams.get('id')
+    const { data: target, error: readError } = await loadNumberById(supabase, accountId, id)
+    if (id && !target && !readError) {
+      return NextResponse.json({ error: 'Number not found' }, { status: 404 })
+    }
+    try {
+      if (readError) throw new Error(readError.message)
+      if (target) await removeNumber(supabase, accountId, target.id)
+    } catch (deleteError) {
       console.error('Error deleting whatsapp_config:', deleteError)
       return NextResponse.json(
         { error: 'Failed to delete configuration' },
@@ -640,7 +644,7 @@ export async function DELETE() {
 }
 
 /**
- * Pause/resume WhatsApp (migration 097) without touching the saved
+ * Pause/resume ONE number (?id=, or the primary; migration 097) without touching the saved
  * phone_number_id/access_token — the "disable without disconnecting"
  * toggle. Distinct from DELETE (which destroys the whole connection)
  * and from POST (which re-registers credentials with Meta).
@@ -660,10 +664,19 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'enabled must be a boolean' }, { status: 400 })
     }
 
-    const { error: updateError } = await supabase
-      .from('whatsapp_config')
-      .update({ enabled: body.enabled })
-      .eq('account_id', accountId)
+    const id = new URL(request.url).searchParams.get('id')
+    const { data: target, error: readError } = await loadNumberById(supabase, accountId, id)
+    if (!target && !readError) {
+      return NextResponse.json({ error: 'Number not found' }, { status: 404 })
+    }
+
+    const { error: updateError } = target
+      ? await supabase
+          .from('whatsapp_config')
+          .update({ enabled: body.enabled })
+          .eq('id', target.id)
+          .eq('account_id', accountId)
+      : { error: readError }
 
     if (updateError) {
       console.error('Error updating whatsapp_config.enabled:', updateError)

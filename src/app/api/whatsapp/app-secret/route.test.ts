@@ -4,7 +4,7 @@ const h = vi.hoisted(() => ({
   getCurrentAccount: vi.fn(),
   requireCapability: vi.fn(),
   rows: [] as unknown[],
-  readRow: { app_secret_enc: null } as { app_secret_enc: string | null } | null,
+  readRow: { app_secret_enc: null } as { id?: string; app_secret_enc: string | null } | null,
   updates: [] as Record<string, unknown>[],
 }))
 
@@ -29,7 +29,12 @@ function ctx() {
     accountId: 'a1',
     supabase: {
       from: () => ({
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: h.readRow, error: null }) }) }),
+        select: () => {
+          const chain: Record<string, unknown> = {}
+          for (const m of ['eq', 'order', 'limit']) chain[m] = () => chain
+          chain.maybeSingle = async () => ({ data: h.readRow, error: null })
+          return chain
+        },
         update: (patch: Record<string, unknown>) => {
           h.updates.push(patch)
           const chain: Record<string, unknown> = {}
@@ -43,6 +48,7 @@ function ctx() {
   }
 }
 
+const req = () => new Request('http://localhost/api/whatsapp/app-secret')
 const put = (body: unknown) =>
   PUT(new Request('http://localhost/api/whatsapp/app-secret', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }))
 
@@ -52,17 +58,17 @@ beforeEach(() => {
   h.getCurrentAccount.mockResolvedValue(ctx())
   h.requireCapability.mockResolvedValue(ctx())
   h.rows = [{ id: 'cfg1' }]
-  h.readRow = { app_secret_enc: null }
+  h.readRow = { id: 'cfg1', app_secret_enc: null }
   h.updates = []
 })
 
 describe('/api/whatsapp/app-secret', () => {
   it('GET reports whether a secret is stored and never returns it', async () => {
     h.readRow = { app_secret_enc: 'enc:abc' }
-    const res = await GET()
+    const res = await GET(req())
     expect(await res.json()).toEqual({ has_app_secret: true })
     h.readRow = null
-    expect(await (await GET()).json()).toEqual({ has_app_secret: false })
+    expect(await (await GET(req())).json()).toEqual({ has_app_secret: false })
   })
 
   it('PUT stores the secret encrypted and answers without echoing it', async () => {
@@ -80,13 +86,13 @@ describe('/api/whatsapp/app-secret', () => {
   })
 
   it('PUT says to connect the number first when there is no WhatsApp row', async () => {
-    h.rows = []
+    h.readRow = null
     const res = await put({ app_secret: '0123456789abcdef0123456789abcdef' })
     expect(res.status).toBe(404)
   })
 
   it('DELETE clears it', async () => {
-    const res = await DELETE()
+    const res = await DELETE(req())
     expect(await res.json()).toEqual({ has_app_secret: false })
     expect(h.updates).toEqual([{ app_secret_enc: null }])
   })
@@ -94,7 +100,7 @@ describe('/api/whatsapp/app-secret', () => {
   it('refuses a caller without channels.manage', async () => {
     h.requireCapability.mockRejectedValue(Object.assign(new Error('This action requires the channels.manage permission'), { status: 403 }))
     expect((await put({ app_secret: '0123456789abcdef0123456789abcdef' })).status).toBe(403)
-    expect((await DELETE()).status).toBe(403)
+    expect((await DELETE(req())).status).toBe(403)
     expect(h.updates).toEqual([])
   })
 })

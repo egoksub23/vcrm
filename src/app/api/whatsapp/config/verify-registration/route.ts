@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireCapability, toErrorResponse, type CapabilityContext } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { loadNumberById } from '@/lib/whatsapp/numbers'
 import {
   getSubscribedApps,
   verifyPhoneNumber,
@@ -28,7 +29,7 @@ import {
  * rather than a generic error toast. The combined `live` flag is
  * what the UI badges on.
  */
-export async function GET() {
+export async function GET(request: Request) {
   // Diagnostic that calls Meta with the stored token: `channels.manage`
   // (admins by default), checked before any Meta call.
   let ctx: CapabilityContext
@@ -47,11 +48,11 @@ export async function GET() {
     })
   }
 
-  const { data: config } = await supabase
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .maybeSingle()
+  const { data: config } = await loadNumberById(
+    supabase,
+    accountId,
+    new URL(request.url).searchParams.get('id'),
+  )
 
   if (!config) {
     return NextResponse.json({

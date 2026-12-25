@@ -20,6 +20,7 @@ import { type PgDb } from '@/lib/postgres/db'
 
 import { BroadcastError, type BroadcastPlan } from '@/lib/whatsapp/broadcast-core';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import { loadPrimaryNumber, numberForWaba } from '@/lib/whatsapp/numbers';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
 
@@ -205,12 +206,8 @@ export async function planBroadcastResume(
     );
   }
 
-  const { data: config, error: configError } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .single();
-  if (configError || !config) {
+  const { data: primary, error: configError } = await loadPrimaryNumber(db, accountId);
+  if (configError || !primary) {
     throw new BroadcastError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
@@ -232,6 +229,7 @@ export async function planBroadcastResume(
     );
   }
 
+  const config = await numberForWaba(db, accountId, primary, resolvedTemplate.row?.waba_id);
   const plan: BroadcastPlan = {
     broadcastId,
     templateName: broadcast.template_name,

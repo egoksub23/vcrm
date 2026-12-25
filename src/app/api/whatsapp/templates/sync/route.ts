@@ -6,6 +6,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { listNumbers } from '@/lib/whatsapp/numbers'
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
 import type { TemplateButton, TemplateSampleValues } from '@/types'
 
@@ -127,6 +128,45 @@ function extractSampleValues(
   return sv
 }
 
+/** Every template of one WhatsApp Business Account. Throws with Meta's own message. */
+async function fetchMetaTemplates(
+  wabaId: string,
+  accessToken: string,
+): Promise<{ templates: MetaTemplate[]; truncated: boolean }> {
+  const templates: MetaTemplate[] = []
+  let nextUrl:
+    | string
+    | null = `${META_API_BASE}/${wabaId}/message_templates?limit=100&fields=id,name,language,status,category,components,quality_score`
+  const PAGE_CAP = 20
+  let pageCount = 0
+
+  while (nextUrl && pageCount < PAGE_CAP) {
+    pageCount++
+    const metaRes: Response = await fetch(nextUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+
+    if (!metaRes.ok) {
+      let metaErr = `Meta API error: ${metaRes.status}`
+      try {
+        const body = await metaRes.json()
+        if (body?.error?.message) metaErr = body.error.message
+      } catch {
+        // response wasn't JSON — keep the fallback
+      }
+      throw new Error(metaErr)
+    }
+
+    const metaBody: {
+      data?: MetaTemplate[]
+      paging?: { next?: string }
+    } = await metaRes.json()
+    if (metaBody.data) templates.push(...metaBody.data)
+    nextUrl = metaBody.paging?.next ?? null
+  }
+  return { templates, truncated: nextUrl !== null }
+}
+
 export async function POST() {
   try {
     // Syncing rewrites the account-wide template catalog, which is
@@ -135,13 +175,9 @@ export async function POST() {
     // Resolving account_id off the profile only proved membership.
     const { supabase, accountId, userId } = await requireCapability('channels.manage')
 
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('*')
-      .eq('account_id', accountId)
-      .single()
+    const numbers = await listNumbers(supabase, accountId)
 
-    if (configError || !config) {
+    if (numbers.length === 0) {
       return NextResponse.json(
         {
           error:
@@ -151,7 +187,12 @@ export async function POST() {
       )
     }
 
-    if (!config.waba_id) {
+    // Each WhatsApp Business Account has its own templates. Primary first.
+    const accounts = numbers.filter(
+      (n, i) => n.waba_id && numbers.findIndex((o) => o.waba_id === n.waba_id) === i,
+    )
+
+    if (accounts.length === 0) {
       return NextResponse.json(
         {
           error:
@@ -161,45 +202,40 @@ export async function POST() {
       )
     }
 
-    const accessToken = decrypt(config.access_token)
-
-    const metaTemplates: MetaTemplate[] = []
-    let nextUrl:
-      | string
-      | null = `${META_API_BASE}/${config.waba_id}/message_templates?limit=100&fields=id,name,language,status,category,components,quality_score`
-    const PAGE_CAP = 20
-    let pageCount = 0
-
-    while (nextUrl && pageCount < PAGE_CAP) {
-      pageCount++
-      const metaRes: Response = await fetch(nextUrl, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      })
-
-      if (!metaRes.ok) {
-        let metaErr = `Meta API error: ${metaRes.status}`
-        try {
-          const body = await metaRes.json()
-          if (body?.error?.message) metaErr = body.error.message
-        } catch {
-          // response wasn't JSON — keep the fallback
-        }
-        return NextResponse.json({ error: metaErr }, { status: 502 })
-      }
-
-      const metaBody: {
-        data?: MetaTemplate[]
-        paging?: { next?: string }
-      } = await metaRes.json()
-      if (metaBody.data) metaTemplates.push(...metaBody.data)
-      nextUrl = metaBody.paging?.next ?? null
-    }
-
     let inserted = 0
     let updated = 0
+    let truncated = false
     const errors: { name: string; language: string; message: string }[] = []
 
-    for (const t of metaTemplates) {
+    // Halo keeps one row per name + language. When two accounts have the same
+    // one, the first read (the primary number's) wins.
+    const metaTemplates = new Map<string, MetaTemplate & { waba_id: string }>()
+    for (const number of accounts) {
+      const wabaId = number.waba_id!
+      try {
+        const read = await fetchMetaTemplates(wabaId, decrypt(number.access_token))
+        truncated ||= read.truncated
+        for (const t of read.templates) {
+          const key = `${t.name}\n${t.language}`
+          if (!metaTemplates.has(key)) metaTemplates.set(key, { ...t, waba_id: wabaId })
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Meta API error'
+        // With one account there is nothing else to sync. Stop too when the
+        // primary fails: another account's same-named templates would
+        // otherwise replace the primary's.
+        if (number === accounts[0]) {
+          return NextResponse.json({ error: message }, { status: 502 })
+        }
+        errors.push({
+          name: String(number.display_name || number.phone_number || wabaId),
+          language: '',
+          message,
+        })
+      }
+    }
+
+    for (const t of metaTemplates.values()) {
       const body = (t.components ?? []).find((c) => c.type === 'BODY')
       const header = (t.components ?? []).find((c) => c.type === 'HEADER')
       const footer = (t.components ?? []).find((c) => c.type === 'FOOTER')
@@ -235,6 +271,7 @@ export async function POST() {
         sample_values: sampleValues,
         status: normalizeStatus(t.status),
         meta_template_id: t.id,
+        waba_id: t.waba_id,
         quality_score: normalizeQualityScore(t.quality_score),
         updated_at: new Date().toISOString(),
       }
@@ -288,11 +325,11 @@ export async function POST() {
 
     return NextResponse.json({
       success: errors.length === 0,
-      total: metaTemplates.length,
+      total: metaTemplates.size,
       inserted,
       updated,
       errors,
-      truncated: pageCount >= PAGE_CAP && nextUrl !== null,
+      truncated,
     })
   } catch (error) {
     // Auth failures map to 401/403 rather than being folded into the

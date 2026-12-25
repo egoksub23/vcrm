@@ -379,13 +379,13 @@ function sendPathDb(
           if (table === 'web_widget_config') {
             return { data: webWidgetConfig, error: null };
           }
+          if (table === 'whatsapp_config') return { data: config, error: null };
           return { data: null, error: null };
         },
         single: async () => {
           if (table === 'conversations') {
             return { data: conversation, error: null };
           }
-          if (table === 'whatsapp_config') return { data: config, error: null };
           if (table === 'messenger_config') {
             return messengerConfig
               ? { data: messengerConfig, error: null }

@@ -3,6 +3,7 @@
 
 import { createAdminPgDb, type PgDb } from "@/lib/postgres/db";
 import { decrypt } from "@/lib/whatsapp/encryption";
+import { loadPrimaryNumber } from "@/lib/whatsapp/numbers";
 import { sendTemplateMessage } from "@/lib/whatsapp/meta-api";
 import { availableChannels, createPushAdapter, createSmsAdapter, createWhatsAppAdapter, type ChannelSetup } from "./channel-adapters";
 import type { ChannelAdapter } from "./adapters";
@@ -61,7 +62,7 @@ export async function loadChannelSettings(db: PgDb, accountId: string): Promise<
 
 /** Is a WhatsApp number connected and switched on for this school (Settings, Channels)? */
 export async function whatsappConnected(db: PgDb, accountId: string): Promise<boolean> {
-  const { data } = await db.from("whatsapp_config").select("phone_number_id, access_token, enabled").eq("account_id", accountId).maybeSingle();
+  const { data } = await loadPrimaryNumber(db, accountId);
   const c = data as { phone_number_id?: string; access_token?: string; enabled?: boolean } | null;
   return Boolean(c?.phone_number_id && c.access_token && c.enabled !== false);
 }
@@ -86,7 +87,7 @@ export function realChannelAdapters(db: () => PgDb = createAdminPgDb): ChannelAd
   return [
     createWhatsAppAdapter({
       async loadConfig(accountId) {
-        const { data } = await db().from("whatsapp_config").select("phone_number_id, access_token, enabled").eq("account_id", accountId).maybeSingle();
+        const { data } = await loadPrimaryNumber(db(), accountId);
         const c = data as { phone_number_id: string; access_token: string; enabled?: boolean } | null;
         return c ? { phoneNumberId: String(c.phone_number_id), accessToken: decrypt(String(c.access_token)), enabled: c.enabled !== false } : null;
       },

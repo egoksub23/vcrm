@@ -17,7 +17,8 @@ import { useCapability } from '@/hooks/use-can';
  * subscribed to such an app rather than to the operator's own. A delivery
  * signed with it is accepted for this workspace's number only.
  */
-export function WhatsAppAppSecretCard() {
+export function WhatsAppAppSecretCard({ numberId }: { numberId: string }) {
+  const url = `/api/whatsapp/app-secret?id=${numberId}`;
   const t = useTranslations('Settings.whatsapp');
   const canManage = useCapability('channels.manage');
   const [stored, setStored] = useState<boolean | null>(null);
@@ -26,12 +27,12 @@ export function WhatsAppAppSecretCard() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/whatsapp/app-secret', { cache: 'no-store' });
+      const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) setStored(Boolean(((await res.json()) as { has_app_secret?: boolean }).has_app_secret));
     } catch {
       // leave the state unknown; the card still lets the admin save
     }
-  }, []);
+  }, [url]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch on mount
@@ -41,7 +42,7 @@ export function WhatsAppAppSecretCard() {
   async function save() {
     setBusy(true);
     try {
-      const res = await fetch('/api/whatsapp/app-secret', {
+      const res = await fetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ app_secret: secret }),
@@ -62,7 +63,7 @@ export function WhatsAppAppSecretCard() {
   async function remove() {
     setBusy(true);
     try {
-      const res = await fetch('/api/whatsapp/app-secret', { method: 'DELETE' });
+      const res = await fetch(url, { method: 'DELETE' });
       if (!res.ok) {
         toast.error(t('appSecretFailed'));
         return;

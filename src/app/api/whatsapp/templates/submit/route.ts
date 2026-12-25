@@ -7,6 +7,7 @@ import {
   toErrorResponse,
 } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { loadPrimaryNumber } from '@/lib/whatsapp/numbers'
 import { submitMessageTemplate } from '@/lib/whatsapp/meta-api'
 import {
   validateTemplatePayload,
@@ -28,6 +29,7 @@ function buildUpsertRow(
   extras: {
     status: 'DRAFT' | string
     metaTemplateId: string | null
+    wabaId: string | null
     submissionError: string | null
   },
 ) {
@@ -53,6 +55,7 @@ function buildUpsertRow(
     sample_values: payload.sample_values ?? null,
     status: extras.status,
     meta_template_id: extras.metaTemplateId,
+    waba_id: extras.wabaId,
     submission_error: extras.submissionError,
     // Clear stale rejection_reason whenever we re-submit; the
     // webhook will set it again if Meta still rejects.
@@ -133,16 +136,14 @@ export async function POST(request: Request) {
 
     let metaTemplateId: string
     let metaStatus: string
+    // The WhatsApp Business Account the template is created in (the primary number's).
+    let wabaId: string | null = null
 
     if (dryRun) {
       metaTemplateId = `dry-run-${crypto.randomUUID()}`
       metaStatus = 'PENDING'
     } else {
-      const { data: config, error: configError } = await supabase
-        .from('whatsapp_config')
-        .select('*')
-        .eq('account_id', accountId)
-        .single()
+      const { data: config, error: configError } = await loadPrimaryNumber(supabase, accountId)
       if (configError || !config) {
         return NextResponse.json(
           {
@@ -162,6 +163,7 @@ export async function POST(request: Request) {
         )
       }
 
+      wabaId = config.waba_id
       const accessToken = decrypt(config.access_token)
 
       // Media headers (image/video/document) need a Resumable-Upload
@@ -196,6 +198,7 @@ export async function POST(request: Request) {
           buildUpsertRow(accountId, userId, payload, {
             status: 'DRAFT',
             metaTemplateId: null,
+            wabaId,
             submissionError: message,
           }),
         )
@@ -216,6 +219,7 @@ export async function POST(request: Request) {
       buildUpsertRow(accountId, userId, payload, {
         status: normalizeStatus(metaStatus),
         metaTemplateId,
+        wabaId,
         submissionError: null,
       }),
     )

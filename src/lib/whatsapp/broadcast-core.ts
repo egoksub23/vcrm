@@ -19,6 +19,7 @@ import { type PgDb } from '@/lib/postgres/db'
 
 
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
+import { loadPrimaryNumber, numberForWaba } from '@/lib/whatsapp/numbers';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
   sanitizePhoneForMeta,
@@ -110,19 +111,14 @@ export async function createBroadcast(
 
   // Config (fail fast + provides the audit trail owner already resolved
   // by the caller). Meta send needs phone_number_id + decrypted token.
-  const { data: config, error: configError } = await db
-    .from('whatsapp_config')
-    .select('*')
-    .eq('account_id', accountId)
-    .single();
-  if (configError || !config) {
+  const { data: primary, error: configError } = await loadPrimaryNumber(db, accountId);
+  if (configError || !primary) {
     throw new BroadcastError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
       400
     );
   }
-  const accessToken = decrypt(config.access_token);
 
   // Template row (once) for header/button components; guard a
   // malformed local row rather than N identical opaque failures.
@@ -140,6 +136,9 @@ export async function createBroadcast(
     );
   }
   const templateRow = resolvedTemplate.row;
+  // The primary number, unless the template belongs to another one.
+  const config = await numberForWaba(db, accountId, primary, templateRow?.waba_id);
+  const accessToken = decrypt(config.access_token);
 
   // Resolve each recipient to a contact. Invalid phones are dropped
   // (counted as rejected) rather than aborting the whole broadcast.

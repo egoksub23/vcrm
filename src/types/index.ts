@@ -265,6 +265,8 @@ export interface Conversation {
   user_id: string;
   contact_id: string;
   status: ConversationStatus;
+  /** Meta's id of our number the customer last wrote to; replies leave from it (migration 248). */
+  whatsapp_phone_number_id?: string | null;
   /** Rollup of the most recent message's channel (migration 048) — a
    *  merged conversation can contain messages from both channels, so
    *  this (not a fixed per-conversation channel) is what UI badges show
@@ -851,6 +853,7 @@ export interface MessageReaction {
 
 export interface WhatsAppConfig {
   id: string;
+  is_primary?: boolean;
   user_id: string;
   phone_number_id: string;
   waba_id?: string;
@@ -998,6 +1001,8 @@ export interface TemplateSampleValues {
 
 export interface MessageTemplate {
   id: string;
+  /** The WhatsApp Business Account that owns it (migration 248). */
+  waba_id?: string | null;
   user_id: string;
   name: string;
   category: 'Marketing' | 'Utility' | 'Authentication';

@@ -47,13 +47,21 @@ export async function teardownWorkspaceChannels(db: PgDb, accountId: string): Pr
   const results: TeardownResults = {}
 
   await step(results, 'whatsapp', async () => {
-    const { data } = await db
-      .from('whatsapp_config')
-      .select('waba_id, access_token')
-      .eq('account_id', accountId)
-      .maybeSingle()
-    if (!data?.waba_id || !data.access_token) return 'not connected'
-    await unsubscribeWabaFromApp({ wabaId: data.waba_id as string, accessToken: decrypt(data.access_token as string) })
+    const { data } = await db.from('whatsapp_config').select('waba_id, access_token').eq('account_id', accountId)
+    const rows = (data ?? []) as { waba_id: string | null; access_token: string | null }[]
+    // One subscription per WhatsApp Business Account, however many numbers it has.
+    const byWaba = new Map(rows.filter((r) => r.waba_id && r.access_token).map((r) => [r.waba_id!, r.access_token!]))
+    if (byWaba.size === 0) return 'not connected'
+    // One account failing must not leave the others subscribed.
+    let failure: unknown = null
+    for (const [wabaId, token] of byWaba) {
+      try {
+        await unsubscribeWabaFromApp({ wabaId, accessToken: decrypt(token) })
+      } catch (err) {
+        failure ??= err
+      }
+    }
+    if (failure) throw failure
   })
 
   for (const table of ['messenger_config', 'instagram_config'] as const) {

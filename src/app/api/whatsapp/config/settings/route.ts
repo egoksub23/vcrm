@@ -2,6 +2,7 @@
 // PATCH /api/whatsapp/config/settings — update simple boolean settings (mirror_inbound_media)
 import { NextResponse } from "next/server";
 import { requireCapability, toErrorResponse } from "@/lib/auth/account";
+import { loadNumberById } from "@/lib/whatsapp/numbers";
 
 const ALLOWED_PATCH = ["mirror_inbound_media"] as const;
 
@@ -13,19 +14,7 @@ export async function GET(request: Request) {
 
     // When a specific number id is provided (multi-number), load that row.
     // Otherwise fall back to the first/primary number for this account.
-    const query = id
-      ? ctx.supabase
-          .from("whatsapp_config")
-          .select("*")
-          .eq("id", id)
-          .eq("account_id", ctx.accountId)
-      : ctx.supabase
-          .from("whatsapp_config")
-          .select("*")
-          .eq("account_id", ctx.accountId)
-          .eq("is_primary", true);
-
-    const { data, error } = await query.maybeSingle();
+    const { data, error } = await loadNumberById(ctx.supabase, ctx.accountId, id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ config: data ?? null });
   } catch (err) {
@@ -45,9 +34,15 @@ export async function PATCH(request: Request) {
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: "no updatable fields" }, { status: 400 });
     }
+    // One number only: ?id=, or the primary.
+    const id = new URL(request.url).searchParams.get("id");
+    const { data: target, error: readError } = await loadNumberById(ctx.supabase, ctx.accountId, id);
+    if (readError) return NextResponse.json({ error: readError.message }, { status: 500 });
+    if (!target) return NextResponse.json({ error: "Number not found" }, { status: 404 });
     const { error } = await ctx.supabase
       .from("whatsapp_config")
       .update(patch)
+      .eq("id", target.id)
       .eq("account_id", ctx.accountId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });

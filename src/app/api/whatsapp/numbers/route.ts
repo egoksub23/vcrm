@@ -3,6 +3,7 @@
 
 import { NextResponse } from 'next/server'
 import { requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { removeNumber } from '@/lib/whatsapp/numbers'
 
 export async function GET() {
   try {
@@ -28,37 +29,8 @@ export async function DELETE(request: Request) {
     const id = searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 })
 
-    // Fetch the row first to verify it belongs to this account
-    const { data: row, error: fetchErr } = await ctx.supabase
-      .from('whatsapp_config')
-      .select('id, is_primary')
-      .eq('id', id)
-      .eq('account_id', ctx.accountId)
-      .maybeSingle()
-    if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 500 })
-    if (!row) return NextResponse.json({ error: 'Number not found' }, { status: 404 })
-
-    const { error: delErr } = await ctx.supabase
-      .from('whatsapp_config')
-      .delete()
-      .eq('id', id)
-      .eq('account_id', ctx.accountId)
-    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
-
-    // If we deleted the primary, promote the oldest remaining row
-    if (row.is_primary) {
-      const { data: remaining } = await ctx.supabase
-        .from('whatsapp_config')
-        .select('id')
-        .eq('account_id', ctx.accountId)
-        .order('connected_at', { ascending: true })
-        .limit(1)
-      if (remaining && remaining.length > 0) {
-        await ctx.supabase
-          .from('whatsapp_config')
-          .update({ is_primary: true })
-          .eq('id', remaining[0].id)
-      }
+    if (!(await removeNumber(ctx.supabase, ctx.accountId, id))) {
+      return NextResponse.json({ error: 'Number not found' }, { status: 404 })
     }
 
     return NextResponse.json({ ok: true })
@@ -84,16 +56,21 @@ export async function PATCH(request: Request) {
       .maybeSingle()
     if (!row) return NextResponse.json({ error: 'Number not found' }, { status: 404 })
 
-    // Clear primary on all, then set on this one
-    await ctx.supabase
+    // Clear the old primary first: only one is allowed (migration 248). If the
+    // second write fails, sends use the oldest number until this is retried.
+    const { error: clearErr } = await ctx.supabase
       .from('whatsapp_config')
       .update({ is_primary: false })
       .eq('account_id', ctx.accountId)
+      .neq('id', id)
+    if (clearErr) return NextResponse.json({ error: clearErr.message }, { status: 500 })
 
-    await ctx.supabase
+    const { error: setErr } = await ctx.supabase
       .from('whatsapp_config')
       .update({ is_primary: true })
       .eq('id', id)
+      .eq('account_id', ctx.accountId)
+    if (setErr) return NextResponse.json({ error: setErr.message }, { status: 500 })
 
     return NextResponse.json({ ok: true })
   } catch (err) {

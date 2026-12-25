@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAccount, UnauthorizedError } from '@/lib/auth/account'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
-import { decrypt } from '@/lib/whatsapp/encryption'
+import { withAnyNumberToken } from '@/lib/whatsapp/numbers'
 
 export async function GET(
   request: Request,
@@ -31,35 +31,24 @@ export async function GET(
     }
     const { accountId, supabase } = ctx
 
-    // Fetch and decrypt WhatsApp config
-    const { data: config, error: configError } = await supabase
-      .from('whatsapp_config')
-      .select('*')
-      .eq('account_id', accountId)
-      .single()
+    // Meta serves a media id only to the number that received it.
+    const media = await withAnyNumberToken(supabase, accountId, async (accessToken) => {
+      const mediaInfo = await getMediaUrl({ mediaId, accessToken })
+      const file = await downloadMedia({ downloadUrl: mediaInfo.url, accessToken })
+      return { ...file, mimeType: mediaInfo.mimeType }
+    })
 
-    if (configError || !config) {
+    if (!media) {
       return NextResponse.json(
         { error: 'WhatsApp not configured' },
         { status: 400 }
       )
     }
 
-    const accessToken = decrypt(config.access_token)
-
-    // Get the download URL from Meta
-    const mediaInfo = await getMediaUrl({ mediaId, accessToken })
-
-    // Download the binary data
-    const { buffer, contentType } = await downloadMedia({
-      downloadUrl: mediaInfo.url,
-      accessToken,
-    })
-
-    return new Response(new Uint8Array(buffer), {
+    return new Response(new Uint8Array(media.buffer), {
       status: 200,
       headers: {
-        'Content-Type': contentType || mediaInfo.mimeType || 'application/octet-stream',
+        'Content-Type': media.contentType || media.mimeType || 'application/octet-stream',
         'Cache-Control': 'private, no-store',
       },
     })

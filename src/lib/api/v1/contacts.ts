@@ -14,6 +14,7 @@ import { resolveImportTagIds } from '@/lib/contacts/resolve-import-tags';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import { assertCanAddContact, UsageLimitError } from '@/lib/platform/usage';
 import { sanitizePhoneForMeta, isValidE164 } from '@/lib/whatsapp/phone-utils';
+import { loadPrimaryNumber } from '@/lib/whatsapp/numbers';
 
 /** Row select that embeds the contact's tags for serialization. */
 export const CONTACT_SELECT = '*, contact_tags(tags(*))';
@@ -75,11 +76,7 @@ export async function resolveAuditUserId(
   db: PgDb,
   accountId: string
 ): Promise<string> {
-  const { data: config } = await db
-    .from('whatsapp_config')
-    .select('user_id')
-    .eq('account_id', accountId)
-    .maybeSingle();
+  const { data: config } = await loadPrimaryNumber(db, accountId);
   const configOwner = config?.user_id as string | undefined;
   if (configOwner) return configOwner;
 
