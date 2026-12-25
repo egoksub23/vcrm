@@ -28,7 +28,7 @@ ALTER TABLE channel_webhook_events ENABLE ROW LEVEL SECURITY;
 CREATE POLICY channel_health_select
   ON channel_webhook_events FOR SELECT
   USING (account_id IN (
-    SELECT account_id FROM account_members WHERE user_id = auth.uid()
+    SELECT account_id FROM user_account_memberships WHERE user_id = auth.uid()
   ));
 
 -- Inserts come from server-side admin client only (no user auth in webhook).
