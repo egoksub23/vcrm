@@ -17,6 +17,18 @@ export async function proxy(request: NextRequest) {
   const session = await auth();
   const user = session?.user ?? null;
 
+  // MFA pending — redirect to the verification page before anything else.
+  if (user?.mfaPending) {
+    const { pathname } = request.nextUrl;
+    // Let the MFA page and its API routes through.
+    if (!pathname.startsWith("/mfa") && !pathname.startsWith("/api/auth/mfa")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/mfa";
+      url.searchParams.set("next", pathname + (request.nextUrl.search ?? ""));
+      return NextResponse.redirect(url);
+    }
+  }
+
   // Build the base response.
   let response: NextResponse;
 
