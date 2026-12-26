@@ -38,6 +38,7 @@ import { getValidAccessToken } from '@/lib/gmail/token'
 import { decideIngest } from '@/lib/gmail/ingest-guard'
 import { inboxIsOff } from '@/lib/email/mailbox-types'
 import { checkEmailSuppression } from '@/lib/email/suppression'
+import { findConversationByEmailThread } from '@/lib/email/threading'
 import {
   getMessage,
   listHistory,
@@ -222,12 +223,25 @@ async function processMessage(
   if (!contactOutcome) return { failed: 'contact_not_saved' }
   const contactRecord = contactOutcome.contact
 
-  const convResult = await findOrCreateConversation(
-    admin,
-    accountId,
-    configOwnerUserId,
-    contactRecord.id as string,
-  )
+  // Try threading by Gmail's native threadId first; fall back to contact-based
+  let convResult: { conversation: Record<string, unknown>; created: boolean } | null = null
+  const threadConvId = await findConversationByEmailThread(admin, accountId, { threadId: message.threadId })
+  if (threadConvId) {
+    const { data: threadConv } = await admin
+      .from('conversations')
+      .select('*')
+      .eq('id', threadConvId)
+      .maybeSingle()
+    if (threadConv) convResult = { conversation: threadConv, created: false }
+  }
+  if (!convResult) {
+    convResult = await findOrCreateConversation(
+      admin,
+      accountId,
+      configOwnerUserId,
+      contactRecord.id as string,
+    )
+  }
   if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
 
@@ -284,6 +298,7 @@ async function processMessage(
         content_html: message.bodyHtml,
         media_url: mediaUrl,
         message_id: message.id,
+        email_thread_id: message.threadId,
         channel_type: 'gmail',
         status: 'delivered',
         created_at: createdAt,

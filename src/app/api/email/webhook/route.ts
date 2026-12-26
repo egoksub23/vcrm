@@ -45,6 +45,7 @@ import { decideMs365Ingest } from '@/lib/ms365/ingest-guard'
 import { inboxIsOff } from '@/lib/email/mailbox-types'
 import { getMessage, listAttachments, downloadAttachmentBytes } from '@/lib/ms365/mail-api'
 import { checkEmailSuppression } from '@/lib/email/suppression'
+import { findConversationByEmailThread, getEmailHeader, stripAngleBrackets } from '@/lib/email/threading'
 
 export const maxDuration = 60
 
@@ -177,6 +178,12 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
   const suppressionRule = await checkEmailSuppression(admin, accountId, fromAddress)
   if (suppressionRule?.mode === 'hard') return 'skipped'
 
+  // Extract RFC2822 threading headers for thread-based conversation lookup
+  const rfc822MessageId = getEmailHeader(message.headers, 'Message-ID')
+  const inReplyToRaw    = getEmailHeader(message.headers, 'In-Reply-To')
+  const inReplyTo       = inReplyToRaw ? stripAngleBrackets(inReplyToRaw) : null
+  const emailMessageId  = rfc822MessageId ? stripAngleBrackets(rfc822MessageId) : null
+
   const contactOutcome = await findOrCreateContactByExternalId(admin, {
     accountId,
     configOwnerUserId,
@@ -187,12 +194,25 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
   if (!contactOutcome) return { failed: 'contact_not_saved' }
   const contactRecord = contactOutcome.contact
 
-  const convResult = await findOrCreateConversation(
-    admin,
-    accountId,
-    configOwnerUserId,
-    contactRecord.id as string,
-  )
+  // Try threading lookup first; fall back to contact-based find-or-create
+  let convResult: { conversation: Record<string, unknown>; created: boolean } | null = null
+  const threadConvId = await findConversationByEmailThread(admin, accountId, { inReplyToMessageId: inReplyTo })
+  if (threadConvId) {
+    const { data: threadConv } = await admin
+      .from('conversations')
+      .select('*')
+      .eq('id', threadConvId)
+      .maybeSingle()
+    if (threadConv) convResult = { conversation: threadConv, created: false }
+  }
+  if (!convResult) {
+    convResult = await findOrCreateConversation(
+      admin,
+      accountId,
+      configOwnerUserId,
+      contactRecord.id as string,
+    )
+  }
   if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
 
@@ -257,6 +277,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
         content_html: message.bodyHtml,
         media_url: mediaUrl,
         message_id: message.id,
+        email_message_id: emailMessageId,
         channel_type: 'email',
         status: 'delivered',
         created_at: message.receivedDateTime,
