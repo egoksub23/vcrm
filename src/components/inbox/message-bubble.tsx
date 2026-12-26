@@ -239,12 +239,27 @@ function MessageContent({
           ) : (
             <MediaUnavailable label={t("audio")} t={t} />
           )}
+          {/* A voice note can carry a caption on Telegram. */}
+          {message.content_text && (
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+              {message.content_text}
+            </p>
+          )}
         </div>
       );
 
     case "document":
       if (!message.media_url) {
-        return <MediaUnavailable label={message.content_text || t("document")} t={t} />;
+        return (
+          <div>
+            <MediaUnavailable label={t("document")} t={t} />
+            {message.content_text && (
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+                {message.content_text}
+              </p>
+            )}
+          </div>
+        );
       }
       return <MediaDocumentBubble message={message} t={t} />;
 
