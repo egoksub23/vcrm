@@ -74,6 +74,7 @@ export async function POST(
 
   const { data: accountId, error } = await supabase.rpc("redeem_invitation", {
     p_token_hash: hashInviteToken(token),
+    p_email: session.user.email ?? null,
   });
 
   if (error) return rpcErrorToResponse(error);
