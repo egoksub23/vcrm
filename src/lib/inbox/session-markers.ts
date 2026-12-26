@@ -2,7 +2,8 @@ import type { ConversationEvent, Message } from '@/types'
 
 /**
  * Staff-only "session" markers shown inline in the chat thread: when a
- * conversation was closed (and by whom, with what note) or reopened. They
+ * conversation was closed (and by whom, with what note), reopened, assigned
+ * or unassigned. They
  * come from `conversation_events` (migration 065) and are never sent to
  * the customer — the thread renders them as a centered rule, like the
  * date separators.
@@ -19,7 +20,7 @@ export function markerEventId(id: string): string {
 }
 
 /**
- * The closed/reopened events to show. A conversation closed BEFORE
+ * The events to show. A conversation closed BEFORE
  * migration 065 has `closed_at` but no event row, so its who/why is
  * unknowable — show a bare "Closed" marker at that time rather than
  * nothing (flagged by `metadata.legacy`).

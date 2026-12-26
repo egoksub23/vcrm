@@ -58,7 +58,8 @@ describe("migration 183", () => {
   it("writes an explicit false of the compliance flag for every workspace and for every new one, and keeps the flags 182 wrote", () => {
     expect(code).toMatch(/SET features = features \|\| '\{"compliance": false\}'::jsonb/);
     const seed = code.slice(code.indexOf("account_platform_seed()"), code.indexOf("account_platform_seed() FROM"));
-    for (const f of PLATFORM_FEATURES) expect(seed, f).toContain(`"${f}": false`);
+    // every flag the console offered at the time ("share" came with migration 198)
+    for (const f of PLATFORM_FEATURES.filter((x) => x !== "share")) expect(seed, f).toContain(`"${f}": false`);
     expect(DEFAULT_OFF_FEATURES).toContain("compliance");
   });
 

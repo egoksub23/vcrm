@@ -21,12 +21,12 @@ function ev(over: Partial<ConversationEvent> & { id: string }): ConversationEven
 const msg = (id: string, at: string) => ({ id, created_at: at }) as Message
 
 describe('buildSessionMarkers', () => {
-  it('keeps only closed and reopened events', () => {
+  it('keeps the closed, reopened, assigned and unassigned events, and nothing else', () => {
     const out = buildSessionMarkers(
-      [ev({ id: 'a' }), ev({ id: 'b', event_type: 'assigned' }), ev({ id: 'c', event_type: 'reopened' })],
+      [ev({ id: 'a' }), ev({ id: 'b', event_type: 'assigned' }), ev({ id: 'c', event_type: 'reopened' }), ev({ id: 'd', event_type: 'unassigned' }), ev({ id: 'e', event_type: 'OTHER' as never })],
       { id: 'c1', status: 'open' },
     )
-    expect(out.map((e) => e.id)).toEqual(['a', 'c'])
+    expect(out.map((e) => e.id)).toEqual(['a', 'b', 'c', 'd'])
   })
 
   it('adds a legacy "closed" marker for a conversation closed before event logging', () => {

@@ -3,7 +3,7 @@
 // (injected): who may resend and withdraw, the status of the Inbox cards, the Inbox column's requests for each role, raising with the form, and the one public
 // route (no login, no code, one calm answer). The SQL is proved by supabase/ci/verify-185-compliance-chat-link.sql.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeDb } from "@/lib/sign/service/fake-db";
 import { issueFormToken } from "@/lib/sign/registration/token";
@@ -98,6 +98,14 @@ const jsonReq = (method: string, path: string, body?: unknown) => new Request(ur
 const idCtx = (id: string): any => ({ params: Promise.resolve({ id }) });
 const read = async (res: Response) => ({ status: res.status, headers: res.headers, body: (await res.json()) as Record<string, any> });
 const links = () => db.rows("compliance_form_links") as any[];
+
+// The cases and links below are dated October 2026 and a link lasts 14 days, so the clock stands still next to them.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-13T10:00:00Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});

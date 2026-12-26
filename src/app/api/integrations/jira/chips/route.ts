@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { requireCapability, toErrorResponse } from "@/lib/auth/account";
 
 const CHIP_BATCH = 100;
 
 export async function POST(request: Request) {
   try {
-    const ctx = await getCurrentAccount();
+    const ctx = await requireCapability("menu.tickets");
     const body = (await request.json().catch(() => null)) as { ticketIds?: string[] } | null;
     const ticketIds = body?.ticketIds ?? [];
     if (ticketIds.length === 0) return NextResponse.json({ chips: {} });

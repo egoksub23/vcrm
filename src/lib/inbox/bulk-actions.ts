@@ -40,15 +40,17 @@ export async function bulkAssign(
 }
 
 export async function bulkMarkRead(convs: ConvRef[]): Promise<BulkResult> {
-  if (convs.length === 0) return { succeeded: [], failed: 0 }
-  return bulkPost({ action: 'markRead', convs })
+  const unread = convs.filter((c) => c.unread_count > 0)
+  if (unread.length === 0) return { succeeded: [], failed: 0 }
+  return bulkPost({ action: 'markRead', convs: unread })
 }
 
 /** Marks read conversations unread (count 1). Already-unread ones are
  *  left alone rather than reset to 1. */
 export async function bulkMarkUnread(convs: ConvRef[]): Promise<BulkResult> {
-  if (convs.length === 0) return { succeeded: [], failed: 0 }
-  return bulkPost({ action: 'markUnread', convs })
+  const read = convs.filter((c) => c.unread_count === 0)
+  if (read.length === 0) return { succeeded: [], failed: 0 }
+  return bulkPost({ action: 'markUnread', convs: read })
 }
 
 /**

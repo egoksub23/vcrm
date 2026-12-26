@@ -7,9 +7,9 @@ import type { StagedKnowledgeAttachment } from '@/lib/knowledge-types'
 
 const ACCOUNT = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
-const BASE = 'https://abc.supabase.co'
-const POLICY: KbImagePolicy = { accountId: ACCOUNT, publicBaseUrl: BASE }
-const url = (name: string, account = ACCOUNT) => `${BASE}/storage/v1/object/public/public-assets/account-${account}/kb/${name}`
+const BASE = 'https://halo.example'
+const POLICY: KbImagePolicy = { accountId: ACCOUNT, publicBaseUrl: BASE, fsBaseUrl: BASE }
+const url = (name: string, account = ACCOUNT) => `${BASE}/api/fs/public-assets/account-${account}/kb/${name}`
 const path = (name: string, account = ACCOUNT) => `account-${account}/kb/${name}`
 
 const file = (name: string, over: Partial<StagedKnowledgeAttachment> = {}): StagedKnowledgeAttachment => ({
@@ -27,12 +27,12 @@ const img = (name: string, alt = '') => `<img src="${url(name)}" alt="${alt}">`
 afterEach(() => vi.unstubAllEnvs())
 
 describe('kbImagePolicy', () => {
-  it('builds the policy from the public Supabase URL', () => {
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', BASE)
+  it('builds the policy from the app\'s own address', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', BASE)
     expect(kbImagePolicy(ACCOUNT)).toEqual(POLICY)
   })
   it('is null when the URL is not configured, so no image is accepted', () => {
-    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '')
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
     expect(kbImagePolicy(ACCOUNT)).toBeNull()
   })
 })
