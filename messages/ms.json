@@ -71,6 +71,7 @@
     "incidentsChannels": "Saluran & e-mel masuk",
     "incidentsDashboard": "Papan pemuka",
     "incidentsCategories": "Kategori",
+    "incidentsSeverities": "Tahap keterukan",
     "incidentsRecords": "Simpanan rekod"
   },
   "Header": {
@@ -231,6 +232,7 @@
       "filterUnassigned": "Belum ditugaskan",
       "filterOthers": "Lain-lain",
       "filterUnread": "Belum dibaca",
+      "filterUnreplied": "Belum dibalas",
       "filterOpen": "Terbuka",
       "filterPending": "Menunggu",
       "filterClosed": "Ditutup",
@@ -425,6 +427,7 @@
       "noSoundDetected": "Tiada bunyi dikesan. Pilih mikrofon lain di bawah.",
       "microphoneLost": "Mikrofon telah terputus. Rakaman dibuang.",
       "draftWithAI": "Gubal balasan dengan AI",
+      "aiDraftLabel": "Draf AI",
       "addCaption": "Tambah kapsyen…",
       "removeAttachment": "Buang lampiran",
       "moreActions": "Lagi",
@@ -524,7 +527,13 @@
       "reopenedByCustomer": "Dibuka semula — pelanggan menulis lagi",
       "reopenNote": "Nota",
       "note": "Nota penutupan",
-      "teamOnly": "Hanya kelihatan kepada pasukan anda"
+      "teamOnly": "Hanya kelihatan kepada pasukan anda",
+      "assignedToBy": "Ditugaskan kepada {target} oleh {actor}",
+      "assignedTo": "Ditugaskan kepada {target}",
+      "assignedBy": "Ditugaskan oleh {actor}",
+      "assigned": "Ditugaskan",
+      "unassignedBy": "Tugasan dibatalkan oleh {actor}",
+      "unassigned": "Tugasan dibatalkan"
     },
     "closeDialog": {
       "title": "Tutup perbualan",
@@ -3799,7 +3808,9 @@
       "integrations": "Integrasi",
       "sla": "SLA & waktu perniagaan",
       "incidents": "Insiden",
-      "compliance": "Pematuhan"
+      "compliance": "Pematuhan",
+      "ai": "Halo AI",
+      "sign": "Secure Sign"
     },
     "groups": {
       "account": "Akaun",
@@ -7139,6 +7150,8 @@
     "createDialog": {
       "title": "Cipta saluran",
       "description": "Saluran ialah tempat pasukan anda berbual. Permudah pencarian dengan menamakannya mengikut topik.",
+      "iconLabel": "Ikon (pilihan)",
+      "iconNone": "Tiada ikon (lalai #)",
       "nameLabel": "Nama",
       "namePlaceholder": "cth. pelancaran-produk",
       "topicLabel": "Penerangan (pilihan)",
@@ -7176,6 +7189,9 @@
       "edited": "(disunting)",
       "replyInThread": "Balas dalam utas",
       "quoteReply": "Petik dan balas",
+      "translate": "Terjemah mesej",
+      "translateHide": "Sembunyikan terjemahan",
+      "translationLabel": "Terjemahan:",
       "replyCount": "{count, plural, =1 {# balasan} other {# balasan}}",
       "lastReply": "balasan terakhir {time}",
       "pin": "Semat",
@@ -7446,7 +7462,15 @@
       "tooShort": "Teruskan menaip… (2+ aksara)",
       "noResults": "Tiada padanan",
       "unknownAuthor": "Tidak diketahui",
-      "directMessage": "Mesej terus"
+      "directMessage": "Mesej terus",
+      "chipInLabel": "Dalam saluran",
+      "chipFromLabel": "Daripada orang",
+      "chipIn": "dalam: #{name}",
+      "chipFrom": "daripada: {name}",
+      "chipHas_links": "ada: pautan",
+      "chipHas_files": "ada: fail",
+      "chipHas_mentions": "ada: sebutan",
+      "removeChip": "Buang penapis"
     },
     "archivedChannelsDialog": {
       "title": "Saluran diarkibkan",
@@ -13063,6 +13087,15 @@
         "told": "Dimaklumkan: {roles}.",
         "toldNobody": "Pejabat sekolah telah menerimanya. Belum ada sesiapa dimaklumkan secara automatik.",
         "photoFailed": "Tidak ditambah. Beritahu pejabat sekolah."
+      },
+      "bodyMap": {
+        "front": "Hadapan",
+        "back": "Belakang",
+        "tapToMark": "Ketik untuk menanda tempat kecederaan",
+        "removeMarker": "Buang penanda {n}",
+        "markerNote": "Tambah nota (pilihan)",
+        "addMarkerPhoto": "Tambah gambar untuk tempat ini",
+        "noMarkers": "Belum ada tempat ditanda. Ketik rajah di atas."
       }
     },
     "dashboard": {
