@@ -1,4 +1,4 @@
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 import { describe, expect, it, vi } from 'vitest';
 import type { PgDb } from '@/lib/postgres/db';
 
@@ -1255,7 +1255,7 @@ describe('sendMessageToConversation — failed sends are saved with the reason',
         data: { signedUrl: `https://x.supabase.co/storage/v1/object/sign/chat-media/${path}?token=t` },
         error: null,
       }))
-      useStorageDouble({ from: () => ({ createSignedUrl }) })
+      installStorageDouble({ from: () => ({ createSignedUrl }) })
       return { db, createSignedUrl }
     }
 

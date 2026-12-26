@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 
 const info = vi.fn()
 const remove = vi.fn()
@@ -65,7 +65,7 @@ const media = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   for (const m of [info, remove, owned, insertMessage, fanout]) m.mockReset()
-  useStorageDouble({
+  installStorageDouble({
     from: () => ({
       info,
       remove,

@@ -3,7 +3,7 @@
 // submission with every guard (token, session, same address, honeypot, limits, acknowledgements, the letter, the files, one open request per address, the
 // workspace wall for contacts). What lives in SQL (the unique index, the retention rules) is proved by supabase/ci/verify-184-compliance-intake.sql.
 
-import { useStorageDouble } from "@/test/storage";
+import { installStorageDouble } from "@/test/storage";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WorkspaceMailDeps } from "@/lib/email/workspace-mail";
@@ -457,7 +457,7 @@ describe("a submission", () => {
   });
 
   it("makes no case when the letter cannot be stored", async () => {
-    useStorageDouble({ from: () => ({ upload: async () => ({ data: null, error: { message: "bucket missing" } }), remove: async () => ({ data: [], error: null }) }) });
+    installStorageDouble({ from: () => ({ upload: async () => ({ data: null, error: { message: "bucket missing" } }), remove: async () => ({ data: [], error: null }) }) });
     const r = await submit({ body: closureBody({ bankOwn: "no", accountHolder: "Ahmad Yusof" }), files: { letter: { bytes: PDF, name: "letter.pdf" } } });
     expect(r).toEqual({ kind: "failed" });
     expect(cases()).toHaveLength(0);

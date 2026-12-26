@@ -15,7 +15,7 @@
 
 import { vi, beforeEach } from 'vitest'
 
-import { currentStorageDouble, useStorageDouble } from './storage'
+import { currentStorageDouble, installStorageDouble } from './storage'
 
 // Shared map: FakeDb's constructor reads this too (fake-db.ts).
 // Read through the global on every call, so a test that puts another Map there is obeyed.
@@ -73,5 +73,5 @@ vi.mock('@/lib/storage/provider', () => {
 
 beforeEach(() => {
   shared.__mockStorageFiles__ = new Map()
-  useStorageDouble(null)
+  installStorageDouble(null)
 })

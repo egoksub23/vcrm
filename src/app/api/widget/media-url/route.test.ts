@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 
 const owned = vi.fn()
 const messageRows = vi.fn()
@@ -60,7 +60,7 @@ const rows = (...urls: string[]) => ({ data: urls.map((media_url) => ({ media_ur
 
 beforeEach(() => {
   for (const m of [owned, messageRows, createSignedUrl]) m.mockReset()
-  useStorageDouble({ from: (bucket: string) => ({ createSignedUrl: (p: string, ttl: number) => createSignedUrl(bucket, p, ttl) }) })
+  installStorageDouble({ from: (bucket: string) => ({ createSignedUrl: (p: string, ttl: number) => createSignedUrl(bucket, p, ttl) }) })
   queryCalls.eq = []
   queryCalls.in = []
   owned.mockResolvedValue({ id: 'conv-1', account_id: 'acc-1', contact_id: 'contact-1', status: 'open' })

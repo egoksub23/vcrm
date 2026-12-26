@@ -1,4 +1,4 @@
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeFakeDb, type FakeDb } from '@/lib/comments/fake-db'
 import { resolveCapabilities } from '@/lib/auth/capabilities'
@@ -25,7 +25,7 @@ const img = (name: string, alt = '') => `<img src="${url(name)}" alt="${alt}">`
 const NOW = '2026-09-20T10:00:00Z'
 
 function withStorage(fake: FakeDb): FakeDb {
-  useStorageDouble({
+  installStorageDouble({
     from: () => ({
       getPublicUrl: (p: string) => ({ data: { publicUrl: `${SITE}/api/fs/public-assets/${p}` } }),
       remove: async () => ({ error: null }),

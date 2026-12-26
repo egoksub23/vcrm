@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 
 const createSignedUploadUrl = vi.fn()
 const owned = vi.fn()
@@ -46,7 +46,7 @@ const valid = {
 
 beforeEach(() => {
   createSignedUploadUrl.mockReset()
-  useStorageDouble({ from: () => ({ createSignedUploadUrl }) })
+  installStorageDouble({ from: () => ({ createSignedUploadUrl }) })
   owned.mockReset()
   owned.mockResolvedValue({ id: 'conv-1', account_id: 'acc-1', contact_id: 'contact-1', status: 'open' })
   createSignedUploadUrl.mockImplementation(async (path: string) => ({

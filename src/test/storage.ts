@@ -8,7 +8,7 @@ export interface StorageDouble {
 
 const slot = globalThis as { __mockStorageOverride__?: StorageDouble | null }
 
-export function useStorageDouble(storage: StorageDouble | null): void {
+export function installStorageDouble(storage: StorageDouble | null): void {
   slot.__mockStorageOverride__ = storage
 }
 

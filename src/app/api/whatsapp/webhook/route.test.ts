@@ -1,4 +1,4 @@
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Shared, hoisted state the module mocks close over. Reset per test.
@@ -380,7 +380,7 @@ beforeEach(() => {
   h.state.mirrorInboundMedia = true
   h.state.storageUploads = []
   // Storage, used by the inbound-media mirror (#466).
-  useStorageDouble({
+  installStorageDouble({
     from: (bucket: string) => ({
       upload: (path: string, _body: unknown, options: { contentType?: string }) => {
         h.state.storageUploads.push({ bucket, path, options })

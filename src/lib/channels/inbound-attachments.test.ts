@@ -83,7 +83,8 @@ import { MEDIA_MAX_BYTES } from '@/lib/storage/upload-media'
 import { telegramMediaId } from '@/lib/telegram/inbound'
 import { resolveMime } from './inbound-content'
 
-const files = (globalThis as unknown as { __mockStorageFiles__: Map<string, Uint8Array> }).__mockStorageFiles__
+// Looked up on each use: the storage double puts a fresh map there before every test.
+const files = () => (globalThis as unknown as { __mockStorageFiles__: Map<string, Uint8Array> }).__mockStorageFiles__
 const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 let logs: string[] = []
 
@@ -164,7 +165,7 @@ describe('LINE', () => {
       message_id: LINE_ID,
       channel_type: 'line',
     })
-    expect([...files.get(path)!]).toEqual([...bytes])
+    expect([...files().get(path)!]).toEqual([...bytes])
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock.mock.calls[0][0]).toBe(LINE_FILE)
     expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Authorization: 'Bearer LINE-TOKEN' })
@@ -229,7 +230,7 @@ describe('LINE', () => {
       { id: '1000000000000000003', type: 'text', text: 'Is this ok?' },
     )
     expect(h.messages.map((m) => m.content_type)).toEqual(['image', 'image', 'text'])
-    expect(files.size).toBe(2)
+    expect(files().size).toBe(2)
   })
 })
 
@@ -257,7 +258,7 @@ describe('Telegram', () => {
       message_id: '7',
       channel_type: 'telegram',
     })
-    expect([...files.get(stored)!]).toEqual([...bytes])
+    expect([...files().get(stored)!]).toEqual([...bytes])
     // The largest photo, by its file id, then the file itself.
     expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toEqual({ file_id: 'F' })
     expect(fetchMock.mock.calls[1][0]).toBe(`https://api.telegram.org/file/bot123:BOT-TOKEN/${path}`)
@@ -368,7 +369,7 @@ describe.each(['line', 'telegram'] as const)('%s: a file that cannot be fetched'
       content_type: 'image', media_url: null, media_type: null,
       content_text: channel === 'telegram' ? 'My receipt' : null,
     })
-    expect(files.size).toBe(0)
+    expect(files().size).toBe(0)
     expect(outcomes()).toEqual([[channel, 'error', 'attachment_not_fetched']])
     expect(h.push).toHaveBeenCalledTimes(1)
   })
@@ -390,7 +391,7 @@ describe.each(['line', 'telegram'] as const)('%s: a repeat delivery', (channel) 
     const calls = fetchMock.mock.calls.length
     await photo[channel]()
     expect(h.messages).toHaveLength(1)
-    expect(files.size).toBe(1)
+    expect(files().size).toBe(1)
     expect(fetchMock).toHaveBeenCalledTimes(calls)
     expect(h.push).toHaveBeenCalledTimes(1)
     expect(h.flows).toHaveBeenCalledTimes(1)

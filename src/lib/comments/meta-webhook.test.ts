@@ -1,4 +1,4 @@
-import { useStorageDouble } from '@/test/storage'
+import { installStorageDouble } from '@/test/storage'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { makeFakeDb } from './fake-db'
 
@@ -165,7 +165,7 @@ describe('Instagram comments', () => {
     const META_LINK = 'https://scontent-kul2-1.cdninstagram.com/v/pic.jpg?oe=68F0A1B2'
     const withStorage = (uploadError: { message: string } | null = null) => {
       const uploads: string[] = []
-      useStorageDouble({
+      installStorageDouble({
         from: (bucket: string) => ({
           upload: async (path: string) => (uploads.push(`${bucket}/${path}`), { error: uploadError }),
           getPublicUrl: (path: string) => ({ data: { publicUrl: `https://halo.test/storage/v1/object/public/${bucket}/${path}` } }),
