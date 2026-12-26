@@ -34,8 +34,7 @@ export async function GET() {
       return NextResponse.json({ error: "Failed to load deleted contacts" }, { status: 500 });
     }
 
-    // PgDb.rpc() hands back a lone row as an object, not a list of one.
-    const contacts = (data == null ? [] : Array.isArray(data) ? data : [data]) as DeletedContactRow[];
+    const contacts = (data ?? []) as DeletedContactRow[];
     return NextResponse.json(
       { contacts },
       { headers: { "Cache-Control": "no-store" } },

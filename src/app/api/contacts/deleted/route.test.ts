@@ -9,10 +9,10 @@ vi.mock('@/lib/auth/account', () => ({
 import { GET } from './route'
 
 describe('GET /api/contacts/deleted', () => {
-  // PgDb.rpc() returns null for no rows, an object for one, a list for more.
+  // PgDb.rpc() gives a list for this function, however many rows it finds.
   it.each([
     [null, []],
-    [{ id: 'a' }, [{ id: 'a' }]],
+    [[{ id: 'a' }], [{ id: 'a' }]],
     [[{ id: 'a' }, { id: 'b' }], [{ id: 'a' }, { id: 'b' }]],
   ])('always answers with a list (%j)', async (data, contacts) => {
     h.data = data
