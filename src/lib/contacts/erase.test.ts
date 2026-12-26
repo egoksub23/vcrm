@@ -72,6 +72,18 @@ describe('what is typed to confirm', () => {
     expect(erasureConfirmed(' ann ', { name: 'Ann' })).toBe(true)
     expect(erasureConfirmed('', { name: null })).toBe(false)
   })
+
+  it('does not trip over punctuation in a saved name', () => {
+    const c = { phone: null, name: 'Danish -' }
+    expect(erasureConfirmText(c)).toBe('Danish')
+    for (const ok of ['Danish', 'danish -', ' Danish  ']) expect(erasureConfirmed(ok, c)).toBe(true)
+    for (const wrong of ['Danis', 'Danish K', '-', '']) expect(erasureConfirmed(wrong, c)).toBe(false)
+    expect(erasureConfirmed("siti nur aini", { name: 'Siti  Nur-Aini' })).toBe(true)
+    expect(erasureConfirmed('陈伟', { name: '陈伟 -' })).toBe(true)
+    // nothing readable to type: fall back to the word, never to an empty match
+    expect(erasureConfirmText({ phone: '-', name: '🙂 -' })).toBe('ERASE')
+    expect(erasureConfirmed('', { name: '🙂' })).toBe(false)
+  })
 })
 
 describe('the route', () => {

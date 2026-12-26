@@ -88,6 +88,8 @@ function EraseForm({
     }
   }
 
+  const confirmed = erasureConfirmed(typed, contact);
+  const mismatch = typed.trim() !== '' && !confirmed;
   const kept = preview
     ? ([
         [preview.deals, 'keepsDeals'],
@@ -157,7 +159,13 @@ function EraseForm({
               onChange={(e) => setTyped(e.target.value)}
               autoComplete="off"
               disabled={erasing}
+              aria-describedby={mismatch ? 'erase-confirm-hint' : undefined}
             />
+            {mismatch && (
+              <p id="erase-confirm-hint" className="text-xs text-muted-foreground">
+                {t('confirmMismatch', { text: erasureConfirmText(contact) })}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -171,7 +179,7 @@ function EraseForm({
         >
           {t('cancel')}
         </Button>
-        <Button variant="destructive" onClick={erase} disabled={!preview || erasing || !erasureConfirmed(typed, contact)}>
+        <Button variant="destructive" onClick={erase} disabled={!preview || erasing || !confirmed}>
           {erasing && <Loader2 className="size-4 animate-spin" />}
           {t('action')}
         </Button>

@@ -1190,6 +1190,7 @@
       "outsideJira": "{count, plural, one {# linked Jira issue} other {# linked Jira issues}}: remove the details in Jira",
       "outsideVircleChat": "The Vircle Chat server keeps its own copy: ask the technical team to remove it",
       "typeToConfirm": "Type {text} to confirm",
+      "confirmMismatch": "This does not match yet. Type {text} to turn the button on.",
       "cancel": "Cancel",
       "action": "Erase for good",
       "done": "The contact was erased for good",

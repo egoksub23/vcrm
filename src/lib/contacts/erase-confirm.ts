@@ -18,18 +18,22 @@ export interface ErasurePreview {
   vircle_chat: number
 }
 
-/** What somebody types to confirm: the phone number, else the name, else the word ERASE. */
+/** Letters and numbers only, so punctuation, spacing and case never decide a match. */
+const plain = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '')
+
+/**
+ * What somebody types to confirm: the phone number, else the name, else the word ERASE.
+ * Stray punctuation around a name ("Danish -", from an import) is left out, and a name
+ * with no letters or numbers cannot be asked for.
+ */
 export function erasureConfirmText(contact: { phone?: string | null; name?: string | null }): string {
-  return contact.phone?.trim() || contact.name?.trim() || 'ERASE'
+  const phone = contact.phone?.trim()
+  if (phone && plain(phone)) return phone
+  const name = (contact.name ?? '').replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '')
+  return name || 'ERASE'
 }
 
-/** True when `typed` matches; spaces, dashes and the plus sign of a phone number do not matter. */
+/** True when `typed` is that text, however it is punctuated, spaced or capitalised. */
 export function erasureConfirmed(typed: unknown, contact: { phone?: string | null; name?: string | null }): boolean {
-  if (typeof typed !== 'string') return false
-  const expected = erasureConfirmText(contact)
-  if (contact.phone?.trim()) {
-    const digits = (s: string) => s.replace(/[\s()+.-]/g, '')
-    return digits(typed) !== '' && digits(typed) === digits(expected)
-  }
-  return typed.trim().toLowerCase() === expected.toLowerCase()
+  return typeof typed === 'string' && plain(typed) === plain(erasureConfirmText(contact))
 }
