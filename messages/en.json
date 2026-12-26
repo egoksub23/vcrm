@@ -257,7 +257,9 @@
         "instagram": "Instagram",
         "email": "Email",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "allPriorities": "All priorities",
       "priority": {
@@ -337,7 +339,9 @@
         "instagram": "Instagram",
         "email": "Email",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "awaitingResponseSince": "Awaiting a reply — customer messaged {time}",
       "priority": {
@@ -448,7 +452,9 @@
         "instagram": "Instagram",
         "email": "Email",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "modeKnowledge": "Knowledge",
       "macros": "Macros",

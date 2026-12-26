@@ -347,7 +347,10 @@ export function MediaDocumentBubble({
   const label = (
     <>
       <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
-      <span className="truncate">{message.content_text || t("document")}</span>
+      {/* May be a caption, so it is shown in full. */}
+      <span className="min-w-0 whitespace-pre-wrap break-words">
+        {message.content_text || t("document")}
+      </span>
     </>
   );
 

@@ -52,6 +52,8 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.presentationml.presentation":
     "pptx",
   "text/plain": "txt",
+  "text/csv": "csv",
+  "application/zip": "zip",
 };
 
 /** Longest filename we'll produce, extension included. */
