@@ -945,11 +945,11 @@
       "showingPagination": "显示第 {start}-{end} 项，共 {total} 项",
       "pageCount": "第 {page} 页，共 {total} 页",
       "deleteContactTitle": "删除联系人",
-      "deleteContactDesc": "{name} 将被隐藏，其历史记录会保留，工单和对话保持完整。您之后可以在“显示已删除”中恢复。",
+      "deleteContactDesc": "{name} 将被隐藏，其历史记录会保留，工单和对话保持完整。您之后可以在“显示已删除”中恢复。管理员也可以在那里将其彻底删除。",
       "cancel": "取消",
       "deleteBtn": "删除",
       "deleteBulkTitle": "删除联系人",
-      "deleteBulkDesc": "所选的 {count} 位联系人将被隐藏，其历史记录会保留。您之后可以在“显示已删除”中恢复。",
+      "deleteBulkDesc": "所选的 {count} 位联系人将被隐藏，其历史记录会保留。您之后可以在“显示已删除”中恢复。管理员也可以在那里将其彻底删除。",
       "toastFailedLoad": "加载联系人失败",
       "toastFailedDelete": "删除联系人失败",
       "toastDeleted": "联系人已删除",
@@ -957,7 +957,8 @@
       "toastBulkDeleted": "已删除 {count} 位联系人",
       "toastFailedLoadDeleted": "加载已删除的联系人失败",
       "toastRestored": "已恢复 {name}",
-      "toastRestoreFailed": "恢复联系人失败"
+      "toastRestoreFailed": "恢复联系人失败",
+      "eraseAction": "彻底删除"
     },
     "form": {
       "addTitle": "添加联系人",
@@ -1156,6 +1157,33 @@
       "toastRenameFailed": "无法重命名字段。",
       "toastDeleteFailed": "无法删除字段。",
       "toastDeleted": "已删除“{name}”。"
+    },
+    "erase": {
+      "title": "彻底删除此联系人？",
+      "description": "{name} 将从 Halo 中永久删除，且无法撤销。",
+      "loading": "正在检查将删除的内容",
+      "loadFailed": "无法检查将删除的内容，因此暂时不能删除。请关闭后重试。",
+      "goes": "以下内容将被删除",
+      "goesDetails": "联系人资料、备注和标签",
+      "goesConversations": "{conversations, plural, other {# 个对话}}，包含 {messages, plural, other {# 条消息}}及其照片和文件",
+      "goesTickets": "{count, plural, =0 {没有工单} other {# 个工单及其评论和文件}}",
+      "goesShares": "{count, plural, other {# 个共享文件或链接}}",
+      "goesDuplicates": "{count, plural, other {另外 # 个号码或账号相同的已删除联系人}}",
+      "stays": "以下内容会保留在 Halo 中",
+      "keepsDeals": "{count, plural, other {# 笔交易}}：仅保留金额和阶段，不含姓名或备注",
+      "keepsSign": "{count, plural, other {# 份 Secure Sign 记录}}：作为法律记录保留",
+      "keepsCompliance": "{count, plural, other {# 个合规请求}}：保留至保存期结束",
+      "keepsArticles": "{count, plural, other {# 篇知识文章}}根据这些对话编写：请检查是否含有个人信息",
+      "outside": "Halo 无法删除其他地方的副本",
+      "outsideGeneral": "对方手机上、WhatsApp 或其他渠道中、邮箱里的消息，以及团队在 Sembang 中输入的相关内容",
+      "outsideJira": "{count, plural, other {# 个关联的 Jira 问题}}：请在 Jira 中删除相关信息",
+      "outsideVircleChat": "Vircle Chat 服务器保留自己的副本：请技术团队将其删除",
+      "typeToConfirm": "输入 {text} 以确认",
+      "cancel": "取消",
+      "action": "彻底删除",
+      "done": "联系人已彻底删除",
+      "doneFilesPending": "联系人已删除。部分文件仍在清除中，Halo 会在一小时内重试。",
+      "failed": "无法删除联系人。请重新加载页面后重试。"
     }
   },
   "Pipelines": {

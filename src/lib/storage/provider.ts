@@ -261,7 +261,12 @@ function filesystemProvider(): AppStorage {
         async remove(paths) {
           try {
             await Promise.all(
-              paths.map((p) => fs.unlink(path.join(bucketDir, p)).catch(() => undefined)),
+              paths.map((p) =>
+                fs.unlink(path.join(bucketDir, p)).catch((err: NodeJS.ErrnoException) => {
+                  // Already gone is fine; a file we could not remove must not be reported as removed.
+                  if (err.code !== 'ENOENT') throw err
+                }),
+              ),
             )
             return { data: null, error: null }
           } catch (err) {

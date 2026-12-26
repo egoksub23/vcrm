@@ -945,11 +945,11 @@
       "showingPagination": "전체 {total}개 중 {start}-{end}",
       "pageCount": "{total} 중 {page}페이지",
       "deleteContactTitle": "연락처 삭제",
-      "deleteContactDesc": "{name}은(는) 숨겨지며 기록은 유지됩니다 — 티켓과 대화 내용은 그대로 남습니다. \"삭제된 항목 보기\"에서 나중에 복원할 수 있습니다.",
+      "deleteContactDesc": "{name}은(는) 숨겨지며 기록은 유지됩니다 — 티켓과 대화 내용은 그대로 남습니다. \"삭제된 항목 보기\"에서 나중에 복원할 수 있습니다. 관리자는 거기에서 영구 삭제할 수도 있습니다.",
       "cancel": "취소",
       "deleteBtn": "삭제",
       "deleteBulkTitle": "연락처 삭제",
-      "deleteBulkDesc": "선택한 연락처 {count}개가 숨겨지며 기록은 유지됩니다. \"삭제된 항목 보기\"에서 나중에 복원할 수 있습니다.",
+      "deleteBulkDesc": "선택한 연락처 {count}개가 숨겨지며 기록은 유지됩니다. \"삭제된 항목 보기\"에서 나중에 복원할 수 있습니다. 관리자는 거기에서 영구 삭제할 수도 있습니다.",
       "toastFailedLoad": "연락처를 불러오지 못했습니다",
       "toastFailedDelete": "연락처를 삭제하지 못했습니다",
       "toastDeleted": "연락처가 삭제되었습니다",
@@ -957,7 +957,8 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "toastFailedLoadDeleted": "삭제된 연락처를 불러오지 못했습니다",
       "toastRestored": "{name} 복원됨",
-      "toastRestoreFailed": "연락처를 복원하지 못했습니다"
+      "toastRestoreFailed": "연락처를 복원하지 못했습니다",
+      "eraseAction": "영구 삭제"
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -1156,6 +1157,33 @@
       "toastRenameFailed": "필드 이름을 변경할 수 없습니다.",
       "toastDeleteFailed": "필드를 삭제할 수 없습니다.",
       "toastDeleted": "\"{name}\"을(를) 삭제했습니다."
+    },
+    "erase": {
+      "title": "이 연락처를 영구 삭제할까요?",
+      "description": "{name} 연락처가 Halo에서 영구적으로 삭제됩니다. 되돌릴 수 없습니다.",
+      "loading": "삭제될 항목을 확인하는 중",
+      "loadFailed": "삭제될 항목을 확인하지 못해 아직 삭제할 수 없습니다. 닫고 다시 시도하세요.",
+      "goes": "다음 항목이 삭제됩니다",
+      "goesDetails": "연락처 정보, 메모 및 태그",
+      "goesConversations": "{conversations, plural, other {대화 #개}}, {messages, plural, other {메시지 #개}} 및 사진과 파일",
+      "goesTickets": "{count, plural, =0 {티켓 없음} other {티켓 #개와 댓글 및 파일}}",
+      "goesShares": "{count, plural, other {공유한 파일 또는 링크 #개}}",
+      "goesDuplicates": "{count, plural, other {번호나 계정이 같은 다른 삭제된 연락처 #개}}",
+      "stays": "다음 항목은 Halo에 남습니다",
+      "keepsDeals": "{count, plural, other {거래 #건}}: 이름과 메모 없이 금액과 단계만",
+      "keepsSign": "{count, plural, other {Secure Sign 기록 #건}}: 법적 기록으로 보관",
+      "keepsCompliance": "{count, plural, other {규정 준수 요청 #건}}: 보관 기간이 끝날 때까지 보관",
+      "keepsArticles": "{count, plural, other {이 대화로 작성된 지식 문서 #개}}: 개인 정보가 있는지 확인하세요",
+      "outside": "Halo는 다른 곳의 사본을 삭제할 수 없습니다",
+      "outsideGeneral": "상대방 휴대폰, WhatsApp 또는 다른 채널, 메일함에 있는 메시지와 팀이 Sembang에 입력한 내용",
+      "outsideJira": "{count, plural, other {연결된 Jira 이슈 #개}}: Jira에서 정보를 삭제하세요",
+      "outsideVircleChat": "Vircle Chat 서버에는 별도의 사본이 있습니다: 기술팀에 삭제를 요청하세요",
+      "typeToConfirm": "확인하려면 {text}을(를) 입력하세요",
+      "cancel": "취소",
+      "action": "영구 삭제",
+      "done": "연락처가 영구 삭제되었습니다",
+      "doneFilesPending": "연락처가 삭제되었습니다. 일부 파일을 아직 삭제하는 중이며 Halo가 한 시간 안에 다시 시도합니다.",
+      "failed": "연락처를 삭제하지 못했습니다. 페이지를 새로 고친 후 다시 시도하세요."
     }
   },
   "Pipelines": {

@@ -56,6 +56,8 @@ import { ContactForm } from '@/components/contacts/contact-form';
 import { ContactDetailView } from '@/components/contacts/contact-detail-view';
 import { ImportModal } from '@/components/contacts/import-modal';
 import { CustomFieldsManager } from '@/components/contacts/custom-fields-manager';
+import { EraseContactDialog } from '@/components/contacts/erase-contact-dialog';
+import { useAuth } from '@/hooks/use-auth';
 import { useCapability } from '@/hooks/use-can';
 import { GatedButton, readOnlyTitle } from '@/components/ui/gated-button';
 import { useTranslations } from 'next-intl';
@@ -81,6 +83,9 @@ interface DeletedContact {
 export default function ContactsPage() {
   const t = useTranslations('Contacts.page');
   const canEdit = useCapability('contacts.edit');
+  // Erasing cannot be undone, so unlike deleting it is for the owner and admins.
+  const { accountRole } = useAuth();
+  const canErase = accountRole === 'owner' || accountRole === 'admin';
   // Gates the Custom fields manager: same capability as Settings -> Custom fields.
   const canManageFields = useCapability('settings.workspace');
 
@@ -111,6 +116,7 @@ export default function ContactsPage() {
   const [deletedContacts, setDeletedContacts] = useState<DeletedContact[]>([]);
   const [loadingDeleted, setLoadingDeleted] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [eraseTarget, setEraseTarget] = useState<DeletedContact | null>(null);
 
   // Bulk selection (page-scoped — only the loaded rows are selectable)
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -683,7 +689,7 @@ export default function ContactsPage() {
                         year: 'numeric',
                       })}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="space-x-2 text-right whitespace-nowrap">
                       <GatedButton
                         variant="outline"
                         size="sm"
@@ -699,6 +705,17 @@ export default function ContactsPage() {
                           <RotateCcw className="size-3.5" />
                         )}
                         {t('restoreAction')}
+                      </GatedButton>
+                      <GatedButton
+                        variant="outline"
+                        size="sm"
+                        canAct={canErase}
+                        gateReason="erase contacts"
+                        onClick={() => setEraseTarget(contact)}
+                        className="border-border text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-3.5" />
+                        {t('eraseAction')}
                       </GatedButton>
                     </TableCell>
                   </TableRow>
@@ -921,6 +938,16 @@ export default function ContactsPage() {
       <CustomFieldsManager
         open={customFieldsOpen}
         onOpenChange={setCustomFieldsOpen}
+      />
+
+      <EraseContactDialog
+        contact={eraseTarget}
+        onClose={() => setEraseTarget(null)}
+        onErased={() => {
+          setEraseTarget(null);
+          // Hidden copies of the same person go too, so read the list again.
+          fetchDeletedContacts();
+        }}
       />
 
       {/* Delete Confirmation */}

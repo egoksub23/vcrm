@@ -954,11 +954,11 @@
       "showingPagination": "Showing {start}-{end} of {total}",
       "pageCount": "Page {page} of {total}",
       "deleteContactTitle": "Delete Contact",
-      "deleteContactDesc": "{name} will be hidden and its history kept — tickets and conversations stay intact. You can restore it later from \"Show deleted\".",
+      "deleteContactDesc": "{name} will be hidden and its history kept — tickets and conversations stay intact. You can restore it later from \"Show deleted\". An admin can also erase it for good from there.",
       "cancel": "Cancel",
       "deleteBtn": "Delete",
       "deleteBulkTitle": "Delete Contacts",
-      "deleteBulkDesc": "{count} selected contacts will be hidden and their history kept. You can restore them later from \"Show deleted\".",
+      "deleteBulkDesc": "{count} selected contacts will be hidden and their history kept. You can restore them later from \"Show deleted\". An admin can also erase them for good from there.",
       "toastFailedLoad": "Failed to load contacts",
       "toastFailedDelete": "Failed to delete contact",
       "toastDeleted": "Contact deleted",
@@ -966,7 +966,8 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "toastFailedLoadDeleted": "Failed to load deleted contacts",
       "toastRestored": "{name} restored",
-      "toastRestoreFailed": "Failed to restore contact"
+      "toastRestoreFailed": "Failed to restore contact",
+      "eraseAction": "Erase"
     },
     "form": {
       "addTitle": "Add Contact",
@@ -1167,6 +1168,33 @@
       "toastRenameFailed": "Could not rename field.",
       "toastDeleteFailed": "Could not delete field.",
       "toastDeleted": "Deleted \"{name}\"."
+    },
+    "erase": {
+      "title": "Erase this contact for good?",
+      "description": "{name} will be removed from Halo permanently. This cannot be undone.",
+      "loading": "Checking what will be removed",
+      "loadFailed": "Could not check what would be removed, so nothing can be erased yet. Close this and try again.",
+      "goes": "This will be erased",
+      "goesDetails": "Contact details, notes and tags",
+      "goesConversations": "{conversations, plural, one {# conversation} other {# conversations}} with {messages, plural, one {# message} other {# messages}}, and their photos and files",
+      "goesTickets": "{count, plural, =0 {No tickets} one {# ticket, with its comments and files} other {# tickets, with their comments and files}}",
+      "goesShares": "{count, plural, one {# shared file or link} other {# shared files or links}}",
+      "goesDuplicates": "{count, plural, one {# other deleted contact with the same number or account} other {# other deleted contacts with the same number or account}}",
+      "stays": "This stays in Halo",
+      "keepsDeals": "{count, plural, one {# deal} other {# deals}}: the value and stage only, without the name or notes",
+      "keepsSign": "{count, plural, one {# Secure Sign record} other {# Secure Sign records}}: kept as a legal record",
+      "keepsCompliance": "{count, plural, one {# compliance request} other {# compliance requests}}: kept until its retention period ends",
+      "keepsArticles": "{count, plural, one {# knowledge article} other {# knowledge articles}} written from these conversations: check for personal details",
+      "outside": "Halo cannot erase copies elsewhere",
+      "outsideGeneral": "Messages on the person's own phone, at WhatsApp or other channels, in mailboxes, and mentions your team typed in Sembang",
+      "outsideJira": "{count, plural, one {# linked Jira issue} other {# linked Jira issues}}: remove the details in Jira",
+      "outsideVircleChat": "The Vircle Chat server keeps its own copy: ask the technical team to remove it",
+      "typeToConfirm": "Type {text} to confirm",
+      "cancel": "Cancel",
+      "action": "Erase for good",
+      "done": "The contact was erased for good",
+      "doneFilesPending": "The contact was erased. Some files are still being removed; Halo will try again within the hour.",
+      "failed": "The contact could not be erased. Reload the page and try again."
     }
   },
   "Pipelines": {

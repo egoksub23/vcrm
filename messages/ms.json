@@ -945,11 +945,11 @@
       "showingPagination": "Menunjukkan {start}-{end} daripada {total}",
       "pageCount": "Halaman {page} daripada {total}",
       "deleteContactTitle": "Padam kenalan",
-      "deleteContactDesc": "{name} akan disembunyikan dan sejarahnya dikekalkan — tiket dan perbualan kekal utuh. Anda boleh memulihkannya kemudian daripada \"Tunjuk yang dipadam\".",
+      "deleteContactDesc": "{name} akan disembunyikan dan sejarahnya dikekalkan — tiket dan perbualan kekal utuh. Anda boleh memulihkannya kemudian daripada \"Tunjuk yang dipadam\". Pentadbir juga boleh menghapuskannya secara kekal dari situ.",
       "cancel": "Batal",
       "deleteBtn": "Padam",
       "deleteBulkTitle": "Padam kenalan",
-      "deleteBulkDesc": "{count} kenalan yang dipilih akan disembunyikan dan sejarah mereka dikekalkan. Anda boleh memulihkannya kemudian daripada \"Tunjuk yang dipadam\".",
+      "deleteBulkDesc": "{count} kenalan yang dipilih akan disembunyikan dan sejarah mereka dikekalkan. Anda boleh memulihkannya kemudian daripada \"Tunjuk yang dipadam\". Pentadbir juga boleh menghapuskannya secara kekal dari situ.",
       "toastFailedLoad": "Gagal memuatkan kenalan",
       "toastFailedDelete": "Gagal memadam kenalan",
       "toastDeleted": "Kenalan dipadam",
@@ -957,7 +957,8 @@
       "toastBulkDeleted": "{count} kenalan dipadam",
       "toastFailedLoadDeleted": "Gagal memuatkan kenalan yang dipadam",
       "toastRestored": "{name} dipulihkan",
-      "toastRestoreFailed": "Gagal memulihkan kenalan"
+      "toastRestoreFailed": "Gagal memulihkan kenalan",
+      "eraseAction": "Hapus"
     },
     "form": {
       "addTitle": "Tambah kenalan",
@@ -1156,6 +1157,33 @@
       "toastRenameFailed": "Tidak dapat menamakan semula medan.",
       "toastDeleteFailed": "Tidak dapat memadam medan.",
       "toastDeleted": "\"{name}\" dipadam."
+    },
+    "erase": {
+      "title": "Hapuskan kenalan ini secara kekal?",
+      "description": "{name} akan dibuang daripada Halo secara kekal. Tindakan ini tidak boleh dibatalkan.",
+      "loading": "Menyemak apa yang akan dibuang",
+      "loadFailed": "Tidak dapat menyemak apa yang akan dibuang, jadi tiada apa-apa boleh dihapuskan lagi. Tutup dan cuba semula.",
+      "goes": "Ini akan dihapuskan",
+      "goesDetails": "Butiran kenalan, nota dan tag",
+      "goesConversations": "{conversations, plural, other {# perbualan}} dengan {messages, plural, other {# mesej}}, serta foto dan failnya",
+      "goesTickets": "{count, plural, =0 {Tiada tiket} other {# tiket, dengan komen dan failnya}}",
+      "goesShares": "{count, plural, other {# fail atau pautan yang dikongsi}}",
+      "goesDuplicates": "{count, plural, other {# kenalan lain yang telah dipadam dengan nombor atau akaun yang sama}}",
+      "stays": "Ini kekal dalam Halo",
+      "keepsDeals": "{count, plural, other {# urus niaga}}: nilai dan peringkat sahaja, tanpa nama atau nota",
+      "keepsSign": "{count, plural, other {# rekod Secure Sign}}: disimpan sebagai rekod undang-undang",
+      "keepsCompliance": "{count, plural, other {# permintaan pematuhan}}: disimpan sehingga tempoh simpanan tamat",
+      "keepsArticles": "{count, plural, other {# artikel pengetahuan}} yang ditulis daripada perbualan ini: semak jika ada butiran peribadi",
+      "outside": "Halo tidak dapat menghapuskan salinan di tempat lain",
+      "outsideGeneral": "Mesej pada telefon orang itu, di WhatsApp atau saluran lain, dalam peti mel, dan sebutan yang ditaip oleh pasukan anda dalam Sembang",
+      "outsideJira": "{count, plural, other {# isu Jira yang dipautkan}}: buang butirannya dalam Jira",
+      "outsideVircleChat": "Pelayan Vircle Chat menyimpan salinannya sendiri: minta pasukan teknikal membuangnya",
+      "typeToConfirm": "Taip {text} untuk mengesahkan",
+      "cancel": "Batal",
+      "action": "Hapus secara kekal",
+      "done": "Kenalan telah dihapuskan secara kekal",
+      "doneFilesPending": "Kenalan telah dihapuskan. Sebahagian fail masih dibuang; Halo akan mencuba semula dalam masa sejam.",
+      "failed": "Kenalan tidak dapat dihapuskan. Muat semula halaman dan cuba lagi."
     }
   },
   "Pipelines": {
