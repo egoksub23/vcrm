@@ -1179,6 +1179,7 @@
       "outsideJira": "{count, plural, other {# isu Jira yang dipautkan}}: buang butirannya dalam Jira",
       "outsideVircleChat": "Pelayan Vircle Chat menyimpan salinannya sendiri: minta pasukan teknikal membuangnya",
       "typeToConfirm": "Taip {text} untuk mengesahkan",
+      "confirmMismatch": "Ini belum sepadan. Taip {text} untuk mengaktifkan butang.",
       "cancel": "Batal",
       "action": "Hapus secara kekal",
       "done": "Kenalan telah dihapuskan secara kekal",

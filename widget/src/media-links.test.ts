@@ -73,6 +73,14 @@ describe('applyMediaLinks / resolveMessageMedia', () => {
     expect(out[4].rawMediaUrl).toBeUndefined()
   })
 
+  it('asks for a link for a file kept on our own server too', async () => {
+    const raw = 'https://halo.test/api/fs/chat-media/account-a1/widget/conv-1/a.jpg'
+    const signed = `${raw}?exp=1&sig=x`
+    const resolver = createMediaLinkResolver(fakeServer({ [raw]: signed }))
+    const [out] = await resolveMessageMedia('conv-1', [msg({ media_url: raw })], resolver)
+    expect(out).toMatchObject({ media_url: signed, rawMediaUrl: raw })
+  })
+
   it('splits more than 25 urls into several requests', async () => {
     const urls = Array.from({ length: 60 }, (_, i) => `${HOST}/account-a1/widget/conv-1/${i}.jpg`)
     const fetchLinks = vi.fn(async (_c: string, batch: string[]) => Object.fromEntries(batch.map((u) => [u, `${u}?signed`])))

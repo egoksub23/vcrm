@@ -35,6 +35,14 @@ describe("signMediaUrl", () => {
     expect(createSignedUrl).toHaveBeenCalledWith("account-mine/1-p.png", 600);
   });
 
+  it("signs a file stored on our own server, and refuses another workspace's", async () => {
+    // Through the shared storage double (src/test/storage-mock.ts), which is what signMediaUrl really calls.
+    const base = "https://halo.test/api/fs/chat-media";
+    expect(await signMediaUrl(null, `${base}/account-mine/1-p.png`, ACCOUNT, 600)).toBe("https://test.example/signed/account-mine/1-p.png");
+    expect(await signMediaUrl(null, `${base}/account-other/1-p.png`, ACCOUNT)).toBeNull();
+    expect(await signMediaUrl(null, `${base}/account-mine/..%2Faccount-other/1-p.png`, ACCOUNT)).toBeNull();
+  });
+
   it("defaults to the hand-off lifetime", async () => {
     const { admin, createSignedUrl } = fakeAdmin();
     await signMediaUrl(admin, OWN, ACCOUNT);

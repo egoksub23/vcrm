@@ -19,16 +19,27 @@
 // ============================================================
 
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/auth'
-import { createAdminPgDb } from '@/lib/postgres/db'
+import { ForbiddenError, UnauthorizedError, getCurrentAccount } from '@/lib/auth/account'
+import { UPLOAD_BUCKETS } from '@/lib/storage/file-access'
+import { pathInAccount } from '@/lib/storage/media-urls'
 import { appStorage } from '@/lib/storage/provider'
 import { buildMediaPath } from '@/lib/storage/upload-media'
 
-export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return new NextResponse('Unauthorized', { status: 401 })
+/** The workspace the person is in now (the one its files are read from), or the refusal. */
+async function currentAccountId(): Promise<string | NextResponse> {
+  try {
+    return (await getCurrentAccount()).accountId
+  } catch (err) {
+    if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
+      return new NextResponse(err.message, { status: err.status })
+    }
+    throw err
   }
+}
+
+export async function POST(req: NextRequest) {
+  const caller = await currentAccountId()
+  if (caller instanceof NextResponse) return caller
 
   let formData: FormData
   try {
@@ -44,6 +55,9 @@ export async function POST(req: NextRequest) {
   if (!file || !bucket) {
     return new NextResponse('Missing file or bucket', { status: 400 })
   }
+  if (!UPLOAD_BUCKETS.has(bucket)) {
+    return new NextResponse('Unknown bucket', { status: 400 })
+  }
 
   // 260 MB hard cap (above the 250 MB sembang-files limit) — guard against memory
   // exhaustion if a client bypasses the per-caller check.
@@ -52,22 +66,16 @@ export async function POST(req: NextRequest) {
     return new NextResponse('File too large', { status: 413 })
   }
 
-  const admin = createAdminPgDb()
-  const { data: profile } = await admin
-    .from('profiles')
-    .select('account_id')
-    .eq('user_id', session.user.id)
-    .maybeSingle()
-  if (!profile?.account_id) {
-    return new NextResponse('Account not found', { status: 403 })
-  }
-
   const objectPath = buildMediaPath(
-    profile.account_id as string,
+    caller,
     file.name,
     Date.now(),
     subfolder,
   )
+
+  if (!pathInAccount(objectPath, caller)) {
+    return new NextResponse('Invalid subfolder', { status: 400 })
+  }
 
   const bytes = new Uint8Array(await file.arrayBuffer())
   const storage = appStorage()
@@ -85,10 +93,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return new NextResponse('Unauthorized', { status: 401 })
-  }
+  const caller = await currentAccountId()
+  if (caller instanceof NextResponse) return caller
 
   let body: { bucket?: string; path?: string }
   try {
@@ -102,18 +108,8 @@ export async function DELETE(req: NextRequest) {
     return new NextResponse('Missing bucket or path', { status: 400 })
   }
 
-  // Verify the path belongs to this user's account before deleting.
-  const admin = createAdminPgDb()
-  const { data: profile } = await admin
-    .from('profiles')
-    .select('account_id')
-    .eq('user_id', session.user.id)
-    .maybeSingle()
-  if (!profile?.account_id) {
-    return new NextResponse('Account not found', { status: 403 })
-  }
-  const expectedPrefix = `account-${profile.account_id}/`
-  if (!objectPath.startsWith(expectedPrefix)) {
+  // The file must be the workspace's own, and not reached through a `..`.
+  if (!UPLOAD_BUCKETS.has(bucket) || !pathInAccount(objectPath, caller)) {
     return new NextResponse('Forbidden', { status: 403 })
   }
 

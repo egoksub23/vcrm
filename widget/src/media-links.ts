@@ -26,7 +26,7 @@ export const MEDIA_URLS_PER_REQUEST = 25
 export const MEDIA_RESOLVE_WAIT_MS = 5000
 
 /** Bucket whose files need a signed link (the server decides; this only skips needless calls). */
-const PRIVATE_MEDIA_URL = /\/storage\/v1\/object\/public\/chat-media\//
+const PRIVATE_MEDIA_URL = /\/(?:storage\/v1\/object\/public|api\/fs)\/chat-media\//
 
 /** True for a stored url that must be exchanged for a signed link before it can be fetched. */
 export function isPrivateMediaUrl(url: string | null | undefined): url is string {

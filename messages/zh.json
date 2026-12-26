@@ -1179,6 +1179,7 @@
       "outsideJira": "{count, plural, other {# 个关联的 Jira 问题}}：请在 Jira 中删除相关信息",
       "outsideVircleChat": "Vircle Chat 服务器保留自己的副本：请技术团队将其删除",
       "typeToConfirm": "输入 {text} 以确认",
+      "confirmMismatch": "内容尚不匹配。输入 {text} 即可启用按钮。",
       "cancel": "取消",
       "action": "彻底删除",
       "done": "联系人已彻底删除",

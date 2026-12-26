@@ -1179,6 +1179,7 @@
       "outsideJira": "{count, plural, other {연결된 Jira 이슈 #개}}: Jira에서 정보를 삭제하세요",
       "outsideVircleChat": "Vircle Chat 서버에는 별도의 사본이 있습니다: 기술팀에 삭제를 요청하세요",
       "typeToConfirm": "확인하려면 {text}을(를) 입력하세요",
+      "confirmMismatch": "아직 일치하지 않습니다. {text}을(를) 입력하면 버튼이 활성화됩니다.",
       "cancel": "취소",
       "action": "영구 삭제",
       "done": "연락처가 영구 삭제되었습니다",

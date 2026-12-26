@@ -31,6 +31,26 @@ server never signs a path outside the asking workspace's `account-<id>/` folder,
 Dashboard links last four hours (`VIEW_URL_TTL_SECONDS`); links handed to third parties last one hour
 (`HANDOFF_URL_TTL_SECONDS`).
 
+### Files on our own server (`STORAGE_PROVIDER=filesystem`)
+
+New files are stored as `https://<halo>/api/fs/<bucket>/<path>`, served by `src/app/api/fs/[...fspath]/route.ts`.
+A file opens in one of three ways only:
+
+1. **A signed link** (`?exp=...&sig=...`): no login, until it expires. An expired or altered one is refused, also
+   for a member. HMAC over bucket, path and expiry; the secret is `STORAGE_SIGNING_SECRET`, or `AUTH_SECRET` when
+   that is not set. Changing the secret ends every open link. See `src/lib/storage/file-link.ts`.
+2. **`avatars`**: anyone.
+3. **A member, by plain address**: `chat-media`, `public-assets` and `flow-media`, when the workspace the person is in
+   now owns the `account-<id>/` folder. Old flow files under `<user id>/` open for members of that person's workspace.
+   See `src/lib/storage/file-access.ts`.
+
+`sembang-files`, `compliance-files`, `sign-documents` and `share-files` have stricter rules than "same workspace", so
+they open by signed link or through their own routes only. A bucket nobody named is refused. Platform operators have no
+exception: support access shows diagnostics, never files.
+
+`public-assets` and `flow-media` are described as public above, but on our own server they need a login: customers and
+Meta cannot open them by plain address.
+
 ## Going live (order matters)
 
 Migration 145 (the `public-assets` bucket) is additive and already safe to apply. Migration 146 makes
