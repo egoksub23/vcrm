@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "widget", "gateway"]
+  "exclude": ["node_modules", "widget", "gateway", "mcp-server"]
 }
