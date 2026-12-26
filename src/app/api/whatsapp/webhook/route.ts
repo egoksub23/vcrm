@@ -1,5 +1,11 @@
 import { NextResponse, after } from 'next/server'
 import { createAdminPgDb } from '@/lib/postgres/db'
+import {
+  recordChannelEvent,
+  recordChannelFailure,
+  trackInbound,
+  type InboundOutcome,
+} from '@/lib/channels/health'
 import { appStorage } from '@/lib/storage/provider'
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
@@ -394,13 +400,20 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
       // existed) means "not yet backfilled", not "paused".
       if (config.enabled === false) continue
 
-      const decryptedAccessToken = decrypt(config.access_token)
+      let decryptedAccessToken: string
+      try {
+        decryptedAccessToken = decrypt(config.access_token)
+      } catch (err) {
+        console.error('[webhook] cannot read the saved access token for:', phoneNumberId, err)
+        await recordChannelFailure(config.account_id, 'whatsapp', 'token_unreadable', err)
+        continue
+      }
 
       for (let i = 0; i < value.messages.length; i++) {
         const message = value.messages[i]
         const contact = value.contacts[i] || value.contacts[0]
 
-        await processMessage(
+        await trackInbound(config.account_id, 'whatsapp', () => processMessage(
           message,
           contact,
           // Tenancy — drives every contact / conversation lookup
@@ -416,7 +429,7 @@ async function processWebhook(body: { entry?: WhatsAppWebhookEntry[] }) {
           // and losing attachments is the failure mode worth avoiding.
           config.mirror_inbound_media !== false,
           phoneNumberId
-        )
+        ))
       }
     }
   }
@@ -592,6 +605,22 @@ async function handleStatusUpdate(
     }
   }
 
+  // Channel health: one event per message of ours, when its fate is known.
+  // "sent" and "read" are steps along the way and would count it twice.
+  if (ownedRows.length > 0 || recipient) {
+    if (status.status === 'delivered') {
+      await recordChannelEvent(accountId, 'whatsapp', 'status')
+    } else if (status.status === 'failed') {
+      await recordChannelFailure(
+        accountId,
+        'whatsapp',
+        failure ? String(failure.code) : 'send_failed',
+        failure?.title,
+        'status'
+      )
+    }
+  }
+
   // 3) Webhook fan-out for messages we store (inbox / API sends).
   //    Runs last so a slow subscriber can't delay the mirrors above.
   //    The account is the one the number belongs to (resolved by the
@@ -684,9 +713,9 @@ async function handleReaction(
   message: WhatsAppMessage,
   conversationId: string,
   contactId: string
-) {
+): Promise<InboundOutcome> {
   const reaction = message.reaction
-  if (!reaction?.message_id) return
+  if (!reaction?.message_id) return 'skipped'
 
   const targetInternalId = await lookupInternalIdByMetaId(
     reaction.message_id,
@@ -697,7 +726,7 @@ async function handleReaction(
       '[webhook] reaction target message not found; skipping',
       reaction.message_id
     )
-    return
+    return 'skipped'
   }
 
   // Empty emoji = removal (per Meta's Cloud API spec).
@@ -710,8 +739,9 @@ async function handleReaction(
       .eq('actor_id', contactId)
     if (delError) {
       console.error('[webhook] reaction delete failed:', delError.message)
+      return { failed: 'reaction_not_saved', error: delError }
     }
-    return
+    return 'stored'
   }
 
   const { error: upsertError } = await createAdminPgDb()
@@ -728,7 +758,9 @@ async function handleReaction(
     )
   if (upsertError) {
     console.error('[webhook] reaction upsert failed:', upsertError.message)
+    return { failed: 'reaction_not_saved', error: upsertError }
   }
+  return 'stored'
 }
 
 async function processMessage(
@@ -748,7 +780,7 @@ async function processMessage(
   mirrorMedia: boolean,
   // Meta's id of OUR number the customer wrote to (migration 248).
   phoneNumberId: string
-) {
+): Promise<InboundOutcome> {
   // Phone number OR business-scoped user ID — Meta sends only the
   // latter for a sender who has adopted a WhatsApp username (#519).
   const identity = resolveInboundIdentity(message, contact)
@@ -760,7 +792,7 @@ async function processMessage(
       '[webhook] inbound message carries neither a phone number nor a BSUID; skipping:',
       message.id
     )
-    return
+    return { failed: 'sender_unknown' }
   }
 
   // Find or create contact
@@ -769,7 +801,7 @@ async function processMessage(
     configOwnerUserId,
     identity
   )
-  if (!contactOutcome) return
+  if (!contactOutcome) return { failed: 'contact_not_saved' }
   const contactRecord = contactOutcome.contact
 
   // Find or create conversation
@@ -779,7 +811,7 @@ async function processMessage(
     configOwnerUserId,
     contactRecord.id
   )
-  if (!convResult) return
+  if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
 
   // Emit conversation.created as soon as the thread is opened — BEFORE
@@ -797,8 +829,7 @@ async function processMessage(
   // into `messages`, never bump unread_count, never update last_message_text.
   // Done before parseMessageContent so the media-URL fetch is skipped.
   if (message.type === 'reaction') {
-    await handleReaction(message, conversation.id, contactRecord.id)
-    return
+    return handleReaction(message, conversation.id, contactRecord.id)
   }
 
   // Parse message content based on type
@@ -898,7 +929,7 @@ async function processMessage(
 
   if (msgError) {
     console.error('Error inserting message:', msgError)
-    return
+    return { failed: 'message_not_saved', error: msgError }
   }
 
   // Replayed delivery: the message already exists, so acknowledge it as a
@@ -910,7 +941,7 @@ async function processMessage(
       '[webhook] duplicate inbound message ignored (idempotent replay):',
       message.id
     )
-    return
+    return 'skipped'
   }
 
   // Update conversation. The unread bump is done DB-side (migration 037's
@@ -1099,6 +1130,12 @@ async function processMessage(
       messageText: contentText,
     }).catch((err) => console.error('[inbox-push] dispatch failed:', err))
   }
+
+  // The message is in Halo but its photo / file could not be fetched from
+  // Meta: with an expired token this is the only sign on incoming messages.
+  const lostAttachment =
+    !mediaUrl && ['image', 'video', 'document', 'audio', 'sticker'].includes(message.type)
+  return lostAttachment ? { failed: 'attachment_not_fetched' } : 'stored'
 }
 
 async function parseMessageContent(

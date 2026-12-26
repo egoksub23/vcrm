@@ -3540,6 +3540,9 @@
         "errorRate": "{percent}% 错误",
         "emptyTitle": "尚无活动",
         "emptyDescription": "渠道收到消息后会显示在此处。",
+        "loadFailedTitle": "无法加载渠道运行状况",
+        "loadFailedDescription": "这并不表示您的渠道已停止工作。请点击“刷新”重试。",
+        "loadFailedStale": "以下数据来自上次成功的检查。请点击“刷新”重试。",
         "events": "事件：{count}",
         "errors": "错误：{count}",
         "last": "最近：{time}"

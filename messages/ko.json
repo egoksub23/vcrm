@@ -3540,6 +3540,9 @@
         "errorRate": "오류 {percent}%",
         "emptyTitle": "아직 활동이 없습니다",
         "emptyDescription": "채널이 메시지를 받으면 여기에 표시됩니다.",
+        "loadFailedTitle": "채널 상태를 불러오지 못했습니다",
+        "loadFailedDescription": "채널이 멈췄다는 뜻은 아닙니다. 새로고침을 눌러 다시 시도하세요.",
+        "loadFailedStale": "아래 수치는 마지막으로 확인된 값입니다. 새로고침을 눌러 다시 시도하세요.",
         "events": "이벤트: {count}",
         "errors": "오류: {count}",
         "last": "마지막: {time}"

@@ -3555,6 +3555,9 @@
         "errorRate": "{percent}% errors",
         "emptyTitle": "No activity yet",
         "emptyDescription": "Channels appear here once they receive messages.",
+        "loadFailedTitle": "Couldn't load channel health",
+        "loadFailedDescription": "This doesn't mean your channels have stopped. Select Refresh to try again.",
+        "loadFailedStale": "The figures below are from the last successful check. Select Refresh to try again.",
         "events": "Events: {count}",
         "errors": "Errors: {count}",
         "last": "Last: {time}"

@@ -1,11 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { RefreshCw, CheckCircle2, AlertTriangle, XCircle, Clock } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CHANNEL_ICONS } from '@/components/inbox/channel-icons';
+import { PROVIDER_ICONS } from '@/components/comments/provider-icons';
+
+// TikTok only brings comments, so its icon lives with the comment providers.
+const ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>> | undefined> = {
+  ...CHANNEL_ICONS,
+  tiktok: PROVIDER_ICONS.tiktok,
+};
 
 interface ChannelHealth {
   channel: string;
@@ -22,6 +29,8 @@ function errorRate(row: ChannelHealth): number {
 function HealthBadge({ row }: { row: ChannelHealth }) {
   const t = useTranslations('Settings.channels.health');
   const rate = errorRate(row);
+  // Rounded up: a few failures among thousands must not read "0% errors".
+  const percent = Math.ceil(rate * 100);
   if (row.total_24h === 0) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
@@ -42,14 +51,14 @@ function HealthBadge({ row }: { row: ChannelHealth }) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-500">
         <AlertTriangle className="size-3" />
-        {t('errorRate', { percent: Math.round(rate * 100) })}
+        {t('errorRate', { percent })}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] text-destructive">
       <XCircle className="size-3" />
-      {t('errorRate', { percent: Math.round(rate * 100) })}
+      {t('errorRate', { percent })}
     </span>
   );
 }
@@ -59,15 +68,20 @@ export function ChannelHealthPanel() {
   const format = useFormatter();
   const [channels, setChannels] = useState<ChannelHealth[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/account/channels/health');
-      const data = await res.json().catch(() => ({}));
-      setChannels(data.channels ?? []);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data.channels)) throw new Error('unexpected answer');
+      setChannels(data.channels);
+      setFailed(false);
     } catch {
-      // ignore
+      // Not the same as "no activity": say so, and keep the last figures.
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -100,7 +114,22 @@ export function ChannelHealthPanel() {
         </Button>
       </div>
 
-      {!loading && channels.length === 0 ? (
+      {failed && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <div>
+            <p className="text-sm font-medium text-foreground">{t('health.loadFailedTitle')}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {channels.length > 0 ? t('health.loadFailedStale') : t('health.loadFailedDescription')}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {failed && channels.length === 0 ? null : !loading && channels.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-8 text-center">
           <p className="text-sm font-medium text-foreground">{t('health.emptyTitle')}</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -114,10 +143,7 @@ export function ChannelHealthPanel() {
                 <div key={i} className="h-24 animate-pulse rounded-xl border border-border bg-muted" />
               ))
             : channels.map((row) => {
-                const Icon =
-                  row.channel in CHANNEL_ICONS
-                    ? CHANNEL_ICONS[row.channel as keyof typeof CHANNEL_ICONS]
-                    : null;
+                const Icon = ICONS[row.channel];
                 return (
                   <div
                     key={row.channel}

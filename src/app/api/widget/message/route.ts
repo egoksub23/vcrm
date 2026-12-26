@@ -19,6 +19,7 @@
 import { NextResponse } from 'next/server'
 
 import { resolveAuditUserId, ContactError } from '@/lib/api/v1/contacts'
+import { recordChannelEvent, recordChannelFailure } from '@/lib/channels/health'
 import { RATE_LIMITS } from '@/lib/rate-limit'
 import { corsPreflight, withCors } from '@/lib/widget/cors'
 import {
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
     conversation = await loadOwnedConversation(ctx, conversationId)
   } catch (err) {
     console.error('[widget/message] conversation lookup error:', err)
+    await recordChannelFailure(accountId, 'web_widget', 'conversation_lookup_failed', err)
     return widgetError(500, 'Internal server error', undefined, corsOrigin)
   }
   if (!conversation) return widgetError(404, 'Conversation not found', 'not_found', corsOrigin)
@@ -119,6 +121,7 @@ export async function POST(request: Request) {
   try {
     ownerUserId = await resolveAuditUserId(admin, accountId)
   } catch (err) {
+    await recordChannelFailure(accountId, 'web_widget', 'owner_lookup_failed', err)
     if (err instanceof ContactError) return widgetError(err.status, err.message, undefined, corsOrigin)
     throw err
   }
@@ -132,10 +135,14 @@ export async function POST(request: Request) {
     media,
     clientMessageId: body?.clientMessageId,
   })
-  if (!inserted) return widgetError(500, 'Failed to send message', undefined, corsOrigin)
+  if (!inserted) {
+    await recordChannelFailure(accountId, 'web_widget', 'message_not_saved')
+    return widgetError(500, 'Failed to send message', undefined, corsOrigin)
+  }
 
   // A retried send (same clientMessageId) must not fire the fan-out twice.
   if (!inserted.duplicate) {
+    await recordChannelEvent(accountId, 'web_widget', 'message')
     await runWidgetInboundFanout(admin, {
       accountId,
       contactId,

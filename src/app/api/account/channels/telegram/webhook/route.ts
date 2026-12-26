@@ -9,7 +9,7 @@
 import { NextResponse, after } from 'next/server'
 
 import { createAdminPgDb } from '@/lib/postgres/db'
-import { recordChannelEvent } from '@/lib/channels/health'
+import { trackInbound, type InboundOutcome } from '@/lib/channels/health'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { findOrCreateConversation } from '@/lib/conversations/find-or-create'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
@@ -98,6 +98,24 @@ async function processUpdate(secretHeader: string, rawBody: string) {
 
   const accountId: string = matchedConfig.account_id
   const configOwnerUserId: string = matchedConfig.connected_by_user_id ?? accountId
+
+  await trackInbound(accountId, 'telegram', () => processMessage({ admin, accountId, configOwnerUserId, message }))
+}
+
+type TelegramMessage = NonNullable<TelegramUpdate['message']>
+
+async function processMessage({
+  admin,
+  accountId,
+  configOwnerUserId,
+  message,
+}: {
+  admin: ReturnType<typeof createAdminPgDb>
+  accountId: string
+  configOwnerUserId: string
+  message: TelegramMessage
+}): Promise<InboundOutcome> {
+  if (!message.text || !message.from) return 'skipped'
   const chatId = String(message.chat.id)
   const fromId = String(message.from.id)
   const senderName = [message.from.first_name, message.from.last_name].filter(Boolean).join(' ') || message.from.username || fromId
@@ -123,10 +141,10 @@ async function processUpdate(secretHeader: string, rawBody: string) {
       if (createErr.code === '23505') {
         // Race condition: re-resolve
         contact = await findContactByTelegramChatId(admin, accountId, chatId)
-        if (!contact) return
+        if (!contact) return { failed: 'contact_not_saved', error: createErr }
       } else {
         console.error('[telegram/webhook] failed to create contact:', createErr)
-        return
+        return { failed: 'contact_not_saved', error: createErr }
       }
     } else {
       contact = newContact
@@ -138,7 +156,7 @@ async function processUpdate(secretHeader: string, rawBody: string) {
   }
 
   const convResult = await findOrCreateConversation(admin, accountId, configOwnerUserId, contact.id)
-  if (!convResult) return
+  if (!convResult) return { failed: 'conversation_not_saved' }
   const { conversation, created: convCreated } = convResult
 
   if (convCreated) {
@@ -178,10 +196,10 @@ async function processUpdate(secretHeader: string, rawBody: string) {
 
   if (msgError) {
     console.error('[telegram/webhook] message insert error:', msgError)
-    return
+    return { failed: 'message_not_saved', error: msgError }
   }
 
-  if (!insertedRows || insertedRows.length === 0) return // duplicate replay
+  if (!insertedRows || insertedRows.length === 0) return 'skipped' // duplicate replay
 
   await admin.rpc('bump_conversation_on_inbound', {
     p_conversation_id: conversation.id,
@@ -244,7 +262,7 @@ async function processUpdate(secretHeader: string, rawBody: string) {
     messageText: text,
   }).catch((err: unknown) => console.error('[telegram/webhook] push notify failed:', err))
 
-  await recordChannelEvent(accountId, 'telegram', 'message', 'ok')
+  return 'stored'
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

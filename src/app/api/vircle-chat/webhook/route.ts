@@ -19,6 +19,7 @@
 import { NextResponse, after } from 'next/server'
 
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { recordChannelEvent, recordChannelFailure } from '@/lib/channels/health'
 import { clientIp } from '@/lib/net/client-ip'
 import { checkRateLimit, isRateLimited, RATE_LIMITS } from '@/lib/rate-limit'
 import { checkSharedRateLimit } from '@/lib/rate-limit-shared'
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
     secrets = openConfig(row)
   } catch (err) {
     console.error('[vircle-chat] cannot decrypt the connection secrets for', row.account_id, err)
+    await recordChannelFailure(row.account_id, 'vircle_chat', 'secrets_unreadable', err)
     return json(500, { error: 'Connection is misconfigured' })
   }
   const check = verifySignature({
@@ -87,7 +89,10 @@ export async function POST(request: Request) {
   }
 
   const parsed = parseWebhookEvent(body)
-  if (!parsed.ok && 'error' in parsed) return json(400, { error: 'invalid_payload', detail: parsed.error })
+  if (!parsed.ok && 'error' in parsed) {
+    await recordChannelFailure(row.account_id, 'vircle_chat', 'invalid_payload', parsed.error)
+    return json(400, { error: 'invalid_payload', detail: parsed.error })
+  }
   if ('ignored' in parsed) return json(200, { ok: true, ignored: parsed.ignored })
   const { event } = parsed
 
@@ -124,6 +129,7 @@ export async function POST(request: Request) {
     .maybeSingle()
   if (seenError) {
     console.error('[vircle-chat] event lookup failed:', seenError.message)
+    await recordChannelFailure(row.account_id, 'vircle_chat', 'event_lookup_failed', seenError)
     return json(500, { error: 'Temporary failure' })
   }
   if (seen) return json(200, { ok: true, duplicate: true })
@@ -134,6 +140,7 @@ export async function POST(request: Request) {
       const result = await ingestInbound(admin, row, event)
       if (result.status === 'stored') {
         console.log('[vircle-chat] message stored:', result.messageId, 'conv:', result.conversationId)
+        await recordChannelEvent(row.account_id, 'vircle_chat', 'message')
         after(() => result.fanOut().catch((err) => console.error('[vircle-chat] fan-out failed:', err)))
         responseBody = { ok: true, message_id: result.messageId }
       } else {
@@ -142,6 +149,14 @@ export async function POST(request: Request) {
       }
     } else {
       const result = await applyReceipt(admin, row, event)
+      // One event per message of ours, when its fate is known ("read" would count it twice).
+      if (result.status === 'updated') {
+        if (event.status === 'delivered') {
+          await recordChannelEvent(row.account_id, 'vircle_chat', 'status')
+        } else if (event.status === 'failed') {
+          await recordChannelFailure(row.account_id, 'vircle_chat', event.error?.code ?? 'send_failed', event.error?.message, 'status')
+        }
+      }
       responseBody = { ok: true, receipt: result.status }
     }
 
@@ -162,6 +177,7 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     console.error('[vircle-chat] event failed:', message)
+    await recordChannelFailure(row.account_id, 'vircle_chat', 'processing_failed', err, event.kind === 'message.inbound' ? 'message' : 'status')
     await admin.from('vircle_chat_config').update({ last_error: message.slice(0, 300) }).eq('id', row.id)
     // 5xx: the gateway retries the same event id.
     return json(500, { error: 'Temporary failure' })

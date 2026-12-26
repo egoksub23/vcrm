@@ -28,6 +28,7 @@
 // ============================================================
 import { NextResponse, after } from 'next/server'
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { trackInbound, type InboundOutcome } from '@/lib/channels/health'
 import { appStorage } from '@/lib/storage/provider'
 
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -129,11 +130,13 @@ async function processNotifications(body: { value?: GraphNotification[] }) {
     // otherwise put mail into the Inbox that its owner switched off.
     if (inboxIsOff(config)) continue
 
-    await processMessage(config, notification.resourceData.id)
+    const matched = config
+    const graphMessageId = notification.resourceData.id
+    await trackInbound(matched.account_id as string, 'email', () => processMessage(matched, graphMessageId))
   }
 }
 
-async function processMessage(config: Record<string, unknown>, graphMessageId: string) {
+async function processMessage(config: Record<string, unknown>, graphMessageId: string): Promise<InboundOutcome> {
   const admin = createAdminPgDb()
   const accountId = config.account_id as string
   const configOwnerUserId = config.connected_by_user_id as string
@@ -145,14 +148,16 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
     accessToken = await getValidAccessToken(config as any)
   } catch (err) {
     console.error('[email webhook] token refresh failed:', err instanceof Error ? err.message : err)
-    return
+    return { failed: 'token_refresh_failed', error: err }
   }
 
+  let fetchError: unknown
   const message = await getMessage({ accessToken, messageId: graphMessageId }).catch((err) => {
+    fetchError = err
     console.error('[email webhook] getMessage failed:', err instanceof Error ? err.message : err)
     return null
   })
-  if (!message) return
+  if (!message) return { failed: 'fetch_failed', error: fetchError }
 
   // Defense in depth alongside the Inbox-folder subscription scope. A message
   // created in the Inbox is not always somebody else's: mail Halo sends through
@@ -163,7 +168,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
   const decision = decideMs365Ingest(message, mailboxAddress)
   if (!decision.ingest) {
     if (decision.reason === 'doc_sign') console.info('[email webhook] skipped a message Halo sent itself:', message.id)
-    return
+    return 'skipped'
   }
   // decideMs365Ingest has already refused a message without a sender
   const fromAddress = message.fromAddress!
@@ -175,7 +180,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
     externalId: fromAddress,
     resolveDisplayName: async () => message.fromName || fromAddress,
   })
-  if (!contactOutcome) return
+  if (!contactOutcome) return { failed: 'contact_not_saved' }
   const contactRecord = contactOutcome.contact
 
   const convResult = await findOrCreateConversation(
@@ -184,7 +189,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
     configOwnerUserId,
     contactRecord.id as string,
   )
-  if (!convResult) return
+  if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
 
   let contentType = 'text'
@@ -252,11 +257,11 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
 
   if (msgError) {
     console.error('[email webhook] error inserting message:', msgError)
-    return
+    return { failed: 'message_not_saved', error: msgError }
   }
   if (!insertedRows || insertedRows.length === 0) {
     console.info('[email webhook] duplicate inbound message ignored (idempotent replay):', message.id)
-    return
+    return 'skipped'
   }
 
   const { error: convError } = await admin.rpc('bump_conversation_on_inbound', {
@@ -328,4 +333,5 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
     content_type: contentType,
     text: contentText,
   })
+  return 'stored'
 }

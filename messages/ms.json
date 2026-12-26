@@ -3540,6 +3540,9 @@
         "errorRate": "{percent}% ralat",
         "emptyTitle": "Belum ada aktiviti",
         "emptyDescription": "Saluran akan muncul di sini selepas menerima mesej.",
+        "loadFailedTitle": "Kesihatan saluran tidak dapat dimuatkan",
+        "loadFailedDescription": "Ini tidak bermakna saluran anda terhenti. Pilih Muat semula untuk cuba lagi.",
+        "loadFailedStale": "Angka di bawah adalah daripada semakan terakhir yang berjaya. Pilih Muat semula untuk cuba lagi.",
         "events": "Peristiwa: {count}",
         "errors": "Ralat: {count}",
         "last": "Terakhir: {time}"

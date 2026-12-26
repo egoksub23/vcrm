@@ -1,4 +1,5 @@
 import { type PgDb } from '@/lib/postgres/db'
+import { trackInbound } from '@/lib/channels/health'
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption'
 import { claimWebhookEvent, ingestComment, setCommentStatusByExternalId, type IncomingPost } from '../ingest'
 import {
@@ -256,17 +257,22 @@ export async function applyTikTokCommentEvent(db: PgDb, event: TikTokCommentEven
     }
   }
 
-  await ingestComment(db, accountId, post, {
-    externalCommentId: event.commentId,
-    parentExternalId: event.parentCommentId,
-    direction: detail?.owner ? 'outbound' : 'inbound',
-    authorExternalId: detail?.unique_identifier ?? event.uniqueIdentifier,
-    authorName: detail?.display_name ?? detail?.username ?? null,
-    authorUsername: detail?.username ?? null,
-    authorAvatarUrl: detail?.profile_image ?? null,
-    text: detail?.text ?? event.text,
-    attachmentUrl: detail?.image_url ?? null,
-    status: detail?.status === 'HIDDEN' ? 'hidden' : 'visible',
-    providerCreatedAt: new Date(event.timestamp),
-  })
+  await trackInbound(
+    accountId,
+    'tiktok',
+    async () => (await ingestComment(db, accountId, post, {
+      externalCommentId: event.commentId,
+      parentExternalId: event.parentCommentId,
+      direction: detail?.owner ? 'outbound' : 'inbound',
+      authorExternalId: detail?.unique_identifier ?? event.uniqueIdentifier,
+      authorName: detail?.display_name ?? detail?.username ?? null,
+      authorUsername: detail?.username ?? null,
+      authorAvatarUrl: detail?.profile_image ?? null,
+      text: detail?.text ?? event.text,
+      attachmentUrl: detail?.image_url ?? null,
+      status: detail?.status === 'HIDDEN' ? 'hidden' : 'visible',
+      providerCreatedAt: new Date(event.timestamp),
+    })) ? 'stored' : { failed: 'comment_not_saved' },
+    'other',
+  )
 }

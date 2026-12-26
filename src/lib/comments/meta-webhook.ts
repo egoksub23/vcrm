@@ -1,4 +1,5 @@
 import { type PgDb } from '@/lib/postgres/db'
+import { trackInbound } from '@/lib/channels/health'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { claimWebhookEvent, ingestComment, setCommentStatusByExternalId, type IncomingPost } from './ingest'
 import { getFacebookPost, getInstagramMedia } from './meta-comments'
@@ -125,17 +126,22 @@ async function processFacebook(db: PgDb, entry: MetaEntryWithChanges) {
       }
     }
 
-    await ingestComment(db, accountId, post, {
-      externalCommentId: commentId,
-      // A top-level comment's parent is the post itself.
-      parentExternalId: parent && parent !== postId ? parent : null,
-      direction: authorId === pageId ? 'outbound' : 'inbound',
-      authorExternalId: authorId,
-      authorName: str(from.name),
-      text: str(v.message),
-      attachmentUrl: str(v.photo) ?? str(v.video),
-      providerCreatedAt: created,
-    })
+    await trackInbound(
+      accountId,
+      'messenger',
+      async () => (await ingestComment(db, accountId, post, {
+        externalCommentId: commentId,
+        // A top-level comment's parent is the post itself.
+        parentExternalId: parent && parent !== postId ? parent : null,
+        direction: authorId === pageId ? 'outbound' : 'inbound',
+        authorExternalId: authorId,
+        authorName: str(from.name),
+        text: str(v.message),
+        attachmentUrl: str(v.photo) ?? str(v.video),
+        providerCreatedAt: created,
+      })) ? 'stored' : { failed: 'comment_not_saved' },
+      'other',
+    )
   }
 }
 
@@ -185,15 +191,20 @@ async function processInstagram(db: PgDb, entry: MetaEntryWithChanges) {
       }
     }
 
-    await ingestComment(db, accountId, post, {
-      externalCommentId: commentId,
-      parentExternalId: str(v.parent_id),
-      direction: authorId === igId ? 'outbound' : 'inbound',
-      authorExternalId: authorId,
-      authorUsername: str(from.username),
-      authorName: str(from.username),
-      text: str(v.text),
-      providerCreatedAt: created,
-    })
+    await trackInbound(
+      accountId,
+      'instagram',
+      async () => (await ingestComment(db, accountId, post, {
+        externalCommentId: commentId,
+        parentExternalId: str(v.parent_id),
+        direction: authorId === igId ? 'outbound' : 'inbound',
+        authorExternalId: authorId,
+        authorUsername: str(from.username),
+        authorName: str(from.username),
+        text: str(v.text),
+        providerCreatedAt: created,
+      })) ? 'stored' : { failed: 'comment_not_saved' },
+      'other',
+    )
   }
 }

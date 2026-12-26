@@ -16,6 +16,7 @@
 import { NextResponse, after } from 'next/server'
 import { hasCommentChanges, processMetaCommentChanges, type MetaEntryWithChanges } from '@/lib/comments/meta-webhook'
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { recordChannelFailure, trackInbound, type InboundOutcome } from '@/lib/channels/health'
 import { appStorage } from '@/lib/storage/provider'
 
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption'
@@ -191,10 +192,19 @@ async function processWebhook(body: { entry?: InstagramWebhookEntry[] }) {
     // existed) means "not yet backfilled", not "paused".
     if (config.enabled === false) continue
 
-    const pageAccessToken = decrypt(config.page_access_token)
+    let pageAccessToken: string
+    try {
+      pageAccessToken = decrypt(config.page_access_token)
+    } catch (err) {
+      console.error('[instagram webhook] cannot read the saved access token:', err)
+      await recordChannelFailure(config.account_id, 'instagram', 'token_unreadable', err)
+      continue
+    }
 
     for (const event of entry.messaging) {
-      await processMessagingEvent(event, config, pageAccessToken)
+      await trackInbound(config.account_id, 'instagram', () =>
+        processMessagingEvent(event, config, pageAccessToken),
+      )
     }
   }
 }
@@ -203,11 +213,11 @@ async function processMessagingEvent(
   event: InstagramMessagingEvent,
   config: { account_id: string; connected_by_user_id: string; ig_business_account_id: string },
   pageAccessToken: string,
-) {
+): Promise<InboundOutcome> {
   const message = event.message
-  if (!message) return
+  if (!message) return 'skipped'
   // Filtering our own echoed sends — same requirement as Messenger.
-  if (message.is_echo) return
+  if (message.is_echo) return 'skipped'
 
   const accountId = config.account_id
   const configOwnerUserId = config.connected_by_user_id
@@ -220,7 +230,7 @@ async function processMessagingEvent(
     externalId: igsid,
     resolveDisplayName: async () => 'Instagram user',
   })
-  if (!contactOutcome) return
+  if (!contactOutcome) return { failed: 'contact_not_saved' }
   const contactRecord = contactOutcome.contact
 
   const convResult = await findOrCreateConversation(
@@ -229,7 +239,7 @@ async function processMessagingEvent(
     configOwnerUserId,
     contactRecord.id as string,
   )
-  if (!convResult) return
+  if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
 
   let contentType: string = 'text'
@@ -288,11 +298,11 @@ async function processMessagingEvent(
 
   if (msgError) {
     console.error('[instagram webhook] error inserting message:', msgError)
-    return
+    return { failed: 'message_not_saved', error: msgError }
   }
   if (!insertedRows || insertedRows.length === 0) {
     console.info('[instagram webhook] duplicate inbound message ignored (idempotent replay):', message.mid)
-    return
+    return 'skipped'
   }
 
   const { error: convError } = await createAdminPgDb().rpc('bump_conversation_on_inbound', {
@@ -355,4 +365,5 @@ async function processMessagingEvent(
     content_type: contentType,
     text: contentText,
   })
+  return 'stored'
 }

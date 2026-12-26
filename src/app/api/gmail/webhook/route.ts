@@ -27,6 +27,7 @@ import { appStorage } from '@/lib/storage/provider'
 import { mirrorInboundMedia } from '@/lib/whatsapp/mirror-inbound-media'
 import { escapeLike, tokensEqual } from '@/lib/security/safe-compare'
 import { findOrCreateContactByExternalId } from '@/lib/meta/contact-identity'
+import { recordChannelFailure, trackInbound, type InboundOutcome } from '@/lib/channels/health'
 import { findOrCreateConversation } from '@/lib/conversations/find-or-create'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
@@ -136,6 +137,7 @@ async function processNotification(emailAddress: string, token: string) {
     accessToken = await getValidAccessToken(config)
   } catch (err) {
     console.error('[gmail webhook] token refresh failed:', err instanceof Error ? err.message : err)
+    await recordChannelFailure(config.account_id, 'gmail', 'token_refresh_failed', err)
     return
   }
 
@@ -148,21 +150,24 @@ async function processNotification(emailAddress: string, token: string) {
     return
   }
 
-  const history = await listHistory({ accessToken, startHistoryId: config.history_id }).catch((err) => {
+  const history = await listHistory({ accessToken, startHistoryId: config.history_id }).catch(async (err) => {
     console.error('[gmail webhook] listHistory failed:', err instanceof Error ? err.message : err)
+    await recordChannelFailure(config.account_id, 'gmail', 'fetch_failed', err)
     return null
   })
   if (!history) return
 
   if (history.historyExpired) {
     console.warn('[gmail webhook] history expired for', emailAddress, '— re-baselining historyId');
+    // Mail that arrived since the last good notification is never fetched.
+    await recordChannelFailure(config.account_id, 'gmail', 'history_expired')
     const historyId = await getCurrentHistoryId({ accessToken }).catch(() => null)
     if (historyId) await admin.from('gmail_config').update({ history_id: historyId }).eq('id', config.id)
     return
   }
 
   for (const messageId of history.newMessageIds) {
-    await processMessage(admin, config, accessToken, messageId)
+    await trackInbound(config.account_id, 'gmail', () => processMessage(admin, config, accessToken, messageId))
   }
 
   await admin.from('gmail_config').update({ history_id: history.latestHistoryId }).eq('id', config.id)
@@ -173,16 +178,18 @@ async function processMessage(
   config: Record<string, unknown>,
   accessToken: string,
   messageId: string,
-) {
+): Promise<InboundOutcome> {
   const accountId = config.account_id as string
   const configOwnerUserId = config.connected_by_user_id as string
   const mailboxAddress = (config.email_address as string).toLowerCase()
 
+  let fetchError: unknown
   const message = await getMessage({ accessToken, messageId }).catch((err) => {
+    fetchError = err
     console.error('[gmail webhook] getMessage failed:', err instanceof Error ? err.message : err)
     return null
   })
-  if (!message) return
+  if (!message) return { failed: 'fetch_failed', error: fetchError }
 
   // Defense in depth alongside the INBOX-only watch scope. A message that
   // appears in INBOX is not always somebody else's: mail Halo sends through
@@ -196,7 +203,7 @@ async function processMessage(
     if (decision.reason === 'doc_sign' || decision.reason === 'sent_label') {
       console.info('[gmail webhook] skipped a message Halo sent itself:', decision.reason, message.id)
     }
-    return
+    return 'skipped'
   }
   // decideIngest has already refused a message without a sender
   const fromAddress = message.fromAddress!
@@ -208,7 +215,7 @@ async function processMessage(
     externalId: fromAddress,
     resolveDisplayName: async () => message.fromName || fromAddress,
   })
-  if (!contactOutcome) return
+  if (!contactOutcome) return { failed: 'contact_not_saved' }
   const contactRecord = contactOutcome.contact
 
   const convResult = await findOrCreateConversation(
@@ -217,7 +224,7 @@ async function processMessage(
     configOwnerUserId,
     contactRecord.id as string,
   )
-  if (!convResult) return
+  if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
 
   let contentType = 'text'
@@ -279,11 +286,11 @@ async function processMessage(
 
   if (msgError) {
     console.error('[gmail webhook] error inserting message:', msgError)
-    return
+    return { failed: 'message_not_saved', error: msgError }
   }
   if (!insertedRows || insertedRows.length === 0) {
     console.info('[gmail webhook] duplicate inbound message ignored (idempotent replay):', message.id)
-    return
+    return 'skipped'
   }
 
   const { error: convError } = await admin.rpc('bump_conversation_on_inbound', {
@@ -355,4 +362,5 @@ async function processMessage(
     content_type: contentType,
     text: contentText,
   })
+  return 'stored'
 }

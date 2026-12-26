@@ -7,7 +7,7 @@
 import { NextResponse, after } from 'next/server'
 
 import { createAdminPgDb } from '@/lib/postgres/db'
-import { recordChannelEvent } from '@/lib/channels/health'
+import { trackInbound, type InboundOutcome } from '@/lib/channels/health'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { verifyLineSignature } from '@/lib/line/api'
 import { findOrCreateConversation } from '@/lib/conversations/find-or-create'
@@ -95,7 +95,9 @@ async function processLineWebhook(signature: string, rawBody: string) {
     const text = event.message.text!
     const lineMessageId = event.message.id
 
-    await processMessage({ admin, accountId, configOwnerUserId, lineUserId, text, lineMessageId })
+    await trackInbound(accountId, 'line', () =>
+      processMessage({ admin, accountId, configOwnerUserId, lineUserId, text, lineMessageId }),
+    )
   }
 }
 
@@ -113,7 +115,7 @@ async function processMessage({
   lineUserId: string
   text: string
   lineMessageId: string
-}) {
+}): Promise<InboundOutcome> {
   // Find or create contact by line_uid
   let contact = await findContactByLineUid(admin, accountId, lineUserId)
 
@@ -133,10 +135,10 @@ async function processMessage({
     if (createErr) {
       if (createErr.code === '23505') {
         contact = await findContactByLineUid(admin, accountId, lineUserId)
-        if (!contact) return
+        if (!contact) return { failed: 'contact_not_saved', error: createErr }
       } else {
         console.error('[line/webhook] failed to create contact:', createErr)
-        return
+        return { failed: 'contact_not_saved', error: createErr }
       }
     } else {
       contact = newContact
@@ -144,7 +146,7 @@ async function processMessage({
   }
 
   const convResult = await findOrCreateConversation(admin, accountId, configOwnerUserId, contact.id)
-  if (!convResult) return
+  if (!convResult) return { failed: 'conversation_not_saved' }
   const { conversation, created: convCreated } = convResult
 
   if (convCreated) {
@@ -180,9 +182,9 @@ async function processMessage({
 
   if (msgError) {
     console.error('[line/webhook] message insert error:', msgError)
-    return
+    return { failed: 'message_not_saved', error: msgError }
   }
-  if (!insertedRows || insertedRows.length === 0) return // duplicate replay
+  if (!insertedRows || insertedRows.length === 0) return 'skipped' // duplicate replay
 
   await admin.rpc('bump_conversation_on_inbound', {
     p_conversation_id: conversation.id,
@@ -243,7 +245,7 @@ async function processMessage({
     messageText: text,
   }).catch((err: unknown) => console.error('[line/webhook] push notify failed:', err))
 
-  await recordChannelEvent(accountId, 'line', 'message', 'ok')
+  return 'stored'
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
