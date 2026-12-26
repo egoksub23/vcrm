@@ -34,8 +34,9 @@ export async function GET() {
       return NextResponse.json({ error: "Failed to load deleted contacts" }, { status: 500 });
     }
 
+    const contacts = (data ?? []) as DeletedContactRow[];
     return NextResponse.json(
-      { contacts: (data ?? []) as DeletedContactRow[] },
+      { contacts },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {

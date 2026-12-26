@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { pathInAccount } from "@/lib/storage/media-urls";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -16,6 +17,10 @@ export async function POST(request: Request, { params }: Params) {
     } | null;
     if (!body?.storage_path || !body?.url) {
       return NextResponse.json({ error: "storage_path and url required" }, { status: 400 });
+    }
+    // The server later reads and removes the file by this path, so it must be the workspace's own.
+    if (typeof body.storage_path !== "string" || !pathInAccount(body.storage_path, ctx.accountId)) {
+      return NextResponse.json({ error: "That file is not in this workspace." }, { status: 403 });
     }
 
     const { data, error } = await ctx.supabase

@@ -47,6 +47,26 @@ Columns whose names say secret are left out by pattern, and a short list of tabl
 It also proves the two bugs found on the way are fixed (deleting a custom role, or a login that changed a capability,
 used to fail once the append-only log held a row) and that the logs stay append-only for everything else.
 
+## Erasing one person
+
+Deleting a contact only hides it (migration 125), and it can be restored. To honour a request to erase one person's
+data, an owner or admin opens **Contacts > Show deleted > Erase** and types the person's number (migration 250,
+`src/lib/contacts/erase.ts`).
+
+| | |
+|---|---|
+| Erased | the contact and any other *deleted* contact with the same number or channel account, conversations, messages, tickets, notes, tags, public comments, website enquiries, files shared with them, automation and flow history, their files |
+| Kept without the person | deals (value and stage), broadcast results, AI usage counts, the audit log (name removed) |
+| Kept as they are | Doc Sign documents and Compliance requests, which have their own legal retention; knowledge articles written from a conversation |
+| Out of reach | Jira issues, the Vircle Chat server's own database, mailboxes, names typed in Sembang, the person's phone, Meta, database backups until they expire |
+
+- The files are removed right after the database. If that fails, the hourly deletion job (below) finishes it; look for
+  `contact_erasures` rows with no `completed_at`.
+- A file that another record still uses (one picture sent to several people) stays.
+- `contact_erasures` keeps who erased, when and how many rows, and no personal data once the files are gone.
+- Check: `supabase/ci/verify-250-contact-erasure.sql` erases a person seeded everywhere, then searches every text column
+  of every table for them. **A new table that copies a person's details must be added there and to `erase_contact()`.**
+
 ## Decisions I made (change them if you disagree)
 
 - **Audit trail is purged with the workspace**, not retained (erasure wins; the tombstone is the only record). If your legal advice is to retain it, say so and the purge becomes an anonymise instead.

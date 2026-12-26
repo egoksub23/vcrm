@@ -16,7 +16,7 @@ import type { IncidentRule, RuleTrigger } from "./rules";
 import type { ChannelKind, DynamicPeople, DynamicPerson, Recipient } from "./roles";
 import { availableChannelsFor } from "./channels-data";
 
-/** `PgDb.rpc` returns null for no rows, a bare value for one single-column row, an object for one row, an array for several. Make it a list. */
+/** The rows of a function that returns a set. `PgDb.rpc` gives a list, or null when the call failed; a lone row is still accepted. */
 export function rpcRows<T>(data: unknown): T[] {
   if (data == null) return [];
   return (Array.isArray(data) ? data : [data]) as T[];

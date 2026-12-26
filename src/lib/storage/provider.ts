@@ -7,6 +7,7 @@
 //   STORAGE_FILEPATH   — absolute path on disk, e.g. /app/storage
 //   STORAGE_PUBLIC_URL — the app's own public origin, e.g. https://halo.vircle.tech
 //                        Files are served via GET /api/fs/<bucket>/<path>
+//   STORAGE_SIGNING_SECRET — optional; signs expiring file links (default: AUTH_SECRET)
 //
 // STORAGE_PROVIDER=minio (requires a running MinIO instance):
 //   MINIO_ENDPOINT    — hostname or IP (no protocol, no port)
@@ -21,6 +22,8 @@ import { promises as fs } from 'fs'
 import path from 'path'
 
 import { Client as MinioClient } from 'minio'
+
+import { signFileQuery } from './file-link'
 
 // ── Shared return shapes (mirror Supabase Storage exactly) ──────────────────
 
@@ -222,6 +225,11 @@ function filesystemProvider(): AppStorage {
     return `${publicOrigin}/api/fs/${bucket}/${filePath}`
   }
 
+  function signedFileUrl(bucket: string, filePath: string, ttlSeconds: number): string {
+    const query = signFileQuery(bucket, filePath, ttlSeconds)
+    return `${fileUrl(bucket, filePath.split('/').map(encodeURIComponent).join('/'))}?${query}`
+  }
+
   return {
     from(bucket: string): AppStorageBucket {
       const bucketDir = `${base}/${bucket}`
@@ -261,7 +269,12 @@ function filesystemProvider(): AppStorage {
         async remove(paths) {
           try {
             await Promise.all(
-              paths.map((p) => fs.unlink(path.join(bucketDir, p)).catch(() => undefined)),
+              paths.map((p) =>
+                fs.unlink(path.join(bucketDir, p)).catch((err: NodeJS.ErrnoException) => {
+                  // Already gone is fine; a file we could not remove must not be reported as removed.
+                  if (err.code !== 'ENOENT') throw err
+                }),
+              ),
             )
             return { data: null, error: null }
           } catch (err) {
@@ -280,13 +293,25 @@ function filesystemProvider(): AppStorage {
           }
         },
 
-        async createSignedUrl(filePath, _ttlSeconds) {
-          return { data: { signedUrl: fileUrl(bucket, filePath) }, error: null }
+        async createSignedUrl(filePath, ttlSeconds) {
+          try {
+            return { data: { signedUrl: signedFileUrl(bucket, filePath, ttlSeconds) }, error: null }
+          } catch (err) {
+            return { data: null, error: { message: String(err) } }
+          }
         },
 
-        async createSignedUrls(paths, _ttlSeconds) {
-          const data = paths.map((p) => ({ path: p, signedUrl: fileUrl(bucket, p), error: null as null }))
-          return { data, error: null }
+        async createSignedUrls(paths, ttlSeconds) {
+          try {
+            const data = paths.map((p) => ({
+              path: p,
+              signedUrl: signedFileUrl(bucket, p, ttlSeconds),
+              error: null as null,
+            }))
+            return { data, error: null }
+          } catch (err) {
+            return { data: null, error: { message: String(err) } }
+          }
         },
 
         async info(filePath) {

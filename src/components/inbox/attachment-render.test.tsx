@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 
 import en from "../../../messages/en.json";
+import { clearSignedUrlCache, setSignerForTests, signedMediaUrl } from "@/lib/media/signed-urls";
 import type { Message } from "@/types";
 
 vi.mock("@/hooks/use-auth", async (importOriginal) => ({
@@ -32,9 +33,19 @@ const render = (over: Partial<Message>) =>
   );
 
 describe("attachments a customer sent", () => {
-  it("shows a voice note's caption under the player", () => {
-    const html = render({ content_type: "audio", content_text: "Listen to this", media_url: "/api/fs/chat-media/a.ogg" });
-    expect(html).toContain('<audio src="/api/fs/chat-media/a.ogg"');
+  afterEach(() => {
+    clearSignedUrlCache();
+    setSignerForTests(null);
+  });
+
+  it("shows a voice note's caption under the player", async () => {
+    // A private file plays from a signed link; asking for it first means the bubble has it on its first paint.
+    const stored = "/api/fs/chat-media/account-a/a.ogg";
+    setSignerForTests(async (paths) => new Map(paths.map((path) => [path, `https://halo.test/signed/${path}`])));
+    await signedMediaUrl(stored);
+
+    const html = render({ content_type: "audio", content_text: "Listen to this", media_url: stored });
+    expect(html).toContain('<audio src="https://halo.test/signed/account-a/a.ogg"');
     expect(html).toContain("Listen to this");
   });
 

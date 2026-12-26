@@ -5,8 +5,8 @@ import { CommentWriteError, postInternalComment } from '@/lib/conversations/comm
 import { loadAiConfig } from '@/lib/ai/config'
 import { getMediaUrl, downloadMedia } from '@/lib/whatsapp/meta-api'
 import { withAnyNumberToken } from '@/lib/whatsapp/numbers'
-import { privateMediaPath, PRIVATE_MEDIA_BUCKET } from '@/lib/storage/media-urls'
-import { appStorage } from '@/lib/storage/provider'
+import { isPrivateMediaUrl } from '@/lib/storage/media-urls'
+import { signMediaUrl } from '@/lib/storage/sign-media'
 import type { PgDb } from '@/lib/postgres/db'
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
@@ -32,13 +32,10 @@ async function fetchImageBytes(
     return file
   }
 
-  const path = privateMediaPath(mediaUrl)
-  if (path) {
-    const { data, error } = await appStorage()
-      .from(PRIVATE_MEDIA_BUCKET)
-      .createSignedUrl(path, 60)
-    if (error || !data?.signedUrl) throw new Error('sign_failed')
-    const res = await fetch(data.signedUrl)
+  if (isPrivateMediaUrl(mediaUrl)) {
+    const link = await signMediaUrl(supabase, mediaUrl, accountId, 60)
+    if (!link) throw new Error('sign_failed')
+    const res = await fetch(link)
     if (!res.ok) throw new Error('fetch_failed')
     const arrBuf = await res.arrayBuffer()
     return {
