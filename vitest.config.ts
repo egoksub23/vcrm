@@ -20,6 +20,9 @@ export default defineConfig({
       META_APP_SECRET: "test-meta-app-secret",
     },
     clearMocks: true,
+    // A few tests read the whole source tree or build PDFs: under two seconds alone, but over the
+    // default five when every worker is busy.
+    testTimeout: 20_000,
     // next-auth imports "next/server" without a file extension. Next's bundler
     // resolves that, plain Node does not, so let Vite process the package.
     server: { deps: { inline: ["next-auth", "@auth/core"] } },
