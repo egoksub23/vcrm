@@ -1,3 +1,4 @@
+import { useStorageDouble } from '@/test/storage'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 // Shared, hoisted state the module mocks close over. Reset per test.
@@ -227,24 +228,6 @@ vi.mock('@/lib/postgres/db', () => ({
       h.state.rpcCalls.push({ name, args })
       return Promise.resolve({ data: null, error: null })
     },
-    // Service-role Storage, used by the inbound-media mirror (#466).
-    storage: {
-      from(bucket: string) {
-        return {
-          upload: (
-            path: string,
-            _body: unknown,
-            options: { contentType?: string },
-          ) => {
-            h.state.storageUploads.push({ bucket, path, options })
-            return Promise.resolve({ error: h.state.storageUploadError })
-          },
-          getPublicUrl: (path: string) => ({
-            data: { publicUrl: `https://cdn.test/${bucket}/${path}` },
-          }),
-        }
-      },
-    },
   }),
 }))
 
@@ -383,6 +366,16 @@ beforeEach(() => {
   h.state.automationCompleted = 0
   h.state.mirrorInboundMedia = true
   h.state.storageUploads = []
+  // Storage, used by the inbound-media mirror (#466).
+  useStorageDouble({
+    from: (bucket: string) => ({
+      upload: (path: string, _body: unknown, options: { contentType?: string }) => {
+        h.state.storageUploads.push({ bucket, path, options })
+        return Promise.resolve({ error: h.state.storageUploadError })
+      },
+      getPublicUrl: (path: string) => ({ data: { publicUrl: `https://cdn.test/${bucket}/${path}` } }),
+    }),
+  })
   h.state.storageUploadError = null
   h.state.contactByWaUserId = null
   h.state.contactInserts = []

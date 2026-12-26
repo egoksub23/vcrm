@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { useStorageDouble } from '@/test/storage'
 import {
   isAllowedPostMediaUrl,
   isMirroredPostMedia,
@@ -14,18 +15,16 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
 
 function storage(over: { uploadError?: { message: string } | null } = {}) {
   const uploads: { bucket: string; path: string; type: string; upsert: boolean; bytes: number }[] = []
-  const db = {
-    storage: {
-      from: (bucket: string) => ({
-        upload: async (path: string, body: Uint8Array, opts: { contentType: string; upsert: boolean }) => {
-          uploads.push({ bucket, path, type: opts.contentType, upsert: opts.upsert, bytes: body.byteLength })
-          return { error: over.uploadError ?? null }
-        },
-        getPublicUrl: (path: string) => ({ data: { publicUrl: `https://halo.test/storage/v1/object/public/${bucket}/${path}` } }),
-      }),
-    },
-  } as never
-  return { db, uploads }
+  useStorageDouble({
+    from: (bucket: string) => ({
+      upload: async (path: string, body: Uint8Array, opts: { contentType: string; upsert: boolean }) => {
+        uploads.push({ bucket, path, type: opts.contentType, upsert: opts.upsert, bytes: body.byteLength })
+        return { error: over.uploadError ?? null }
+      },
+      getPublicUrl: (path: string) => ({ data: { publicUrl: `https://halo.test/storage/v1/object/public/${bucket}/${path}` } }),
+    }),
+  })
+  return { uploads }
 }
 
 const reply = (body: Uint8Array | string, type = 'image/jpeg', extra: Record<string, string> = {}) =>
@@ -102,8 +101,10 @@ describe('keeping a copy', () => {
   })
 
   it('returns null, and never throws, when the upload is refused or the storage is missing', async () => {
-    const s = storage({ uploadError: { message: 'mime type not allowed' } })
+    storage({ uploadError: { message: 'mime type not allowed' } })
     expect(await mirrorPostMedia({ accountId: ACCT, provider: 'facebook', externalPostId: 'p', sourceUrl: SOURCE, fetchImpl: reply(JPEG) })).toBeNull()
+    // appStorage() itself throws when no storage provider is configured
+    useStorageDouble({ from: () => { throw new Error('STORAGE_PROVIDER is not set') } })
     expect(await mirrorPostMedia({ accountId: ACCT, provider: 'facebook', externalPostId: 'p', sourceUrl: SOURCE, fetchImpl: reply(JPEG) })).toBeNull()
   })
 

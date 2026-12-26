@@ -1,3 +1,4 @@
+import { useStorageDouble } from '@/test/storage'
 import { describe, expect, it, vi } from 'vitest';
 import type { PgDb } from '@/lib/postgres/db';
 
@@ -1254,7 +1255,8 @@ describe('sendMessageToConversation — failed sends are saved with the reason',
         data: { signedUrl: `https://x.supabase.co/storage/v1/object/sign/chat-media/${path}?token=t` },
         error: null,
       }))
-      return { db: Object.assign(db, { storage: { from: () => ({ createSignedUrl }) } }), createSignedUrl }
+      useStorageDouble({ from: () => ({ createSignedUrl }) })
+      return { db, createSignedUrl }
     }
 
     it('gives Meta a signed link minted now, and stores the identifier', async () => {
