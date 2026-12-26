@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   exchange: vi.fn(),
 }))
 
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({}) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({}) }))
 vi.mock('@/lib/meta/oauth', () => ({
   exchangeCodeForUserToken: h.exchange,
   exchangeForLongLivedToken: vi.fn(),

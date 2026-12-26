@@ -15,8 +15,8 @@ vi.mock('@/lib/auth/account', () => ({
   getCurrentAccount: async () => ({ accountId: 'A' }),
   toErrorResponse: () => Response.json({ error: 'auth failed' }, { status: 401 }),
 }))
-vi.mock('@/lib/automations/admin-client', () => ({
-  supabaseAdmin: () => {
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => {
     const chain: Record<string, unknown> = {}
     chain.select = () => chain
     chain.eq = () => chain

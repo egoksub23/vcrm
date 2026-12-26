@@ -24,14 +24,8 @@ vi.mock('@/lib/auth/account', () => ({
   },
   toErrorResponse: (e: { message?: string; status?: number }) => Response.json({ error: e.message ?? 'error' }, { status: e.status ?? 500 }),
 }))
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: async () => ({
-    auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }) },
-    from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { account_id: 'acct-1' } }) }) }) }),
-  }),
-}))
-vi.mock('@/lib/automations/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: () => {
       const b: Record<string, unknown> = {
         insert: (row: Record<string, unknown>) => ((m.inserted.push(row)), b),

@@ -17,12 +17,12 @@ vi.mock("next/server", async () => {
   const actual = await vi.importActual<typeof import("next/server")>("next/server");
   return { ...actual, after: (fn: () => Promise<unknown>) => void h.pending.push(fn()) };
 });
-vi.mock("@supabase/supabase-js", () => {
+vi.mock("@/lib/postgres/db", () => {
   const chain = (result: unknown): unknown =>
     new Proxy(() => undefined, {
       get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(result) : () => chain(result)),
     });
-  return { createClient: () => ({ from: () => ({ select: () => chain({ data: h.config, error: null }), update: () => chain({ error: null }) }), storage: {}, rpc: async () => ({ error: null }) }) };
+  return { createAdminPgDb: () => ({ from: () => ({ select: () => chain({ data: h.config, error: null }), update: () => chain({ error: null }) }), storage: {}, rpc: async () => ({ error: null }) }) };
 });
 vi.mock("@/lib/gmail/token", () => ({ getValidAccessToken: async () => "tok" }));
 vi.mock("@/lib/gmail/gmail-api", () => ({

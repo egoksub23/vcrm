@@ -48,8 +48,8 @@ function chain(table: string) {
   return self;
 }
 
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: (table: string) => chain(table),
     rpc: async (fn: string, args: unknown) => {
       rpcCalls.push({ fn, args });

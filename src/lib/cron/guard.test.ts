@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ rpc: h.rpc }) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({ rpc: h.rpc }) }))
 
 import { checkCronSecret, cronRoute, forEachWithinBudget } from './guard'
 

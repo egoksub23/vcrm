@@ -24,7 +24,7 @@ vi.mock("@/lib/auth/account", () => ({
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
   assertCapability: () => undefined,
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 
 import { GET } from "./route";
 

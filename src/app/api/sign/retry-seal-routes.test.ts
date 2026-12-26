@@ -21,7 +21,7 @@ vi.mock("@/lib/auth/account", () => ({
   },
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 vi.mock("@/lib/sign/service/seal-after", () => ({ sealAfterResponse: (...a: unknown[]) => h.scheduled(...a) }));
 
 import { POST as retryDocument } from "./documents/[id]/retry-seal/route";

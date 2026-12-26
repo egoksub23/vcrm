@@ -35,8 +35,8 @@ vi.mock('@/lib/vircle-chat/gateway', async (importOriginal) => ({
 }))
 
 // An in-memory stand-in for the service-role client: just the two tables these routes touch.
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from(table: string) {
       let op: 'select' | 'insert' | 'update' | 'delete' = 'select'
       let payload: Record<string, unknown> = {}

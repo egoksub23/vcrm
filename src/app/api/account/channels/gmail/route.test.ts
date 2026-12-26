@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/account', () => ({
   requireCapability: h.requireCapability,
   toErrorResponse: () => Response.json({ error: 'auth failed' }, { status: 403 }),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({}) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({}) }))
 vi.mock('@/lib/gmail/token', () => ({ getValidAccessToken: async () => 'tok' }))
 vi.mock('@/lib/gmail/gmail-api', () => ({ stopWatch: async () => true }))
 vi.mock('@/lib/gmail/oauth', () => ({ getOAuthBaseUrl: () => 'https://halo.test' }))

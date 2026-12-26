@@ -21,7 +21,7 @@ vi.mock("@/lib/auth/account", () => ({
   requireAnyCapability: vi.fn(),
   toErrorResponse: (err: unknown) => Response.json({ error: String(err) }, { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => ({}) }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => ({}) }));
 vi.mock("@/lib/jira/pending", () => ({
   findPendingByState: h.findPendingByState,
   consumePending: h.consumePending,

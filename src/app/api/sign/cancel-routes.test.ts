@@ -20,7 +20,7 @@ vi.mock("@/lib/auth/account", () => ({
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
   assertCapability: () => undefined,
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as { client: () => unknown }).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as { client: () => unknown }).client() }));
 vi.mock("@/lib/automations/engine", () => ({ runAutomationsForTrigger: async () => undefined }));
 vi.mock("@/lib/webhooks/deliver", () => ({ dispatchWebhookEvent: async () => undefined }));
 // the route sends mail through the real transport chooser; the world's recorder stands in for it

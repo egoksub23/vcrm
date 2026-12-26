@@ -50,8 +50,8 @@ vi.mock('@/lib/whatsapp/send-message', () => ({
 vi.mock('@/lib/whatsapp/meta-api', () => ({
   sendTypingIndicator: h.sendTypingIndicator,
 }))
-vi.mock('./admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: (table: string) => {
       if (table === 'automations') {
         // .select().eq().eq().in().limit() → active auto-responders

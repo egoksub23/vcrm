@@ -46,7 +46,7 @@ vi.mock("@/lib/auth/account", () => {
     toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
   };
 });
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 vi.mock("@/lib/rate-limit-shared", () => ({ checkSharedRateLimit: async () => ({ success: h.shared, remaining: 1, reset: Date.now() + 60_000 }) }));
 vi.mock("@/lib/messages/window", () => ({ loadWhatsappWindowOpen: async () => h.windowOpen, isWhatsappWindowOpen: () => h.windowOpen, WHATSAPP_WINDOW_HOURS: 24 }));
 vi.mock("@/lib/whatsapp/send-message", async (original) => {

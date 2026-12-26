@@ -20,5 +20,8 @@ export default defineConfig({
       META_APP_SECRET: "test-meta-app-secret",
     },
     clearMocks: true,
+    // next-auth imports "next/server" without a file extension. Next's bundler
+    // resolves that, plain Node does not, so let Vite process the package.
+    server: { deps: { inline: ["next-auth", "@auth/core"] } },
   },
 });

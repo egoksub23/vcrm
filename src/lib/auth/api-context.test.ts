@@ -15,8 +15,8 @@ let platformResult: { data: { status: string } | null; error: { code?: string } 
 // The shared per-workspace counter (migration 138) is an rpc on the same client.
 let workspaceBudgetLeft = true;
 const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
-vi.mock("@/lib/flows/admin-client", () => ({
-  supabaseAdmin: () => ({
+vi.mock("@/lib/postgres/db", () => ({
+  createAdminPgDb: () => ({
     __isMockAdminClient: true,
     rpc: (fn: string, args: Record<string, unknown>) => {
       rpcCalls.push({ fn, args });

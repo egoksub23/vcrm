@@ -23,8 +23,8 @@ vi.mock('@/lib/rate-limit', () => ({
   RATE_LIMITS: { adminAction: {} },
 }))
 vi.mock('@/lib/email/tenant-welcome-email', () => ({ sendTenantWelcomeEmail: h.sendWelcome }))
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     auth: { admin: { createUser: h.createUser, deleteUser: h.deleteUser, generateLink: h.generateLink } },
     from: (table: string) => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: h.profileRow, error: null }) }) }),

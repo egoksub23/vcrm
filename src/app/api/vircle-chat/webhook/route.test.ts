@@ -20,8 +20,8 @@ vi.mock('next/server', async (orig) => ({
   ...(await orig<typeof import('next/server')>()),
   after: (fn: () => unknown) => h.afterCallbacks.push(fn),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from(table: string) {
       const b: Record<string, unknown> = {
         select: () => b,

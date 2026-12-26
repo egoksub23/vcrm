@@ -130,21 +130,15 @@ function makeSupabaseMock() {
 
 let supabaseMock = makeSupabaseMock()
 
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(async () => supabaseMock),
+vi.mock('@/auth', () => ({
+  auth: async () => {
+    const { data } = await supabaseMock.auth.getUser()
+    return data.user ? { user: data.user } : null
+  },
 }))
-
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
-    from: () => {
-      const b: Record<string, unknown> = {}
-      const chain = () => b
-      for (const m of ['update', 'eq', 'select']) b[m] = vi.fn(chain)
-      b.then = (resolve: (v: unknown) => unknown) =>
-        resolve({ data: null, error: null })
-      return b
-    },
-  }),
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => supabaseMock,
+  createPgDb: () => supabaseMock,
 }))
 
 vi.mock('@/lib/whatsapp/encryption', () => ({

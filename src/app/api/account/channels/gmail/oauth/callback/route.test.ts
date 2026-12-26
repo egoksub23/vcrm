@@ -11,8 +11,8 @@ const h = vi.hoisted(() => ({
   failed: vi.fn(),
 }))
 
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: () => {
       const chain: Record<string, unknown> = {}
       const rec = (fn: string) => (...args: unknown[]) => (h.filters.push({ fn, args }), chain)

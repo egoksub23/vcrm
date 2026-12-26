@@ -14,7 +14,7 @@ vi.mock('@/lib/auth/account', () => ({
   requireCapability: mocks.requireCapability,
   toErrorResponse: (e: { message?: string; status?: number }) => Response.json({ error: e.message }, { status: e.status ?? 500 }),
 }))
-vi.mock('@/lib/automations/admin-client', () => ({ supabaseAdmin: () => ({ admin: true }) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({ admin: true }) }))
 vi.mock('@/lib/conversations/close', () => ({ closeConversation: mocks.closeConversation }))
 
 import { POST } from './route'

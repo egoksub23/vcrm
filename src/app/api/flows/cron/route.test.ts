@@ -9,8 +9,8 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(async () => ({ data: null, error: null })),
 }))
 
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     rpc: h.rpc,
     from: (table: string) => {
       if (table === 'account_platform') {

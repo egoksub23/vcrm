@@ -6,8 +6,8 @@ const h = vi.hoisted(() => ({
   resume: vi.fn(),
 }))
 
-vi.mock('@/lib/automations/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     rpc: h.rpc,
     from: (table: string) => ({
       update: (patch: Record<string, unknown>) => ({
@@ -19,7 +19,6 @@ vi.mock('@/lib/automations/admin-client', () => ({
     }),
   }),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ rpc: vi.fn(async () => ({ data: null, error: null })) }) }))
 vi.mock('@/lib/automations/engine', () => ({ resumePendingExecution: h.resume }))
 
 import { GET } from './route'

@@ -16,8 +16,8 @@ vi.mock('@/lib/auth/account', async (importOriginal) => ({
   getCurrentAccount: h.getCurrentAccount,
   toErrorResponse: () => Response.json({ error: 'auth failed' }, { status: 403 }),
 }))
-vi.mock('@/lib/automations/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: () => {
       const b: Record<string, unknown> = {}
       b.insert = (row: Record<string, unknown>) => {

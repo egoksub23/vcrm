@@ -28,7 +28,7 @@ vi.mock("@/lib/auth/account", () => ({
   },
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 vi.mock("@/lib/email/workspace-mail", async (original) => {
   const real = await original<typeof import("@/lib/email/workspace-mail")>();
   return {

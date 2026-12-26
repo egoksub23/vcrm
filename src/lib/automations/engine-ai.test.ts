@@ -31,7 +31,7 @@ const h = vi.hoisted(() => ({
   notes: [] as Row[],
 }))
 
-vi.mock('./admin-client', () => {
+vi.mock('@/lib/postgres/db', () => {
   const s = h.s
   function filterRows(rows: Row[], filters: Filter[]) {
     return rows.filter((r) =>
@@ -114,7 +114,7 @@ vi.mock('./admin-client', () => {
   }
 
   return {
-    supabaseAdmin: () => ({
+    createAdminPgDb: () => ({
       from: (t: string) => builder(t),
       rpc: (name: string, args: Row) => {
         s.rpcs.push({ name, args })

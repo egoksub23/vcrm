@@ -182,9 +182,9 @@ vi.mock('@/lib/whatsapp/encryption', () => ({
   isLegacyFormat: () => false,
 }));
 
-vi.mock('@/lib/flows/admin-client', () => ({
+vi.mock('@/lib/postgres/db', () => ({
   // Only used for the best-effort "pause active flow run" write.
-  supabaseAdmin: () => ({
+  createAdminPgDb: () => ({
     from: () => ({
       update: () => ({
         eq: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
