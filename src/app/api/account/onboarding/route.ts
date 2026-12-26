@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { requireRole, toErrorResponse } from "@/lib/auth/account";
+import { requireCapability, toErrorResponse } from "@/lib/auth/account";
 
 /** POST /api/account/onboarding — mark onboarding complete for the caller's account. */
 export async function POST() {
   try {
-    const ctx = await requireRole("admin");
+    const ctx = await requireCapability("settings.workspace");
     const { error } = await ctx.supabase.rpc("complete_account_onboarding", {
       p_account_id: ctx.accountId,
     });

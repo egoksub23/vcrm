@@ -44,6 +44,8 @@ const h = vi.hoisted(() => ({
     recipientUpdates: [] as Record<string, unknown>[],
     /** Rows the status webhook's account-scoped messages lookup resolves. */
     statusMessageRows: [] as { id: string; conversation_id: string }[],
+    /** The number `conversation` was last answered from, and patches applied to it. */
+    conversationUpdates: [] as Record<string, unknown>[],
     /** Overrides the whatsapp_config rows a phone_number_id resolves to. */
     configRows: null as { account_id: string }[] | null,
   },
@@ -95,6 +97,17 @@ vi.mock('@/lib/postgres/db', () => ({
                 }),
               }),
             }),
+            // The number the customer wrote to: update().eq().eq()
+            update: (patch: Record<string, unknown>) => {
+              h.state.conversationUpdates.push(patch)
+              return { eq: () => ({ eq: () => Promise.resolve({ error: null }) }) }
+            },
+          }
+        case 'channel_webhook_events':
+          // Channel health: when a delivery last arrived.
+          return {
+            upsert: () => Promise.resolve({ error: null }),
+            insert: () => Promise.resolve({ error: null }),
           }
         case 'broadcast_recipients':
           // Two chains land here:

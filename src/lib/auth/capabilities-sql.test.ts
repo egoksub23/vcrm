@@ -32,7 +32,9 @@ const migrationFiles = [
   "183_compliance_requests.sql",
   "184_compliance_intake.sql",
   "188_kyc_decisions.sql",
+  "198_secure_share.sql",
   "208_incident_roles_contacts.sql",
+  "251_share_capability_seed.sql",
 ];
 
 const migrationTexts = migrationFiles.map((f) => readMigration(f));
@@ -77,12 +79,19 @@ describe("migrations 079 + 082 + 084 + 088 mirror the TS catalogue", () => {
       if (!byRole.has(role)) byRole.set(role, new Set());
       byRole.get(role)!.add(cap);
     }
+    // Defaults a later migration took away again (251: menu.agents from agent and viewer).
+    let removed = 0;
+    for (const m of migrationTexts.join("\n").matchAll(
+      /DELETE FROM public\.role_capability_defaults WHERE capability = '([^']+)' AND role IN \(([^)]*)\);/g,
+    )) {
+      for (const r of m[2].matchAll(/'([^']+)'/g)) if (byRole.get(r[1])?.delete(m[1])) removed++;
+    }
     for (const role of ACCOUNT_ROLES) {
       expect([...(byRole.get(role) ?? [])].sort(), role).toEqual(
         [...DEFAULT_CAPABILITIES[role]].sort(),
       );
     }
-    expect(rows.length).toBe(
+    expect(rows.length - removed).toBe(
       ACCOUNT_ROLES.reduce((n, r) => n + DEFAULT_CAPABILITIES[r].size, 0),
     );
   });

@@ -50,6 +50,10 @@ vi.mock('@/lib/whatsapp/send-message', () => ({
 vi.mock('@/lib/whatsapp/meta-api', () => ({
   sendTypingIndicator: h.sendTypingIndicator,
 }))
+// The hourly caps are the shared limiter's own business (rate-limit-shared.test.ts); here every call is inside them.
+vi.mock('@/lib/rate-limit-shared', () => ({
+  checkSharedRateLimit: async () => ({ success: true, remaining: 1, reset: 0, limit: 1 }),
+}))
 vi.mock('@/lib/postgres/db', () => ({
   createAdminPgDb: () => ({
     from: (table: string) => {

@@ -116,7 +116,7 @@ export const ROUTE_ROWS: readonly Row[] = [
   row("account", "PATCH", "admin", "settings.workspace"),
   row("account/usage", "GET", "admin", "settings.workspace"),
   row("account/support-access", "GET", "admin", "settings.workspace"),
-  row("account/onboarding", "GET", "admin", "settings.workspace"),
+  row("account/onboarding", "POST", "admin", "settings.workspace"),
   row("account/invitations", "GET", "admin", "members.invite"),
   row("account/invitations", "POST", "admin", "members.invite"),
   row("account/invitations/[id]", "DELETE", "admin", "members.invite"),
@@ -244,6 +244,74 @@ export const ROUTE_ROWS: readonly Row[] = [
   row("knowledge/collections/[id]", "PATCH", "admin", "knowledge.manage"),
   row("knowledge/collections/[id]", "DELETE", "admin", "knowledge.manage"),
   row("knowledge/reindex", "POST", "admin", "knowledge.manage"),
+
+  // ---- Routes that replaced browser reads and writes against the database, or came with a feature later than 079.
+  //      The floor is the one the table policy (writes) or the feature set. ----
+  row("account/channels/line", "GET", "admin", "channels.manage"),
+  row("account/channels/line", "PUT", "admin", "channels.manage"),
+  row("account/channels/line", "PATCH", "admin", "channels.manage"),
+  row("account/channels/line", "DELETE", "admin", "channels.manage"),
+  row("account/channels/telegram", "GET", "admin", "channels.manage"),
+  row("account/channels/telegram", "PUT", "admin", "channels.manage"),
+  row("account/channels/telegram", "PATCH", "admin", "channels.manage"),
+  row("account/channels/telegram", "DELETE", "admin", "channels.manage"),
+  row("account/channels/whatsapp/embedded-signup", "GET", "admin", "channels.manage"),
+  row("account/channels/whatsapp/embedded-signup", "POST", "admin", "channels.manage"),
+  row("whatsapp/config/verify-registration", "GET", "admin", "channels.manage"),
+  row("whatsapp/numbers", "GET", "admin", "settings.workspace"),
+  row("whatsapp/numbers", "PATCH", "admin", "channels.manage"),
+  row("whatsapp/numbers", "DELETE", "admin", "channels.manage"),
+  row("whatsapp/config/settings", "GET", "admin", "settings.workspace"),
+  row("whatsapp/config/settings", "PATCH", "admin", "settings.workspace"),
+  row("account/settings", "PATCH", "admin", "settings.workspace"),
+  row("workspace/csat", "POST", "admin", "settings.workspace"),
+  row("account/tags/propose", "POST", "agent", "tags.propose"),
+  row("ai/behavior", "POST", "admin", "ai.configure"),
+  row("ai/rephrase", "POST", "agent", "ai.use"),
+  row("ai/triage", "POST", "agent", "ai.use"),
+  row("broadcasts", "POST", "agent", "broadcasts.send"),
+  row("broadcasts/[id]", "DELETE", "agent", "broadcasts.send"),
+  row("contacts", "POST", "agent", "contacts.edit"),
+  row("contacts", "DELETE", "agent", "contacts.edit"),
+  row("contacts/import", "POST", "agent", "contacts.edit"),
+  row("contacts/[id]", "PATCH", "agent", "contacts.edit"),
+  row("contacts/[id]", "DELETE", "agent", "contacts.edit"),
+  row("contacts/[id]/custom-values", "PUT", "agent", "contacts.edit"),
+  row("contacts/[id]/notes", "POST", "agent", "contacts.edit"),
+  row("contacts/[id]/notes/[noteId]", "DELETE", "agent", "contacts.edit"),
+  row("conversations/bulk", "POST", "agent", "conversations.manage"),
+  row("conversations/[id]", "GET", "agent", "messages.send"),
+  row("conversations/[id]", "PATCH", "agent", "conversations.manage"),
+  row("conversations/[id]/messages", "GET", "agent", "messages.send"),
+  row("conversations/[id]/viewers", "GET", "agent", "messages.send"),
+  row("conversations/[id]/viewers", "POST", "agent", "messages.send"),
+  row("conversations/[id]/viewers", "DELETE", "agent", "messages.send"),
+  row("macros", "GET", "agent", "messages.send"),
+  row("macros", "POST", "agent", "conversations.manage"),
+  row("macros/[id]", "GET", "agent", "messages.send"),
+  row("macros/[id]", "PUT", "agent", "conversations.manage"),
+  row("macros/[id]", "DELETE", "agent", "conversations.manage"),
+  row("macros/[id]/run", "POST", "agent", "conversations.manage"),
+  row("messages/pending", "GET", "agent", "messages.send"),
+  row("messages/pending", "POST", "agent", "messages.send"),
+  row("messages/[id]/trash", "POST", "agent", "messages.send"),
+  row("vircle-chat/typing-stream", "GET", "agent", "messages.send"),
+  row("pipelines", "POST", "admin", "pipelines.configure"),
+  row("pipelines/[id]", "PATCH", "admin", "pipelines.configure"),
+  row("pipelines/[id]", "DELETE", "admin", "pipelines.configure"),
+  row("pipelines/[id]/stages", "POST", "admin", "pipelines.configure"),
+  row("pipelines/[id]/stages", "PUT", "admin", "pipelines.configure"),
+  row("pipelines/stages/[stageId]", "DELETE", "admin", "pipelines.configure"),
+  row("tickets", "POST", "agent", "tickets.work"),
+  // Secure Share and data rooms (migrations 198 and 238).
+  row("share", "GET", "agent", "share.send"),
+  row("share", "POST", "agent", "share.send"),
+  row("share/[id]", "GET", "agent", "share.send"),
+  row("share/[id]", "PATCH", "agent", "share.send"),
+  row("rooms", "GET", "agent", "share.send"),
+  row("rooms", "POST", "agent", "share.send"),
+  row("rooms/[id]", "GET", "agent", "share.send"),
+  row("rooms/[id]", "PATCH", "agent", "share.send"),
 ];
 
 /**
@@ -494,6 +562,8 @@ const UI_ONLY_ALLOW_LIST: ReadonlySet<string> = new Set([
   "compliance.manage",
   // Migration 184: raising a request from the Inbox or a ticket is brand new, server routes only: no earlier floor. Owner and Admin by default.
   "compliance.raise",
+  // Migration 198: Secure Share is brand new; this only shows the menu item and its page (share.send, in the table above, guards the data).
+  "menu.share",
 ]);
 
 // ============================================================
@@ -793,12 +863,18 @@ const OWNER_ONLY_ROUTES = new Set([
   "account/support-access/[id]",
 ]);
 
+/**
+ * Admin-and-up on purpose, not a capability somebody could grant further down: erasing a contact cannot be undone,
+ * so it must not follow contacts.edit (see the route's header and migration 250).
+ */
+const ADMIN_ONLY_ROUTES = new Set(["contacts/[id]/erase"]);
+
 describe("route handlers use capabilities, not role floors", () => {
   it("finds the route files", () => {
     expect(ROUTES.length).toBeGreaterThan(50);
   });
 
-  it("has no requireRole( left except owner-only routes", () => {
+  it("has no requireRole( left except the owner-only and admin-only routes listed above", () => {
     const offenders: string[] = [];
     for (const r of ROUTES) {
       const calls = [...r.src.matchAll(/requireRole\(\s*(['"])(\w+)\1\s*\)/g)];
@@ -806,7 +882,9 @@ describe("route handlers use capabilities, not role floors", () => {
       if (!anyCall) continue;
       const ownerOnly =
         OWNER_ONLY_ROUTES.has(r.key) && calls.length > 0 && calls.every((c) => c[2] === "owner");
-      if (!ownerOnly) offenders.push(r.key);
+      const adminOnly =
+        ADMIN_ONLY_ROUTES.has(r.key) && calls.length > 0 && calls.every((c) => c[2] === "admin");
+      if (!ownerOnly && !adminOnly) offenders.push(r.key);
     }
     expect(offenders).toEqual([]);
   });

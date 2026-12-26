@@ -26,7 +26,7 @@ const API_ROOT = path.join(process.cwd(), 'src', 'app', 'api')
 
 const AUTH_MARKER = new RegExp(
   [
-    'requireCapability', 'requireAnyCapability', 'requireApiKey', 'requirePlatformAdmin',
+    'requireCapability', 'requireAnyCapability', 'requireRole\\(', 'requireApiKey', 'requirePlatformAdmin',
     'getCurrentAccount', 'requireAdmin', 'auth\\.getUser', 'getUser\\(', 'cronRoute',
     'checkCronSecret', 'Signature', 'verifyVisitorJwt', 'requireUser', 'requireSession',
     // Next.js Auth session check (auth() from @/auth — returns null when signed out)
@@ -43,11 +43,11 @@ const AUTH_MARKER = new RegExp(
     'complianceLinkActor\\(',
   ].join('|'),
 )
-const ADMIN_CLIENT = /supabaseAdmin|createAdminClient|SUPABASE_SERVICE_ROLE_KEY|admin-client|supabase\/admin/
+const ADMIN_CLIENT = /supabaseAdmin|createAdminClient|createAdminPgDb|SUPABASE_SERVICE_ROLE_KEY|admin-client|supabase\/admin/
 const ACCOUNT_REFERENCE = new RegExp(
   [
     'accountId', 'account_id', 'requireApiKey', 'requirePlatformAdmin', 'getCurrentAccount',
-    'requireCapability', 'requireAnyCapability', 'requireAdmin',
+    'requireCapability', 'requireAnyCapability', 'requireAdmin', 'requireRole\\(',
   ].join('|'),
 )
 
@@ -68,10 +68,6 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'account/channels/instagram/oauth/callback': 'OAuth redirect; one-time state bound to the signed-in person who started it',
   'account/channels/messenger/oauth/callback': 'OAuth redirect; one-time state bound to the signed-in person who started it',
   'account/channels/tiktok/oauth/callback': 'OAuth redirect; one-time state row bound to the signed-in person who started it',
-  'account/transfer-ownership': 'session user via the transfer_account_ownership RPC, which checks the caller itself',
-  'account/export': 'owner only (requireRole owner), a full export of the workspace',
-  'account/support-access/[id]': 'owner only (requireRole owner), through support_revoke_access, which checks the caller itself',
-  'account/deletion': 'owner only (requireRole owner), through the workspace_deletion_* RPCs, which check the caller themselves',
   'email/webhook': 'Microsoft Graph notification; per-mailbox client state compared before anything is read',
   'gmail/webhook': 'Pub/Sub push; per-mailbox token compared in constant time',
   'invitations/[token]/peek': 'invite preview by secret token; rate limited per caller address',
@@ -102,9 +98,23 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'share/public/[token]/file': 'a trackable share link: rate limited per caller address; streams the share\'s PDF from private storage; a revoked or unknown share answers 404',
   'share/public/[token]/gate': 'a trackable share link: rate limited per caller address; handles the OTP or email gate for gated shares; a revoked or unknown share answers 404',
   'share/public/[token]/ping': 'a trackable share link: rate limited per caller address; records a page-view heartbeat event; a revoked or unknown share answers 404',
+  'rooms/public/[token]': 'a data room link: a random token whose SHA-256 is looked up; rate limited per caller address; a workspace with Secure Share off or an unknown, inactive or expired room answers 404; what the room holds is given only once its gate is cleared',
+  'rooms/public/[token]/gate': 'a data room link: the same token check as the room itself; rate limited per caller address; handles the email or one-time code gate and sets a signed session for that room only',
+  'rooms/public/[token]/view': 'a data room link: the same token check as the room itself; rate limited per caller address; records a view of an active room and always answers the same',
+  'public/incident-intake/submit': "called by a school's own system; the same school key as public/incident-intake/launch (directSubmit in lib/incidents/intake/service.ts); the school comes from the key, never the body",
+  'public/incident-approval': 'the approve or decline link in a notice; authenticated by a signed token for one approval row; rate limited per caller address',
+  'public/incident-share': 'a shared incident summary; authenticated by a signed token that names the incident and expires; public-safe fields only; rate limited per caller address',
+  'public/incident-share/[token]': 'a shared incident summary; authenticated by a signed token that names the incident and expires; public-safe fields only; rate limited per caller address',
+  'account/channels/telegram/webhook': "Telegram delivery; the secret token header is compared with each connected bot's own secret, and the workspace comes from the match",
+  'sembang/webhook/[token]': 'incoming message webhook of one Sembang channel; the token names the channel it may post to, and a switched-off webhook is refused',
+  'widget/messages': 'web chat visitor; visitor JWT (authenticateVisitorRequest in lib/widget/visitor-auth.ts); only a conversation the visitor owns',
+  'widget/upload': 'web chat visitor; visitor JWT; only into a conversation the visitor owns, with the file size and type limited',
+  'csat': 'the satisfaction survey answered by a customer after a chat closes; the conversation must belong to the workspace named and the survey must be on; one answer per conversation; rate limited per caller address',
+  'signup-open': 'tells the sign-in page whether open sign-up is on; a yes or no and nothing else',
+  'version': 'the build id of the running app; no data',
 }
 
-/** Use the service-role client with no account in scope: jobs over every workspace, provider webhooks. */
+/** Use the service-role client with no account in scope: jobs over every workspace, provider webhooks, and public links whose token names one row. */
 const SYSTEM_ROUTES: Record<string, { why: string; mustContain: string }> = {
   'incidents/escalation-cron': { why: 'system-wide job', mustContain: 'cronRoute' },
   'messages/sweep-cron': { why: 'system-wide job', mustContain: 'cronRoute' },
@@ -114,6 +124,11 @@ const SYSTEM_ROUTES: Record<string, { why: string; mustContain: string }> = {
   'compliance/clock-cron': { why: 'system-wide job (clock alerts of Compliance requests across workspaces; the database function reads only workspaces with the flag on)', mustContain: 'cronRoute' },
   'sign/jobs-cron': { why: 'system-wide job (seal, expire, remind, across workspaces)', mustContain: 'cronRoute' },
   'tiktok/webhook': { why: 'provider webhook, matched to a workspace by the connected account id', mustContain: 'verifyTikTokSignature' },
+  'invitations/[token]/peek': { why: 'public link: the hashed token names one invitation', mustContain: 'hashInviteToken(token)' },
+  'rooms/public/[token]/view': { why: 'public link: the hashed token names one room', mustContain: 'hashToken(token)' },
+  'share/public/[token]/burn': { why: 'public link: the hashed token names one share', mustContain: 'hashToken(token)' },
+  'share/public/[token]/ping': { why: 'public link: the hashed token names one share', mustContain: 'hashToken(token)' },
+  'signup-open': { why: 'reads one platform-wide switch', mustContain: 'signup_is_open' },
 }
 
 function routeFiles(dir: string = API_ROOT): { id: string; text: string }[] {

@@ -21,7 +21,7 @@ describe("capabilityForPath", () => {
     ["/automations", "menu.automations"],
     ["/flows", "menu.flows"],
     ["/knowledge", "menu.knowledge"],
-    ["/agents", "menu.agents"],
+    ["/share", "menu.share"],
     ["/reports", "menu.reports"],
     ["/settings", "menu.settings"],
   ])("guards %s with %s", (path, cap) => {
@@ -62,8 +62,9 @@ describe("capabilityForPath", () => {
 
 describe("PAGE_ACCESS", () => {
   it("covers every menu capability exactly once", () => {
+    // menu.agents has no page of its own: /agents redirects to the AI tab in Settings, which menu.settings guards.
     const caps = PAGE_ACCESS.map((e) => e.cap).sort();
-    expect(caps).toEqual([...MENU_CAPABILITIES].sort());
+    expect(caps).toEqual(MENU_CAPABILITIES.filter((k) => k !== "menu.agents").sort());
   });
 
   it("has unique prefixes", () => {

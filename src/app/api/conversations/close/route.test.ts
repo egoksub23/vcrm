@@ -39,8 +39,16 @@ describe('POST /api/conversations/close', () => {
     expect(mocks.closeConversation).not.toHaveBeenCalled()
   })
 
-  it('needs a closure note and 1 to 200 ids', async () => {
-    expect((await post({ conversation_ids: ['a'], note: '   ' })).status).toBe(400)
+  it('closes without a note when none is left (optional since migration 239)', async () => {
+    for (const note of ['   ', undefined]) {
+      mocks.closeConversation.mockClear()
+      expect((await post({ conversation_ids: ['a'], note })).status).toBe(200)
+      expect(mocks.closeConversation).toHaveBeenCalledTimes(1)
+      expect(mocks.closeConversation.mock.calls[0][0]).toMatchObject({ conversationId: 'a', note: '' })
+    }
+  })
+
+  it('needs 1 to 200 ids', async () => {
     expect((await post({ conversation_ids: [], note: 'x' })).status).toBe(400)
     expect((await post({ conversation_ids: Array.from({ length: 201 }, (_, i) => `c${i}`), note: 'x' })).status).toBe(400)
     expect((await post({ note: 'x' })).status).toBe(400)

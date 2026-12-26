@@ -15,7 +15,7 @@ const NOTE_MAX = 1000
  * note optional). It is the one server-side place a UI close goes through, so
  * the `conversation_closed` trigger is dispatched exactly once per open conversation.
  * The close itself runs as the signed-in user (the database checks
- * `conversations.manage` and requires the note); the automations run after the
+ * `conversations.manage`); the automations run after the
  * response, so a slow AI step never holds the agent's screen.
  */
 export async function POST(request: Request) {

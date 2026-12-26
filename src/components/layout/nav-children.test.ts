@@ -20,6 +20,7 @@ describe("the Incidents group", () => {
       "/incidents/setup/rules",
       "/incidents/setup/form",
       "/incidents/setup/categories",
+      "/incidents/setup/severities",
       "/incidents/setup/records",
       "/incidents/setup/steps",
       "/incidents/setup/timing",
@@ -43,6 +44,7 @@ describe("the Incidents group", () => {
     expect(activeOn("/incidents/setup/records")).toEqual(["/incidents/setup/records"]);
     expect(activeOn("/incidents/setup/form")).toEqual(["/incidents/setup/form"]);
     expect(activeOn("/incidents/setup/categories")).toEqual(["/incidents/setup/categories"]);
+    expect(activeOn("/incidents/setup/severities")).toEqual(["/incidents/setup/severities"]);
     expect(activeOn("/incidents/setup/steps")).toEqual(["/incidents/setup/steps"]);
     expect(activeOn("/incidents/reports")).toEqual(["/incidents/reports"]);
     expect(activeOn("/settings")).toEqual([]);

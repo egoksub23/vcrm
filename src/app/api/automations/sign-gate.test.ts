@@ -24,6 +24,7 @@ vi.mock('@/lib/auth/account', () => ({
   },
   toErrorResponse: (e: { message?: string; status?: number }) => Response.json({ error: e.message ?? 'error' }, { status: e.status ?? 500 }),
 }))
+vi.mock('@/auth', () => ({ auth: async () => ({ user: { id: 'u1' } }) }))
 vi.mock('@/lib/postgres/db', () => ({
   createAdminPgDb: () => ({
     from: () => {
