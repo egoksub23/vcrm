@@ -93,13 +93,47 @@ async function findOrCreateOAuthUser(
   const sql = getPool();
 
   // Find by exact email (case-insensitive via citext or LOWER).
+  // Also join profiles so we can detect and repair orphaned auth.users rows
+  // that have no profile (e.g. a password signup whose email was never confirmed).
   const existing = await sql`
-    SELECT id FROM auth.users
-     WHERE LOWER(email) = LOWER(${email})
-       AND deleted_at IS NULL
+    SELECT u.id, p.account_id IS NOT NULL AS has_profile
+      FROM auth.users u
+      LEFT JOIN public.profiles p ON p.user_id = u.id
+     WHERE LOWER(u.email) = LOWER(${email})
+       AND u.deleted_at IS NULL
      LIMIT 1
-  ` as unknown as Array<{ id: string }>;
-  if (existing.length > 0) return existing[0].id;
+  ` as unknown as Array<{ id: string; has_profile: boolean }>;
+
+  if (existing.length > 0) {
+    const { id: userId, has_profile } = existing[0];
+
+    // If the user exists in auth.users but has no profile (unconfirmed password
+    // signup, failed trigger, etc.), bootstrap a personal account + profile now
+    // so that subsequent operations like invite acceptance succeed.
+    if (!has_profile) {
+      const metaJson = JSON.stringify({ full_name: name });
+      await sql`
+        UPDATE auth.users
+           SET email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
+               raw_user_meta_data  = COALESCE(NULLIF(raw_user_meta_data, '{}'::jsonb), ${metaJson}::jsonb),
+               updated_at          = NOW()
+         WHERE id = ${userId}
+      `;
+      // Create personal account + profile (mirror what handle_new_user does).
+      await sql`
+        WITH new_account AS (
+          INSERT INTO public.accounts (name, owner_user_id)
+          VALUES (${name || 'My Account'}, ${userId})
+          RETURNING id
+        )
+        INSERT INTO public.profiles (user_id, account_id, account_role)
+        SELECT ${userId}, id, 'owner' FROM new_account
+        ON CONFLICT (user_id) DO NOTHING
+      `;
+    }
+
+    return userId;
+  }
 
   // New OAuth user — INSERT directly so handle_new_user trigger fires and
   // builds the profile + account exactly as it did via GoTrue.
