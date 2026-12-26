@@ -13,7 +13,7 @@ vi.mock('@/lib/auth/account', () => ({
   toErrorResponse: () => Response.json({ error: 'auth failed' }, { status: 403 }),
 }))
 vi.mock('@/lib/knowledge/translate-run', () => ({ handleTranslate: h.handleTranslate }))
-vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: () => ({ name: 'admin-client' }) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({ name: 'admin-client' }) }))
 vi.mock('@/lib/rate-limit', () => ({
   checkRateLimit: h.checkRateLimit,
   rateLimitResponse: () => Response.json({ error: 'slow down' }, { status: 429 }),

@@ -1,6 +1,5 @@
 import type { PgDb } from '@/lib/postgres/db'
 import { describe, expect, it } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   dedupeByPhone,
   findExistingContact,
@@ -69,7 +68,7 @@ describe("dedupeByPhone", () => {
 });
 
 describe("findExistingContact", () => {
-  // Minimal SupabaseClient stub: resolves the .from().select().eq().like()
+  // Minimal PgDb stub: resolves the .from().select().eq().like()
   // chain to a fixed candidate set.
   function stubDb(rows: Array<{ id: string; phone: string }>): PgDb {
     const builder = {

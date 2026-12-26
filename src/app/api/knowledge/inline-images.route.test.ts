@@ -1,3 +1,4 @@
+import { useStorageDouble } from '@/test/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeFakeDb, type FakeDb } from '@/lib/comments/fake-db'
 import { resolveCapabilities } from '@/lib/auth/capabilities'
@@ -17,20 +18,18 @@ import { PATCH } from './[id]/route'
 // The account id doubles as the uuid the sanitiser requires.
 const ACCT = '11111111-1111-4111-8111-111111111111'
 const OTHER = '22222222-2222-4222-8222-222222222222'
-const SUPABASE = 'https://abc.supabase.co'
-const url = (name: string, account = ACCT) => `${SUPABASE}/storage/v1/object/public/public-assets/account-${account}/kb/${name}`
+const SITE = 'https://halo.example'
+const url = (name: string, account = ACCT) => `${SITE}/api/fs/public-assets/account-${account}/kb/${name}`
 const path = (name: string, account = ACCT) => `account-${account}/kb/${name}`
 const img = (name: string, alt = '') => `<img src="${url(name)}" alt="${alt}">`
 const NOW = '2026-09-20T10:00:00Z'
 
 function withStorage(fake: FakeDb): FakeDb {
-  Object.assign(fake.db, {
-    storage: {
-      from: () => ({
-        getPublicUrl: (p: string) => ({ data: { publicUrl: `${SUPABASE}/storage/v1/object/public/public-assets/${p}` } }),
-        remove: async () => ({ error: null }),
-      }),
-    },
+  useStorageDouble({
+    from: () => ({
+      getPublicUrl: (p: string) => ({ data: { publicUrl: `${SITE}/api/fs/public-assets/${p}` } }),
+      remove: async () => ({ error: null }),
+    }),
   })
   return fake
 }
@@ -107,7 +106,7 @@ const stored = (id: string, name: string, over: Record<string, unknown> = {}) =>
 })
 
 beforeEach(() => {
-  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE)
+  vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE)
   h.requireAnyCapability.mockReset()
   h.getCurrentAccount.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})

@@ -29,7 +29,7 @@ export async function GET() {
       console.error("[GET /api/account/sla/schedules] fetch error:", error);
       return NextResponse.json({ error: "Failed to load schedules" }, { status: 500 });
     }
-    const schedules = (data ?? []).map((s) => ({
+    const schedules = ((data ?? []) as Record<string, unknown>[]).map((s) => ({
       ...s,
       weekly: typeof s.weekly === "string" ? JSON.parse(s.weekly) : s.weekly,
     }));

@@ -1,3 +1,4 @@
+import { useStorageDouble } from '@/test/storage'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { makeFakeDb } from './fake-db'
 
@@ -162,14 +163,14 @@ describe('Instagram comments', () => {
   // Meta's picture links expire in about a week; the post keeps a copy of its own instead.
   describe('the post picture', () => {
     const META_LINK = 'https://scontent-kul2-1.cdninstagram.com/v/pic.jpg?oe=68F0A1B2'
-    const withStorage = (f: ReturnType<typeof seed>, uploadError: { message: string } | null = null) => {
+    const withStorage = (uploadError: { message: string } | null = null) => {
       const uploads: string[] = []
-      ;(f.db as unknown as { storage: unknown }).storage = {
+      useStorageDouble({
         from: (bucket: string) => ({
           upload: async (path: string) => (uploads.push(`${bucket}/${path}`), { error: uploadError }),
           getPublicUrl: (path: string) => ({ data: { publicUrl: `https://halo.test/storage/v1/object/public/${bucket}/${path}` } }),
         }),
-      }
+      })
       return uploads
     }
     const comment = () => igEntry({ id: 'IC9', text: 'hi', from: { id: 'x', username: 'u' }, media: { id: 'M9' } })
@@ -178,7 +179,7 @@ describe('Instagram comments', () => {
       h.getInstagramMedia.mockResolvedValue({ thumbnail_url: META_LINK })
       vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([0xff, 0xd8, 1, 2]), { status: 200, headers: { 'content-type': 'image/jpeg' } })))
       const f = seed()
-      const uploads = withStorage(f)
+      const uploads = withStorage()
       await processMetaCommentChanges(f.db, 'instagram', comment())
       expect(uploads).toHaveLength(1)
       expect(uploads[0]).toMatch(/^public-assets\/account-acct-1\/comment-posts\/instagram-[0-9a-f]{24}\.jpg$/)
@@ -191,7 +192,7 @@ describe('Instagram comments', () => {
       h.getInstagramMedia.mockResolvedValue({ thumbnail_url: META_LINK })
       vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('cdn down') }))
       const f = seed()
-      withStorage(f)
+      withStorage()
       await processMetaCommentChanges(f.db, 'instagram', comment())
       expect(f.tables.comments).toHaveLength(1)
       expect(f.tables.comment_posts[0].media_url).toBe(META_LINK)
@@ -203,7 +204,7 @@ describe('Instagram comments', () => {
       const fetchSpy = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/jpeg' } }))
       vi.stubGlobal('fetch', fetchSpy)
       const f = seed()
-      withStorage(f)
+      withStorage()
       await processMetaCommentChanges(f.db, 'instagram', comment())
       await processMetaCommentChanges(f.db, 'instagram', igEntry({ id: 'IC10', text: 'again', from: { id: 'y', username: 'v' }, media: { id: 'M9' } }, 'comments'))
       expect(fetchSpy).toHaveBeenCalledTimes(1)

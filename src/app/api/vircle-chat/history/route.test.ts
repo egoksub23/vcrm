@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
   file: vi.fn(),
 }))
 
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({}) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({}) }))
 vi.mock('@/lib/net/client-ip', () => ({ clientIp: () => '203.0.113.9' }))
 vi.mock('@/lib/rate-limit', () => ({
   isRateLimited: () => h.badLimited,

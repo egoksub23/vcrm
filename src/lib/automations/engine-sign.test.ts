@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
   runner: vi.fn(),
 }))
 
-vi.mock('./admin-client', () => {
+vi.mock('@/lib/postgres/db', () => {
   const s = h.s
   const rowsFor = (rows: Row[], filters: Filter[]) =>
     rows.filter((r) =>
@@ -79,7 +79,7 @@ vi.mock('./admin-client', () => {
     }
     return b
   }
-  return { supabaseAdmin: () => ({ from: (t: string) => builder(t), rpc: () => Promise.resolve({ data: null, error: null }) }) }
+  return { createAdminPgDb: () => ({ from: (t: string) => builder(t), rpc: () => Promise.resolve({ data: null, error: null }) }) }
 })
 
 vi.mock('./meta-send', () => ({

@@ -47,8 +47,8 @@ vi.mock('@/lib/rate-limit-shared', () => ({
     limit: o.limit,
   })),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: (table: string) => chain(table),
     rpc: async (fn: string, args: unknown) => {
       rpcCalls.push({ fn, args })

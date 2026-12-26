@@ -75,10 +75,15 @@ function orCondition(part: string): Filter {
 
 export class FakeDb {
   tables: Record<string, Row[]> = {};
-  // Shared with the storage mock (src/test/storage-mock.ts via globalThis.__mockStorageFiles__)
-  // so t.db.files.get(path) returns what appStorage().upload() wrote.
-  files: Map<string, Uint8Array> =
-    ((globalThis as Record<string, unknown>).__mockStorageFiles__ as Map<string, Uint8Array> | undefined) ?? new Map<string, Uint8Array>();
+  // The storage mock's own Map (src/test/storage-mock.ts), so t.db.files.get(path) returns what
+  // appStorage().upload() wrote, and a Map assigned here is the one the code then reads and writes.
+  get files(): Map<string, Uint8Array> {
+    const shared = globalThis as { __mockStorageFiles__?: Map<string, Uint8Array> };
+    return (shared.__mockStorageFiles__ ??= new Map());
+  }
+  set files(files: Map<string, Uint8Array>) {
+    (globalThis as { __mockStorageFiles__?: Map<string, Uint8Array> }).__mockStorageFiles__ = files;
+  }
   rpcCalls: { name: string; args: Record<string, unknown> }[] = [];
   rpcHandlers: Record<string, (args: Record<string, unknown>) => Result | Promise<Result>> = {};
   /** Make a table's next write fail. */

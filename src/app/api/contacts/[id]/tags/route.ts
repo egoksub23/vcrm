@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { requireCapability, toErrorResponse } from '@/lib/auth/account';
+import { getCurrentAccount, requireCapability, toErrorResponse } from '@/lib/auth/account';
 import { addContactTagAndDispatch } from '@/lib/contacts/tag-events';
 import {
   ContactTagWriteError,
@@ -26,8 +26,17 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ctx = await requireCapability('contacts.view');
+    // Any member of the workspace may read, like the contact itself and its notes.
+    const ctx = await getCurrentAccount();
     const { id: contactId } = await params;
+    const { data: contact, error: contactError } = await ctx.supabase
+      .from('contacts')
+      .select('id')
+      .eq('id', contactId)
+      .eq('account_id', ctx.accountId)
+      .maybeSingle();
+    if (contactError) return NextResponse.json({ error: contactError.message }, { status: 500 });
+    if (!contact) return NextResponse.json({ error: 'Contact not found' }, { status: 404 });
     const { searchParams } = new URL(req.url);
     const details = searchParams.get('details') === 'true';
 

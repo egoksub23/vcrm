@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { requireCapability, toErrorResponse } from "@/lib/auth/account";
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount();
+    const ctx = await requireCapability("menu.tickets");
     const { data } = await ctx.supabase
       .from("jira_connections")
       .select("status, site_url")

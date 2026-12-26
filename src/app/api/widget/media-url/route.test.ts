@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useStorageDouble } from '@/test/storage'
+
 const owned = vi.fn()
 const messageRows = vi.fn()
 const createSignedUrl = vi.fn()
@@ -24,7 +26,6 @@ vi.mock('@/lib/widget/visitor-auth', async () => {
       ctx: {
         admin: {
           from: () => query,
-          storage: { from: (bucket: string) => ({ createSignedUrl: (p: string, ttl: number) => createSignedUrl(bucket, p, ttl) }) },
         },
         visitorId: 'visitor-1',
         accountId: 'acc-1',
@@ -59,6 +60,7 @@ const rows = (...urls: string[]) => ({ data: urls.map((media_url) => ({ media_ur
 
 beforeEach(() => {
   for (const m of [owned, messageRows, createSignedUrl]) m.mockReset()
+  useStorageDouble({ from: (bucket: string) => ({ createSignedUrl: (p: string, ttl: number) => createSignedUrl(bucket, p, ttl) }) })
   queryCalls.eq = []
   queryCalls.in = []
   owned.mockResolvedValue({ id: 'conv-1', account_id: 'acc-1', contact_id: 'contact-1', status: 'open' })

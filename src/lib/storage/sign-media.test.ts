@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { useStorageDouble } from "@/test/storage";
 import { HANDOFF_URL_TTL_SECONDS } from "./media-urls";
 import { downloadPrivateMedia, signMediaUrl, signMediaUrls } from "./sign-media";
 
@@ -20,7 +21,8 @@ function fakeAdmin(opts: { signError?: boolean; noUrl?: boolean; downloadError?:
     return { data: new Blob(["bytes"]), error: null };
   });
   const from = vi.fn(() => ({ createSignedUrl, download }));
-  const admin = { storage: { from } } as unknown as Parameters<typeof signMediaUrl>[0];
+  useStorageDouble({ from });
+  const admin: Parameters<typeof signMediaUrl>[0] = {};
   return { admin, from, createSignedUrl, download };
 }
 

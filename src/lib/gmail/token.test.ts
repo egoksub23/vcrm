@@ -13,8 +13,8 @@ vi.mock('./oauth', () => ({
 
 const updateEq = vi.fn(async () => ({ error: null }));
 const update = vi.fn(() => ({ eq: updateEq }));
-vi.mock('@/lib/flows/admin-client', () => ({
-  supabaseAdmin: () => ({ from: () => ({ update }) }),
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({ from: () => ({ update }) }),
 }));
 
 import { getValidAccessToken, type GmailConfigRow } from './token';

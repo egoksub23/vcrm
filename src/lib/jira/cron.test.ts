@@ -1,5 +1,4 @@
 import type { PgDb } from '@/lib/postgres/db'
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
 import { ensureWebhooks, webhookProjects, webhookRenewalDue } from "./connection";

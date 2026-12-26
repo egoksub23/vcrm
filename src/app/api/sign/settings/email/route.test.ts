@@ -21,7 +21,7 @@ vi.mock("@/lib/auth/account", () => ({
   },
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => ({}) }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => ({}) }));
 vi.mock("@/lib/sign/notify", () => ({ realDeps: {} }));
 vi.mock("@/lib/sign/service/email-status", () => ({
   describeEmail: async () => h.status,

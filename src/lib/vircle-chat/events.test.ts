@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   /** what findMessageByServerId finds (the messages select) */
   existing: null as null | { id: string; status: string; conversation_id: string },
+  /** the workspace that owns `existing`'s conversation */
+  existingOwner: 'acct-1',
   /** what the reply-target lookup finds (a Halo message in the same conversation) */
   replyParent: null as null | { id: string },
   replyLookupError: false,
@@ -72,6 +74,11 @@ const admin = {
         }
         return { data: h.existing ? [h.existing] : [], error: null }
       },
+      // The check that a found message's conversation is in the caller's workspace.
+      maybeSingle: async () => {
+        const mine = table === 'conversations' && h.existing?.conversation_id === filters.id && h.existingOwner === filters.account_id
+        return { data: mine ? { id: filters.id } : null, error: null }
+      },
       single: async () => (mode === 'insert' ? h.insertResult : { data: null, error: null }),
       then: (resolve: (r: unknown) => unknown) => {
         if (mode === 'update') {
@@ -98,6 +105,7 @@ const inbound = (over: Partial<InboundEvent['message']> = {}, user: Partial<Inbo
 
 beforeEach(() => {
   h.existing = null
+  h.existingOwner = 'acct-1'
   h.replyParent = null
   h.replyLookupError = false
   h.replyLookups = []
@@ -338,6 +346,13 @@ describe('applyReceipt', () => {
 
   it('answers "unknown message" for a server id Halo never stored', async () => {
     expect(await applyReceipt(admin as never, cfg, receipt('read'))).toEqual({ status: 'unknown_message' })
+  })
+
+  it('answers "unknown message" for a message in another workspace, and changes nothing', async () => {
+    h.existing = { id: 'msg-1', status: 'sent', conversation_id: 'cv-1' }
+    h.existingOwner = 'acct-2'
+    expect(await applyReceipt(admin as never, cfg, receipt('read'))).toEqual({ status: 'unknown_message' })
+    expect(h.updates).toHaveLength(0)
   })
 
   it('records why a message failed and raises the Not sent marker on the conversation', async () => {

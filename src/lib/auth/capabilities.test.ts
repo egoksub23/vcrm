@@ -116,6 +116,8 @@ describe("catalogue", () => {
         "roles.manage",
         "sembang.manage",
         "settings.workspace",
+        // Secure Share: the share_links and data_rooms write policies (migrations 198 and 238).
+        "share.send",
         "sign.send",
         "sign.settings",
         "sign.templates",

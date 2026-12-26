@@ -19,7 +19,7 @@ vi.mock('@/lib/auth/account', () => ({
   toErrorResponse: (err: unknown) =>
     Response.json({ error: err instanceof Error ? err.message : 'x' }, { status: (err as { status?: number }).status ?? 500 }),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => h.admin }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => h.admin }))
 vi.mock('@/lib/vircle-chat/connection', () => ({
   findVircleTarget: (...a: unknown[]) => h.findVircleTarget(...a),
   openGatewayConnection: (...a: unknown[]) => h.openGatewayConnection(...a),

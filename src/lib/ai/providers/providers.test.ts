@@ -453,9 +453,12 @@ describe('buildSystemPromptParts', () => {
     expect(variable).toContain('[1] Returns take 14 days.')
   })
 
-  it('has an empty variable part and an unchanged prompt without knowledge', () => {
-    const { stable, variable } = buildSystemPromptParts({ ...base, knowledge: [] })
-    expect(variable).toBe('')
-    expect(stable).toBe(buildSystemPrompt({ ...base, knowledge: [] }))
+  it('without knowledge, the variable part says so and the stable prefix is the same as with it', () => {
+    for (const mode of ['auto_reply', 'draft'] as const) {
+      const { stable, variable } = buildSystemPromptParts({ ...base, mode, knowledge: [] })
+      expect(variable).toMatch(/^No knowledge base articles were retrieved/)
+      expect(`${stable}\n\n${variable}`).toBe(buildSystemPrompt({ ...base, mode, knowledge: [] }))
+      expect(stable).toBe(buildSystemPromptParts({ ...base, mode, knowledge: ['Returns take 14 days.'] }).stable)
+    }
   })
 })

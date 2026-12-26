@@ -15,12 +15,17 @@
 
 import { vi, beforeEach } from 'vitest'
 
+import { currentStorageDouble, useStorageDouble } from './storage'
+
 // Shared map: FakeDb's constructor reads this too (fake-db.ts).
-const files: Map<string, Uint8Array> = new Map()
-;(globalThis as Record<string, unknown>).__mockStorageFiles__ = files
+// Read through the global on every call, so a test that puts another Map there is obeyed.
+const shared = globalThis as unknown as { __mockStorageFiles__: Map<string, Uint8Array> }
+shared.__mockStorageFiles__ = new Map()
 
 vi.mock('@/lib/storage/provider', () => {
-  const bucket = () => ({
+  const bucket = () => {
+    const files = shared.__mockStorageFiles__
+    return {
     upload: async (
       path: string,
       data: Uint8Array | Buffer | Blob | File,
@@ -58,13 +63,15 @@ vi.mock('@/lib/storage/provider', () => {
       data: { signedUrl: `https://test.example/signed/${path}` },
       error: null,
     }),
-  })
+    }
+  }
 
   return {
-    appStorage: () => ({ from: (_name: string) => bucket() }),
+    appStorage: () => ({ from: (name: string) => currentStorageDouble()?.from(name) ?? bucket() }),
   }
 })
 
 beforeEach(() => {
-  files.clear()
+  shared.__mockStorageFiles__ = new Map()
+  useStorageDouble(null)
 })

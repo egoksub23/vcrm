@@ -20,12 +20,12 @@ export function useTemplateLibrary() {
     let live = true;
     void fetch("/api/sign/templates?library=true")
       .then((r) => r.json())
-      .then((json: { templates?: Omit<LibraryTemplate, "versionCount"> & { version_count?: number }[]; categories?: LibraryCategory[] }) => {
+      .then((json: { templates?: (Omit<LibraryTemplate, "versionCount"> & { version_count?: number })[]; categories?: LibraryCategory[] }) => {
         if (!live) return;
         if (!json.templates) { setState({ status: "error" }); return; }
         setState({
           status: "ready",
-          templates: (json.templates ?? []).map((t) => ({ ...t, tags: (t.tags ?? []) as string[], versionCount: t.version_count ?? 0 })),
+          templates: (json.templates ?? []).map((t) => ({ ...t, tags: t.tags ?? [], versionCount: t.version_count ?? 0 })),
           categories: (json.categories ?? []) as LibraryCategory[],
         });
       })

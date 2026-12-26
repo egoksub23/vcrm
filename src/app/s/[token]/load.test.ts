@@ -20,7 +20,7 @@ vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9", "user-agent": "TestPhone/1.0" }),
   cookies: async () => ({ get: () => (state.cookie === undefined ? undefined : { value: state.cookie }) }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => ({}) }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => ({}) }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ success: state.rate }) }));
 vi.mock("@/lib/sign/feature", () => ({ signEnabled: async () => state.enabled }));
 vi.mock("@/lib/sign/notify", () => ({ realDeps: {} }));

@@ -11,16 +11,15 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(async () => ({ error: null })),
 }))
 
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => {
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => {
     const chain: Record<string, unknown> = {}
     const rec = (fn: string) => (...args: unknown[]) => (h.filters.push({ fn, args }), chain)
     for (const fn of ['select', 'eq', 'neq', 'or', 'order', 'limit']) chain[fn] = rec(fn)
     chain.then = (resolve: (v: unknown) => unknown) => resolve({ data: h.rows, error: null })
-    return { from: () => chain }
+    return { from: () => chain, rpc: h.rpc }
   },
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ rpc: h.rpc }) }))
 vi.mock('@/lib/platform/active', () => ({ suspendedAccountIds: async () => new Set<string>(['suspended']) }))
 vi.mock('@/lib/ms365/oauth', () => ({ getOAuthBaseUrl: () => 'https://halo.test' }))
 vi.mock('@/lib/ms365/subscription-renewal', () => ({ renewMailboxSubscription: (...a: unknown[]) => h.renew(...a) }))

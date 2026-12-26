@@ -64,8 +64,16 @@ function makeClient(opts: {
 }
 
 const createClient = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: () => createClient(),
+// The session comes from Auth.js; every query, admin or user-scoped, goes to the fake client.
+vi.mock("@/auth", () => ({
+  auth: async () => {
+    const { data } = await createClient().auth.getUser();
+    return data.user ? { user: data.user } : null;
+  },
+}));
+vi.mock("@/lib/postgres/db", () => ({
+  createAdminPgDb: () => createClient(),
+  createPgDb: () => createClient(),
 }));
 
 const { getCurrentAccount, UnauthorizedError, ForbiddenError } = await import(

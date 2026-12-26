@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ lookup: null as unknown, sessionFor: null as string | null, seen: [] as unknown[] }));
 
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => ({}) }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => ({}) }));
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ success: true }), rateLimitResponse: () => new Response(null, { status: 429 }) }));
 vi.mock("@/lib/sign/feature", () => ({ signEnabled: async () => true }));
 vi.mock("@/lib/sign/notify", () => ({ realDeps: {} }));

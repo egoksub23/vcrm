@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/platform/usage", () => ({ assertCanSendMessage: async () => undefined, UsageLimitError: class extends Error {} }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 vi.mock("@/lib/messages/window", () => ({ loadWhatsappWindowOpen: async () => h.windowOpen, isWhatsappWindowOpen: () => h.windowOpen, WHATSAPP_WINDOW_HOURS: 24 }));
 vi.mock("@/lib/whatsapp/meta-api", async (original) => {
   const real = await original<typeof import("@/lib/whatsapp/meta-api")>();

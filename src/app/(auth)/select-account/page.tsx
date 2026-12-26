@@ -28,7 +28,7 @@ function SelectAccountInner() {
     setSelecting(accountId);
     try {
       await update({ active_account_id: accountId });
-      window.location.href = next;
+      window.location.assign(next);
     } catch {
       setSelecting(null);
     }

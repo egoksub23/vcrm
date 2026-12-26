@@ -39,6 +39,7 @@ export const PAGE_ACCESS: readonly PageAccessEntry[] = [
   { prefix: "/kyc", cap: "menu.kyc", labelKey: "kyc" },
   { prefix: "/compliance", cap: "menu.compliance", labelKey: "compliance" },
   { prefix: "/sign", cap: "menu.sign", labelKey: "sign" },
+  { prefix: "/share", cap: "menu.share", labelKey: "share" },
   { prefix: "/reports", cap: "menu.reports", labelKey: "reports" },
   { prefix: "/settings", cap: "menu.settings", labelKey: "settings" },
 ];

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useStorageDouble } from '@/test/storage'
+
 const info = vi.fn()
 const remove = vi.fn()
 const owned = vi.fn()
@@ -13,15 +15,7 @@ vi.mock('@/lib/widget/visitor-auth', async () => {
     authenticateVisitorRequest: vi.fn(async () => ({
       ok: true,
       ctx: {
-        admin: {
-          storage: {
-            from: () => ({
-              info,
-              remove,
-              getPublicUrl: (p: string) => ({ data: { publicUrl: `https://storage.example/public/chat-media/${p}` } }),
-            }),
-          },
-        },
+        admin: {},
         visitorId: 'visitor-1',
         accountId: 'acc-1',
         contactId: 'contact-1',
@@ -71,6 +65,13 @@ const media = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   for (const m of [info, remove, owned, insertMessage, fanout]) m.mockReset()
+  useStorageDouble({
+    from: () => ({
+      info,
+      remove,
+      getPublicUrl: (p: string) => ({ data: { publicUrl: `https://storage.example/public/chat-media/${p}` } }),
+    }),
+  })
   owned.mockResolvedValue({ id: 'conv-1', account_id: 'acc-1', contact_id: 'contact-1', status: 'open' })
   remove.mockResolvedValue({ data: [], error: null })
   info.mockResolvedValue({ data: { size: 2048, contentType: 'image/jpeg' }, error: null })

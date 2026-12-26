@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
+import { clientIp } from '@/lib/net/client-ip'
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
 
 /**
  * POST /api/csat
@@ -9,6 +11,9 @@ import { createAdminPgDb } from '@/lib/postgres/db'
  * account_id + conversation_id ownership is verified before insert.
  */
 export async function POST(request: Request) {
+  const rate = checkRateLimit(`csat:${clientIp(request.headers)}`, { limit: 20, windowMs: 60_000 })
+  if (!rate.success) return rateLimitResponse(rate)
+
   const body = await request.json().catch(() => null)
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid body' }, { status: 400 })

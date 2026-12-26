@@ -10,7 +10,7 @@ export async function GET() {
       .select("id")
       .eq("account_id", ctx.accountId);
     if (plErr) return NextResponse.json({ error: plErr.message }, { status: 500 });
-    const pipelineIds = (pipelines ?? []).map((p) => p.id);
+    const pipelineIds = ((pipelines ?? []) as { id: string }[]).map((p) => p.id);
     if (pipelineIds.length === 0) return NextResponse.json({ stages: [] });
     const { data, error } = await ctx.supabase
       .from("pipeline_stages")

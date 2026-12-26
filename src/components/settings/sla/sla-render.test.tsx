@@ -3,7 +3,7 @@ import { join } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { Dialog } from "@/components/ui/dialog";
 import { MON_FRI_9_TO_18 } from "@/lib/sla/business-time";
@@ -17,6 +17,8 @@ import { ScheduleEditor } from "./schedule-editor";
 import { SlaPanel } from "./sla-panel";
 import { TimezonePicker } from "./timezone-picker";
 import { WeeklyEditor } from "./weekly-editor";
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 
 // Render smoke tests for Settings > SLA & business hours in English and Korean
 // with the real translations (next-intl errors are thrown, so a missing key or

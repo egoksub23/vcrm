@@ -28,6 +28,8 @@ describe("parsePlatformRow", () => {
       features: { incidents: false },
       suspendedReason: "unpaid",
       deletionDueAt: "2026-11-03T00:00:00Z",
+      // null, not the default: this workspace has a row and has not finished onboarding
+      onboardingCompletedAt: null,
     });
   });
 

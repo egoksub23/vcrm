@@ -27,7 +27,7 @@ vi.mock('@/lib/sign/service/drafts', () => ({
   deleteDraft: (...a: unknown[]) => m.deleteDraft(...a),
 }))
 vi.mock('@/lib/sign/service/copy-recipients', () => ({ setCopyRecipients: (...a: unknown[]) => m.setCopyRecipients(...a) }))
-vi.mock('./admin-client', () => ({ supabaseAdmin: () => m.admin }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => m.admin }))
 vi.mock('@/lib/site-url', () => ({ publicOrigin: () => m.origin }))
 vi.mock('@/lib/sign/notify', () => ({ realDeps: { marker: 'deps' } }))
 vi.mock('@/lib/sign/service/send', () => ({ sendDocument: (...a: unknown[]) => m.sendDocument(...a) }))

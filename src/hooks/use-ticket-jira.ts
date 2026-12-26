@@ -406,19 +406,11 @@ export function useJiraLinkChips(ticketIds: readonly string[]): Record<string, J
     void fetchChips(idKey);
   }, [idKey, fetchChips]);
 
-  useEffect(() => {
-    if (!idKey || !accountId) return;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  }, [idKey, accountId]);
-
   useAccountSse(
     "ticket_jira_links",
     idKey && accountId
       ? (_payload: SsePayload) => {
-          // Chips are a board-level view; debounce to avoid rapid refetches.
+          // Chips are a board-level view: any link change refetches the set.
           void fetchChips(idKey);
         }
       : undefined,

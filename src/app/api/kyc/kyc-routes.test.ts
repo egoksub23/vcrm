@@ -31,7 +31,7 @@ vi.mock("@/lib/auth/account", () => ({
   },
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 vi.mock("@/lib/kyc/runtime", () => ({ kycRuntime: () => ({ env: h.env, transport: h.transport }) }));
 vi.mock("@/lib/rate-limit-shared", () => ({
   checkSharedRateLimit: async (key: string) => {
@@ -770,7 +770,7 @@ describe("POST /api/kyc/validations/[id]/review", () => {
     for (const s of [...PEOPLE_SECRETS, API_KEY, BASE_URL]) expect(dump, s).not.toContain(s);
   });
 
-  // ---- amending a rejection (migration 192): rejected -> approved, and nothing else ----
+  // ---- amending a decision: rejected -> approved (migration 192) and approved -> rejected (migration 237), and nothing else ----
   const REJECTED_RECORD = { ...PEOPLE_RECORD, review_status: "REJECTED", review_note: "Photo does not match", reviewed_at: "2026-10-19T01:00:00+00:00" };
   const amend = (extra: Record<string, unknown> = {}) => decide("approve", { note: "The parent sent a clear photo", amend: true, ...extra });
 
@@ -792,10 +792,10 @@ describe("POST /api/kyc/validations/[id]/review", () => {
     expect(JSON.stringify(logRows())).not.toContain("clear photo");
   });
 
-  it("is only rejected -> approved, with a reason: reject, no reason, a flag that is not a boolean, and a check that was never decided are all refused before anything is sent", async () => {
+  it("needs a reason, a flag that is a boolean and a check that was already decided: everything else is refused before anything is sent", async () => {
     review({}, REJECTED_RECORD);
     for (const payload of [
-      { decision: "reject", note: "x", amend: true },
+      { decision: "reject", note: "", amend: true },
       { decision: "approve", note: "", amend: true },
       { decision: "approve", amend: true },
       { decision: "approve", note: "x", amend: "yes" },
@@ -811,7 +811,28 @@ describe("POST /api/kyc/validations/[id]/review", () => {
     expect(posts()).toHaveLength(0);
   });
 
-  it("refuses to amend an APPROVED check (409), a check that cannot be found (404), and still never decides a rejected one again without the flag", async () => {
+  it("reverses an approved check to rejected, with the reason sent on and the log saying 'amend'", async () => {
+    review({ review_status: "REJECTED" }, { ...PEOPLE_RECORD, review_status: "APPROVED", reviewed_at: "2026-10-19T01:00:00+00:00" });
+    const { status, body } = await read(await decide("reject", { note: "Approved by mistake", amend: true }));
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ decision: "reject", amended: true });
+    expect(posts()).toHaveLength(1);
+    expect(JSON.parse(String(posts()[0].init.body))).toEqual({ decision: "reject", note: "Approved by mistake" });
+    expect(logRows().map((r) => [r.action, r.outcome, r.decision])).toEqual([
+      ["amend", "attempt", "reject"],
+      ["amend", "ok", "reject"],
+    ]);
+  });
+
+  it("refuses an amendment that would not change the decision (409): approving an approved check or rejecting a rejected one", async () => {
+    review({}, REJECTED_RECORD);
+    expect((await read(await decide("reject", { note: "Again", amend: true }))).status).toBe(409);
+    review({}, { ...PEOPLE_RECORD, review_status: "APPROVED", reviewed_at: "2026-10-19T01:00:00+00:00" });
+    expect((await read(await amend())).status).toBe(409);
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("refuses to amend a check that is already as asked (409), a check that cannot be found (404), and still never decides a rejected one again without the flag", async () => {
     review({}, { ...PEOPLE_RECORD, review_status: "APPROVED", reviewed_at: "2026-10-19T01:00:00+00:00" });
     expect((await read(await amend())).status).toBe(409);
     review({}, { ...PEOPLE_RECORD, id: 99 });

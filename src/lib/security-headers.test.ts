@@ -47,7 +47,7 @@ describe("response headers", () => {
 
   it("keeps the baseline policy as it was for every other route", async () => {
     const base = csp(baselineRule(await rules()));
-    for (const directive of ["default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval'", "connect-src 'self' https://*.supabase.co wss://*.supabase.co", "worker-src 'self' blob:", "base-uri 'self'", "form-action 'self'"]) {
+    for (const directive of ["default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval'", "connect-src 'self';", "worker-src 'self' blob:", "base-uri 'self'", "form-action 'self'"]) {
       expect(base).toContain(directive);
     }
   });

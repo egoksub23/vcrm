@@ -11,7 +11,7 @@ vi.mock('@/lib/auth/account', () => ({
   toErrorResponse: (err: unknown) =>
     Response.json({ error: (err as Error).message }, { status: (err as { status?: number }).status ?? 500 }),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ __admin: true }) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({ __admin: true }) }))
 vi.mock('@/lib/crypto/reencrypt', () => ({
   encryptionReport: h.encryptionReport,
   reencryptAll: h.reencryptAll,

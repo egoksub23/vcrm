@@ -19,8 +19,8 @@ vi.mock("@/lib/auth/account", () => ({
   toErrorResponse: (err: unknown) =>
     Response.json({ error: err instanceof Error ? err.message : "x" }, { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({
-  supabaseAdmin: () => {
+vi.mock("@/lib/postgres/db", () => ({
+  createAdminPgDb: () => {
     h.dbTouched();
     throw new Error("the database must not be touched before the capability check");
   },

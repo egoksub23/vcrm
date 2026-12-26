@@ -19,7 +19,8 @@ vi.mock('@/lib/rate-limit', () => ({
   rateLimitResponse: () => Response.json({ error: 'Rate limit exceeded' }, { status: 429 }),
   RATE_LIMITS: { aiDraft: { limit: 20, windowMs: 60_000 }, aiDraftAccount: { limit: 60, windowMs: 60_000 } },
 }))
-vi.mock('@/lib/automations/admin-client', () => ({ supabaseAdmin: () => (mocks.admin as { db: unknown }).db }))
+vi.mock('@/lib/rate-limit-shared', () => ({ checkSharedRateLimit: async (...args: unknown[]) => mocks.checkRateLimit(...args) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => (mocks.admin as { db: unknown }).db }))
 vi.mock('@/lib/automations/ai/caller', () => ({ createAiCaller: () => mocks.ai }))
 vi.mock('@/lib/ai/context', () => ({
   buildConversationContext: vi.fn(async () => [{ role: 'user', content: 'I want my money back' }]),

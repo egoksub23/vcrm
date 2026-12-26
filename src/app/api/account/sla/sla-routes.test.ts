@@ -13,7 +13,7 @@ vi.mock("@/lib/auth/account", () => ({
       { status: (err as { status?: number }).status ?? 500 },
     ),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: h.admin }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: h.admin }));
 
 import { POST as postSchedule } from "./schedules/route";
 import { PATCH as patchSchedule, DELETE as deleteSchedule } from "./schedules/[id]/route";

@@ -44,10 +44,9 @@ describe("proxy: the coach report", () => {
     expect(authMock).not.toHaveBeenCalled();
   });
 
-  it("still handles other pages as before (session read, cookie cleared when signed out)", async () => {
+  it("still handles other pages as before (session read, no framing rule)", async () => {
     const res = await proxy(req("/incidents"));
     expect(authMock).toHaveBeenCalled();
     expect(res.headers.get("content-security-policy")).toBeNull();
-    expect(res.headers.get("set-cookie") ?? "").toContain("sb-access-token");
   });
 });

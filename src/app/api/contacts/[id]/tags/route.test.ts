@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  getCurrentAccount: vi.fn(),
   requireCapability: vi.fn(),
   add: vi.fn(),
   remove: vi.fn(),
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/auth/account', () => ({
+  getCurrentAccount: mocks.getCurrentAccount,
   requireCapability: mocks.requireCapability,
   toErrorResponse: vi.fn(() =>
     Response.json({ error: 'auth failed' }, { status: 403 })
@@ -30,7 +32,8 @@ vi.mock('@/lib/contacts/tag-write', () => ({
   assertTagIsContactTag: mocks.assertTagIsContactTag,
 }));
 
-import { DELETE, POST } from './route';
+import { DELETE, GET, POST } from './route';
+import { FakeDb } from '@/lib/sign/service/fake-db';
 import { ContactTagWriteError } from '@/lib/contacts/tag-write';
 
 const context = {
@@ -111,6 +114,31 @@ describe('/api/contacts/[id]/tags', () => {
       accountId: 'account-1',
       contactId: 'contact-1',
       tagId: 'tag-1',
+    });
+  });
+
+  describe('GET', () => {
+    const read = async (accountId: string, query = '') => {
+      const db = new FakeDb();
+      db.seed('contacts', [{ id: 'contact-1', account_id: 'account-1' }]);
+      db.seed('contact_tags', [
+        { id: 'ct-1', contact_id: 'contact-1', tag_id: 'tag-1' },
+        { id: 'ct-2', contact_id: 'contact-2', tag_id: 'tag-2' },
+      ]);
+      mocks.getCurrentAccount.mockResolvedValue({ ...context, role: 'viewer', accountId, supabase: db.client() });
+      return GET(new Request(`http://localhost/api/contacts/contact-1/tags${query}`), params);
+    };
+
+    it('gives any member the tags of a contact in their workspace', async () => {
+      const response = await read('account-1');
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ tagIds: ['tag-1'] });
+      expect(mocks.requireCapability).not.toHaveBeenCalled();
+    });
+
+    it("answers 404 for another workspace's contact", async () => {
+      expect((await read('account-2')).status).toBe(404);
+      expect((await read('account-2', '?details=true')).status).toBe(404);
     });
   });
 });

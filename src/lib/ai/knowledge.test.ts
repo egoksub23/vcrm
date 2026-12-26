@@ -239,7 +239,8 @@ describe('ingestDocument', () => {
     const { db, state } = makeDb()
     await ingestDocument(db, 'acct', { embeddingsApiKey: null }, doc)
     expect(h.embedTexts).not.toHaveBeenCalled()
-    expect(state.inserted![0].embedding).toBeNull()
+    // the column is left out, not sent as null: a database without pgvector does not have it
+    expect(state.inserted![0]).not.toHaveProperty('embedding')
   })
 
   it('never indexes a draft (and clears any old chunks)', async () => {
@@ -255,7 +256,7 @@ describe('ingestDocument', () => {
     const { db, state } = makeDb()
     await expect(ingestDocument(db, 'acct', { embeddingsApiKey: 'k' }, doc)).rejects.toThrow('rate limited')
     expect(state.inserted).toHaveLength(1)
-    expect(state.inserted![0].embedding).toBeNull()
+    expect(state.inserted![0]).not.toHaveProperty('embedding')
   })
 
   it('passes the embeddings URL and model through', async () => {

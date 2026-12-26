@@ -27,7 +27,7 @@ vi.mock("@/lib/auth/account", () => ({
   },
   toErrorResponse: (err: unknown) => new Response(JSON.stringify({ error: String((err as Error).message) }), { status: (err as { status?: number }).status ?? 500 }),
 }));
-vi.mock("@/lib/flows/admin-client", () => ({ supabaseAdmin: () => (h.db as FakeDb).client() }));
+vi.mock("@/lib/postgres/db", () => ({ createAdminPgDb: () => (h.db as FakeDb).client() }));
 vi.mock("@/lib/rate-limit-shared", () => ({
   checkSharedRateLimit: async (key: string) => {
     h.sharedKeys.push(key);

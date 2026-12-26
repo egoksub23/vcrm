@@ -17,7 +17,7 @@ vi.mock('@/lib/auth/account', () => ({
   toErrorResponse: (e: unknown) =>
     e instanceof Denied ? Response.json({ error: e.message }, { status: 403 }) : Response.json({ error: 'boom' }, { status: 500 }),
 }))
-vi.mock('@/lib/automations/admin-client', () => ({ supabaseAdmin: () => ({ admin: true }) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({ admin: true }) }))
 vi.mock('@/lib/tickets/comment-write', async () => {
   const actual = await vi.importActual<typeof import('@/lib/tickets/comment-write')>('@/lib/tickets/comment-write')
   return { ...actual, postTicketComment: h.postTicketComment }

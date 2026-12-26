@@ -14,6 +14,7 @@ import {
   envelopesIncluded,
   envelopeToRow,
   mergeNewestFirst,
+  type Mergeable,
   type EnvelopeListRaw,
 } from "@/lib/sign/client/list-merge";
 
@@ -115,7 +116,7 @@ export async function POST(request: Request) {
       envRows = ((envRes.data as EnvelopeListRaw[] | null) ?? []).map(envelopeToRow);
     }
 
-    const page = mergeNewestFirst((docData as unknown[]) ?? [], envRows, want);
+    const page = mergeNewestFirst((docData as Mergeable[] | null) ?? [], envRows, want);
 
     // Counts
     const withEnvelopes = envelopesIncluded(f);

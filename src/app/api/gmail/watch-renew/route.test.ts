@@ -12,8 +12,9 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(async () => ({ error: null })),
 }))
 
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
+    rpc: h.rpc,
     from: (table: string) => {
       const chain: Record<string, unknown> = {}
       const rec = (fn: string) => (...args: unknown[]) => (h.filters.push({ fn, args }), chain)
@@ -24,7 +25,6 @@ vi.mock('@supabase/supabase-js', () => ({
     },
   }),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ rpc: h.rpc }) }))
 vi.mock('@/lib/platform/active', () => ({ suspendedAccountIds: async () => new Set<string>() }))
 vi.mock('@/lib/gmail/token', () => ({ getValidAccessToken: async () => 'tok' }))
 vi.mock('@/lib/gmail/gmail-api', () => ({ watchMailbox: (...a: unknown[]) => h.watch(...a) }))

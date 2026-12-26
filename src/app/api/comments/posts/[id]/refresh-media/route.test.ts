@@ -7,7 +7,7 @@ vi.mock('@/lib/auth/account', async (importOriginal) => ({
   getCurrentAccount: h.getCurrentAccount,
   toErrorResponse: () => Response.json({ error: 'auth failed' }, { status: 401 }),
 }))
-vi.mock('@/lib/flows/admin-client', () => ({ supabaseAdmin: () => ({ admin: true }) }))
+vi.mock('@/lib/postgres/db', () => ({ createAdminPgDb: () => ({ admin: true }) }))
 vi.mock('@/lib/comments/refresh-post-media', () => ({ refreshPostMedia: h.refresh }))
 vi.mock('@/lib/rate-limit', () => ({ checkRateLimit: h.limit, rateLimitResponse: () => Response.json({ error: 'slow down' }, { status: 429 }) }))
 

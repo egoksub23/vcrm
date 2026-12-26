@@ -5,6 +5,7 @@ import {
   SETTINGS_SECTIONS,
   canSeeSection,
   resolveSection,
+  resolveSlaView,
   resolveTeamView,
   visibleSections,
 } from "./settings-sections";
@@ -57,8 +58,9 @@ describe("settings sections and capabilities", () => {
     expect(resolveSection("sla")).toBe("sla");
     expect(canSeeSection("sla", holds())).toBe(false);
     expect(canSeeSection("sla", holds("sla.configure"))).toBe(true);
-    // The conversation response-time section stays open to everyone in Settings.
-    expect(canSeeSection("response-time", holds())).toBe(true);
+    // Response time is a tab of this section now: old links open it there.
+    expect(resolveSection("response-time")).toBe("sla");
+    expect(resolveSlaView("response-time", null)).toBe("response-time");
   });
 
   it("registers Incidents in the workspace group behind incidents.manage", () => {
@@ -76,6 +78,12 @@ describe("settings sections and capabilities", () => {
     expect(canSeeSection("api", holds("api.manage"))).toBe(true);
   });
 
+  it("hides Halo AI without ai.configure", () => {
+    expect(canSeeSection("ai", holds())).toBe(false);
+    expect(canSeeSection("ai", holds("ai.use"))).toBe(false);
+    expect(canSeeSection("ai", holds("ai.configure"))).toBe(true);
+  });
+
   it("keeps every other section visible to anyone who can open Settings", () => {
     const rest = SETTINGS_SECTIONS.filter(
       (s) =>
@@ -88,7 +96,8 @@ describe("settings sections and capabilities", () => {
         s !== "incidents" &&
         s !== "sign" &&
         s !== "compliance" &&
-        s !== "workspace",
+        s !== "workspace" &&
+        s !== "ai",
     );
     for (const s of rest) expect(canSeeSection(s, holds())).toBe(true);
     expect(visibleSections(holds())).toEqual(rest);
@@ -97,7 +106,7 @@ describe("settings sections and capabilities", () => {
   it("shows everything to someone who holds all the gating capabilities", () => {
     expect(
       visibleSections(
-        holds("roles.manage", "api.manage", "audit.view", "approvals.review", "jira.connect", "sla.configure", "incidents.manage", "sign.settings", "compliance.manage", "settings.workspace"),
+        holds("roles.manage", "api.manage", "audit.view", "approvals.review", "jira.connect", "sla.configure", "incidents.manage", "sign.settings", "compliance.manage", "settings.workspace", "ai.configure"),
       ),
     ).toEqual([
       ...SETTINGS_SECTIONS,

@@ -284,7 +284,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Account-picker — validate the requested account is in the user's known list.
         if (typeof req.active_account_id === "string") {
           const allowed =
-            token.accounts?.some((a) => a.id === req.active_account_id) ||
+            (token.accounts as AccountSummary[] | undefined)?.some((a) => a.id === req.active_account_id) ||
             token.active_account_id === req.active_account_id;
           if (allowed) {
             token.active_account_id = req.active_account_id;

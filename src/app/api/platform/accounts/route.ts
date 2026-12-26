@@ -87,8 +87,8 @@ export async function POST(request: Request) {
 
     // INSERT into auth.users directly — the handle_new_user trigger fires
     // and builds the account + owner profile synchronously.
-    // Pass objects directly (not JSON.stringify + ::jsonb) so postgres.js sends
-    // them with the JSONB type OID, which the enforce_invite_only_signup trigger
+    // sql.json (not JSON.stringify + ::jsonb) makes postgres.js send the objects
+    // with the JSONB type OID, which the enforce_invite_only_signup trigger
     // reads via raw_app_meta_data ->> 'provisioned'.
     const metaObj = { full_name: ownerName ?? companyName };
     const appMetaObj = { provisioned: true };
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
         gen_random_uuid(),
         '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated', ${ownerEmail},
-        NOW(), ${metaObj}, ${appMetaObj},
+        NOW(), ${sql.json(metaObj)}, ${sql.json(appMetaObj)},
         NOW(), NOW(), false, false
       )
       RETURNING id

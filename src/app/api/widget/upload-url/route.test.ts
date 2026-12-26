@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useStorageDouble } from '@/test/storage'
+
 const createSignedUploadUrl = vi.fn()
 const owned = vi.fn()
 
@@ -10,7 +12,7 @@ vi.mock('@/lib/widget/visitor-auth', async () => {
     authenticateVisitorRequest: vi.fn(async () => ({
       ok: true,
       ctx: {
-        admin: { storage: { from: () => ({ createSignedUploadUrl }) } },
+        admin: {},
         visitorId: 'visitor-1',
         accountId: 'acc-1',
         contactId: 'contact-1',
@@ -44,6 +46,7 @@ const valid = {
 
 beforeEach(() => {
   createSignedUploadUrl.mockReset()
+  useStorageDouble({ from: () => ({ createSignedUploadUrl }) })
   owned.mockReset()
   owned.mockResolvedValue({ id: 'conv-1', account_id: 'acc-1', contact_id: 'contact-1', status: 'open' })
   createSignedUploadUrl.mockImplementation(async (path: string) => ({

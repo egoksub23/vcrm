@@ -23,7 +23,7 @@ const h = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("./admin-client", () => {
+vi.mock("@/lib/postgres/db", () => {
   const { state } = h;
 
   function resolve(ops: {
@@ -108,7 +108,7 @@ vi.mock("./admin-client", () => {
   }
 
   return {
-    supabaseAdmin: () => ({
+    createAdminPgDb: () => ({
       from: (t: string) => {
         state.fromCalls.push(t);
         return builder(t);

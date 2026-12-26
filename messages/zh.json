@@ -93,6 +93,7 @@
     "incidentsChannels": "通知渠道与邮件接收",
     "incidentsDashboard": "仪表板",
     "incidentsCategories": "类别",
+    "incidentsSeverities": "严重程度",
     "incidentsRecords": "记录保存"
   },
   "Header": {
@@ -253,6 +254,7 @@
       "filterUnassigned": "未分配",
       "filterOthers": "其他",
       "filterUnread": "未读",
+      "filterUnreplied": "未回复",
       "filterOpen": "待处理",
       "filterPending": "挂起",
       "filterClosed": "已关闭",
@@ -447,6 +449,7 @@
       "noSoundDetected": "未检测到声音。请在下方选择其他麦克风。",
       "microphoneLost": "麦克风已断开连接，录音已丢弃。",
       "draftWithAI": "用 AI 起草回复",
+      "aiDraftLabel": "AI 草稿",
       "addCaption": "添加说明文字…",
       "removeAttachment": "移除附件",
       "moreActions": "更多",
@@ -546,7 +549,13 @@
       "reopenedByCustomer": "已重新打开——客户再次发来消息",
       "reopenNote": "备注",
       "note": "关闭备注",
-      "teamOnly": "仅您的团队可见"
+      "teamOnly": "仅您的团队可见",
+      "assignedToBy": "由 {actor} 分配给 {target}",
+      "assignedTo": "已分配给 {target}",
+      "assignedBy": "由 {actor} 分配",
+      "assigned": "已分配",
+      "unassignedBy": "由 {actor} 取消分配",
+      "unassigned": "已取消分配"
     },
     "closeDialog": {
       "title": "关闭对话",
@@ -3821,7 +3830,9 @@
       "integrations": "集成",
       "sla": "SLA 与营业时间",
       "incidents": "事件",
-      "compliance": "合规"
+      "compliance": "合规",
+      "ai": "Halo AI",
+      "sign": "Secure Sign"
     },
     "groups": {
       "account": "账户",
@@ -7161,6 +7172,8 @@
     "createDialog": {
       "title": "创建频道",
       "description": "频道是团队交流的地方。围绕某个主题命名，方便大家查找。",
+      "iconLabel": "图标（可选）",
+      "iconNone": "无图标（默认 #）",
       "nameLabel": "名称",
       "namePlaceholder": "例如：product-launch",
       "topicLabel": "描述（可选）",
@@ -7198,6 +7211,9 @@
       "edited": "（已编辑）",
       "replyInThread": "在讨论串中回复",
       "quoteReply": "引用并回复",
+      "translate": "翻译消息",
+      "translateHide": "隐藏翻译",
+      "translationLabel": "翻译：",
       "replyCount": "{count, plural, =1 {# 条回复} other {# 条回复}}",
       "lastReply": "最后回复 {time}",
       "pin": "置顶",
@@ -7468,7 +7484,15 @@
       "tooShort": "请继续输入…（至少 2 个字符）",
       "noResults": "无匹配结果",
       "unknownAuthor": "未知",
-      "directMessage": "私信"
+      "directMessage": "私信",
+      "chipInLabel": "所在频道",
+      "chipFromLabel": "发送者",
+      "chipIn": "频道：#{name}",
+      "chipFrom": "来自：{name}",
+      "chipHas_links": "包含：链接",
+      "chipHas_files": "包含：文件",
+      "chipHas_mentions": "包含：提及",
+      "removeChip": "移除筛选"
     },
     "archivedChannelsDialog": {
       "title": "已归档频道",
@@ -12185,7 +12209,17 @@
       "confirmAmendTitle": "将此次拒绝改为“已批准”？",
       "confirmAmendBody": "孩子的 eKYC 状态将变为“已验证”。家长已就此次拒绝收到电子邮件，Halo 不会再向其发送其他消息。Halo 无法撤销此操作。",
       "confirmAmend": "是，修改并批准",
-      "doneAmended": "已修改。该检查现为“已批准”，孩子的 eKYC 状态为“已验证”。"
+      "doneAmended": "已修改。该检查现为“已批准”，孩子的 eKYC 状态为“已验证”。",
+      "amendRejectTitle": "撤回此批准",
+      "amendRejectIntro": "此检查已被批准。如果批准有误，管理员可以将其改为“已拒绝”。必须填写备注。",
+      "amendRejectNoteLabel": "为什么要撤回？（必填）",
+      "amendRejectNotePlaceholder": "例如：上传了错误的证件，不应批准",
+      "amendRejectNoteRequired": "请说明撤回批准的原因。",
+      "amendRejectButton": "改为已拒绝",
+      "confirmAmendRejectTitle": "将此次批准改为“已拒绝”？",
+      "confirmAmendRejectBody": "孩子的 eKYC 状态将变为“已拒绝”。验证服务会向家长发送电子邮件。Halo 无法撤销此操作。",
+      "confirmAmendReject": "是，改为已拒绝",
+      "doneAmendedRejected": "已撤回。该检查现为“已拒绝”。"
     },
     "readOnlyShort": "只读",
     "resizePanel": "调整面板宽度",
@@ -13075,6 +13109,15 @@
         "told": "已通知：{roles}。",
         "toldNobody": "学校办公室已收到。目前还没有自动通知任何人。",
         "photoFailed": "未添加。请告知学校办公室。"
+      },
+      "bodyMap": {
+        "front": "正面",
+        "back": "背面",
+        "tapToMark": "点按以标记受伤部位",
+        "removeMarker": "移除标记 {n}",
+        "markerNote": "添加备注（可选）",
+        "addMarkerPhoto": "为此部位添加照片",
+        "noMarkers": "尚未标记任何部位。请点按上方的图。"
       }
     },
     "dashboard": {

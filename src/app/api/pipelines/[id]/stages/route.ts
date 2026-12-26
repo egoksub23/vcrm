@@ -48,7 +48,7 @@ export async function PUT(request: Request, { params }: Params) {
     if (!pipeline) return NextResponse.json({ error: "not found" }, { status: 404 });
     const body = (await request.json().catch(() => null)) as { stages?: unknown[] } | null;
     if (!Array.isArray(body?.stages)) return NextResponse.json({ error: "stages array required" }, { status: 400 });
-    const { error } = await ctx.supabase.from("pipeline_stages").upsert(body.stages as object[], { onConflict: "id" });
+    const { error } = await ctx.supabase.from("pipeline_stages").upsert(body.stages as Record<string, unknown>[], { onConflict: "id" });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   } catch (err) {

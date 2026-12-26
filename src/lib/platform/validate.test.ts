@@ -7,7 +7,7 @@ describe("parseCreateTenant", () => {
     const r = parseCreateTenant({ companyName: " Acme Sdn Bhd ", ownerEmail: " Boss@Acme.COM " });
     expect(r).toEqual({
       ok: true,
-      value: { companyName: "Acme Sdn Bhd", ownerEmail: "boss@acme.com", ownerName: null, plan: null, seats: null },
+      value: { companyName: "Acme Sdn Bhd", ownerEmail: "boss@acme.com", ownerName: null, legalName: null, adminEmails: [], plan: null, seats: null, features: null },
     });
   });
 
@@ -22,8 +22,24 @@ describe("parseCreateTenant", () => {
     expect(r).toMatchObject({ ok: true, value: { ownerName: "Ann", plan: "pro", seats: 12 } });
   });
 
+  it("accepts a legal name, more admins (normalised, repeats dropped) and feature switches", () => {
+    const r = parseCreateTenant({
+      companyName: "Acme",
+      legalName: " Acme Holdings Sdn Bhd ",
+      ownerEmail: "a@b.co",
+      adminEmails: [" Two@B.co ", "two@b.co"],
+      features: { incidents: false },
+    });
+    expect(r).toMatchObject({
+      ok: true,
+      value: { legalName: "Acme Holdings Sdn Bhd", adminEmails: ["two@b.co"], features: { incidents: false } },
+    });
+  });
+
   it.each([
     [{}, /companyName/],
+    [{ companyName: "x", ownerEmail: "a@b.co", features: { teleport: true } }, /teleport|feature/i],
+    [{ companyName: "x", ownerEmail: "a@b.co", adminEmails: ["nope"] }, /not a valid email/],
     [{ companyName: "x" }, /ownerEmail/],
     [{ companyName: "x", ownerEmail: "nope" }, /ownerEmail/],
     [{ companyName: "x".repeat(121), ownerEmail: "a@b.co" }, /companyName/],

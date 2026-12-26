@@ -3,8 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 const rows = vi.hoisted(() => ({ inserted: [] as Record<string, unknown>[] }))
-vi.mock('./admin-client', () => ({
-  supabaseAdmin: () => ({
+vi.mock('@/lib/postgres/db', () => ({
+  createAdminPgDb: () => ({
     from: () => ({
       insert: async (r: Record<string, unknown>[]) => {
         rows.inserted = r

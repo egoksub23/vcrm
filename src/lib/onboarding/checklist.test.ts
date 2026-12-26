@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { SETTINGS_SECTIONS } from '@/components/settings/settings-sections'
+import { SETTINGS_SECTIONS, resolveSection } from '@/components/settings/settings-sections'
 import { computeOnboarding, ONBOARDING_STEPS, parseOnboardingFacts, summarizeOnboarding, type OnboardingFacts } from './checklist'
 
 const none: OnboardingFacts = {
@@ -30,7 +30,8 @@ describe('computeOnboarding', () => {
     for (const s of computeOnboarding(none)) {
       expect(s.href).toMatch(/^\/(settings\?tab=[a-z-]+|contacts|knowledge)$/)
       const tab = s.href.split('tab=')[1]
-      if (tab) expect(SETTINGS_SECTIONS as readonly string[]).toContain(tab)
+      // a tab may be an older name that now opens inside another section (quick-replies is in Chat settings)
+      if (tab && !(SETTINGS_SECTIONS as readonly string[]).includes(tab)) expect(resolveSection(tab), tab).not.toBe(resolveSection(null))
     }
   })
 })

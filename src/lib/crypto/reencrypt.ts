@@ -36,6 +36,8 @@ export const ENCRYPTED_COLUMNS: readonly EncryptedTable[] = [
   { table: 'jira_connection_secrets', pk: 'connection_id', columns: ['access_token_enc', 'refresh_token_enc'] },
   { table: 'web_widget_config', pk: 'id', columns: ['identity_secret_enc'] },
   { table: 'vircle_chat_config', pk: 'id', columns: ['signing_secret', 'api_token'] },
+  { table: 'telegram_config', pk: 'id', columns: ['bot_token_enc', 'webhook_secret_enc'] },
+  { table: 'line_config', pk: 'id', columns: ['channel_access_token_enc', 'channel_secret_enc'] },
   { table: 'sign_certificates', pk: 'id', columns: ['p12_enc', 'passphrase_enc'] },
   // a form field marked sensitive (migration 168): the answer, encrypted; the other rows of the table have NULL here
   { table: 'sign_answers', pk: 'id', columns: ['value_enc'] },
