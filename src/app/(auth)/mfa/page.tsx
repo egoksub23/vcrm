@@ -67,16 +67,27 @@ function MfaPageInner() {
 
     // Trusted device — auto-complete MFA without asking for a code.
     if (data.trustedDevice) {
-      await update({ mfaCompleted: true });
-      router.replace(next);
+      await finishSignIn();
       return;
     }
 
     setHasTotp(data.hasTotp);
-    if (!data.hasTotp) {
+    if (data.hasTotp) {
+      setMethod("totp");
+    } else {
       // No TOTP — auto-send email code.
       await doSendCode();
     }
+  }
+
+  // Refresh the session: the server unlocks it if it recorded this sign-in as passed.
+  async function finishSignIn() {
+    const updated = await update({});
+    if (!updated?.user || updated.user.mfaPending) {
+      setError("We could not finish signing you in. Please try again.");
+      return;
+    }
+    router.replace(next);
   }
 
   async function doSendCode() {
@@ -127,9 +138,7 @@ function MfaPageInner() {
         return;
       }
 
-      // Tell NextAuth to clear the mfaPending flag.
-      await update({ mfaCompleted: true });
-      router.replace(next);
+      await finishSignIn();
     } finally {
       setLoading(false);
     }

@@ -228,6 +228,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // If the workspace requires MFA, mark the session as pending.
           const mfaRequired = (user as { mfaRequired?: boolean }).mfaRequired ?? false;
           token.mfaPending = mfaRequired;
+          token.mfaChallenge = mfaRequired ? crypto.randomUUID() : undefined;
         }
         token.email = user.email ?? undefined;
 
@@ -268,11 +269,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       // Session update triggered by the account-picker or MFA completion.
       if (trigger === "update" && session && typeof session === "object") {
-        const req = session as { active_account_id?: unknown; mfaCompleted?: unknown };
+        const req = session as { active_account_id?: unknown };
 
-        // MFA completed — clear the pending flag.
-        if (req.mfaCompleted === true) {
-          token.mfaPending = false;
+        // The browser asks for this after the code page, but its word is not
+        // proof: clear the flag only if the server recorded this sign-in as passed.
+        if (token.mfaPending && token.sub && typeof token.mfaChallenge === "string") {
+          const { hasPassedChallenge } = await import("@/lib/mfa/challenge");
+          if (await hasPassedChallenge(token.sub, token.mfaChallenge)) {
+            token.mfaPending = false;
+            token.mfaChallenge = undefined;
+          }
         }
 
         // Account-picker — validate the requested account is in the user's known list.
@@ -298,6 +304,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       // Expose MFA pending state so middleware and pages can check it.
       session.user.mfaPending = token.mfaPending === true;
+      if (token.mfaPending) session.user.mfaChallenge = token.mfaChallenge as string | undefined;
       return session;
     },
   },

@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import { getPool } from "@/lib/postgres/client";
 import { generateOtp, storeOtp } from "@/lib/mfa/otp";
 import { sendOtpEmail } from "@/lib/email/mfa-email";
+import { checkSharedRateLimit } from "@/lib/rate-limit-shared";
+import { RATE_LIMITS } from "@/lib/rate-limit";
 
 export async function POST() {
   const session = await auth();
@@ -12,6 +14,11 @@ export async function POST() {
   }
   if (!session.user.mfaPending) {
     return NextResponse.json({ error: "MFA not required for this session" }, { status: 400 });
+  }
+
+  const limit = await checkSharedRateLimit(`mfaSendCode:${session.user.id}`, RATE_LIMITS.mfaSendCode);
+  if (!limit.success) {
+    return NextResponse.json({ error: "Too many codes requested. Please try again in a few minutes." }, { status: 429 });
   }
 
   const sql = getPool();

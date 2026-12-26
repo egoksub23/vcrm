@@ -40,7 +40,8 @@ export async function GET(
   const bucket = segments[0]
   if (!PUBLIC_BUCKETS.has(bucket)) {
     const session = await auth()
-    if (!session?.user?.id) {
+    // Image paths skip the proxy, so a sign-in still owing its second step is stopped here.
+    if (!session?.user?.id || session.user.mfaPending) {
       return new NextResponse('Unauthorized', { status: 401 })
     }
   }

@@ -6,7 +6,8 @@ import { sendSecurityAlertEmail } from "@/lib/email/mfa-email";
 /** DELETE — remove the user's TOTP device. */
 export async function DELETE() {
   const session = await auth();
-  if (!session?.user?.id || !session.user.email) {
+  // Not while the second step is still owed: a password alone must not be able to change it.
+  if (!session?.user?.id || !session.user.email || session.user.mfaPending) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

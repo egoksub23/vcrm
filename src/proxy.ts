@@ -2,6 +2,22 @@ import { auth } from "@/auth";
 import { NextResponse, type NextRequest } from "next/server";
 import { frameAncestors, readSessionToken } from "@/lib/incidents/intake/keys";
 
+/**
+ * All a session that still owes its second step may reach: the code page, the
+ * calls that page makes, and what the browser needs to finish or sign out.
+ * Exact paths, so managing an authenticator app (/api/auth/mfa/totp) stays shut.
+ */
+const MFA_PENDING_PATHS = new Set([
+  "/mfa",
+  "/api/auth/mfa/status",
+  "/api/auth/mfa/send-code",
+  "/api/auth/mfa/verify",
+  "/api/auth/session",
+  "/api/auth/csrf",
+  "/api/auth/providers",
+  "/api/auth/signout",
+]);
+
 export async function proxy(request: NextRequest) {
   // The coach's report page (/report/<token>) and the acknowledge page are opened by people with no Halo login, often inside another site's frame or a
   // phone web view where third-party cookies are blocked. They need no session and must not set a cookie, so they skip the session handling below.
@@ -20,8 +36,10 @@ export async function proxy(request: NextRequest) {
   // MFA pending — redirect to the verification page before anything else.
   if (user?.mfaPending) {
     const { pathname } = request.nextUrl;
-    // Let the MFA page and its API routes through.
-    if (!pathname.startsWith("/mfa") && !pathname.startsWith("/api/auth/mfa")) {
+    if (!MFA_PENDING_PATHS.has(pathname)) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ error: "Two-step verification required" }, { status: 401 });
+      }
       const url = request.nextUrl.clone();
       url.pathname = "/mfa";
       url.searchParams.set("next", pathname + (request.nextUrl.search ?? ""));

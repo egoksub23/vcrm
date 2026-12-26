@@ -8,7 +8,8 @@ import QRCode from "qrcode";
  *  Stores an unverified secret in the DB (overwrites any previous unverified one). */
 export async function GET() {
   const session = await auth();
-  if (!session?.user?.id || !session.user.email) {
+  // Not while the second step is still owed: a password alone must not be able to change it.
+  if (!session?.user?.id || !session.user.email || session.user.mfaPending) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

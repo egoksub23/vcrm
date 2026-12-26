@@ -18,7 +18,7 @@ export interface PlatformContext {
 
 export async function requirePlatformAdmin(): Promise<PlatformContext> {
   const session = await auth();
-  if (!session?.user?.id) throw new UnauthorizedError();
+  if (!session?.user?.id || session.user.mfaPending) throw new UnauthorizedError();
 
   const { data: isAdmin, error: rpcError } =
     await createPgDb(session.user.id).rpc("is_platform_admin");

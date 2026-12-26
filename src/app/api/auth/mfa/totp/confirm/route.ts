@@ -7,7 +7,8 @@ import { sendSecurityAlertEmail } from "@/lib/email/mfa-email";
 /** POST — confirm a TOTP setup by verifying the first code from the app. */
 export async function POST(request: Request) {
   const session = await auth();
-  if (!session?.user?.id || !session.user.email) {
+  // Not while the second step is still owed: a password alone must not be able to change it.
+  if (!session?.user?.id || !session.user.email || session.user.mfaPending) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

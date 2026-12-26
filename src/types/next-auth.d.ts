@@ -18,6 +18,8 @@ declare module "next-auth" {
       accounts?: AccountSummary[];
       /** True when the user has passed the password step but MFA is still required. */
       mfaPending?: boolean;
+      /** Names this sign-in while mfaPending. Not a secret: only the server can mark it as passed. */
+      mfaChallenge?: string;
     } & DefaultSession["user"];
   }
 }
@@ -28,5 +30,7 @@ declare module "next-auth/jwt" {
     accounts?: AccountSummary[];
     /** MFA state: true = password verified, MFA not yet complete. */
     mfaPending?: boolean;
+    /** Names this sign-in until its second step is passed (src/lib/mfa/challenge.ts). */
+    mfaChallenge?: string;
   }
 }

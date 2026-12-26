@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { getPool } from "@/lib/postgres/client";
 import { cookies } from "next/headers";
 import { verifyDeviceToken } from "@/lib/mfa/otp";
+import { passChallenge } from "@/lib/mfa/challenge";
 
 export async function GET() {
   const session = await auth();
@@ -19,6 +20,10 @@ export async function GET() {
   if (deviceToken) {
     const result = await verifyDeviceToken(sql, userId, deviceToken);
     if (result.valid) {
+      const { mfaPending, mfaChallenge: challenge, active_account_id: accountId } = session.user;
+      if (mfaPending && challenge) {
+        await passChallenge(sql, { userId, accountId, challenge, method: "trusted_device" });
+      }
       return NextResponse.json({ hasTotp: false, trustedDevice: true });
     }
   }

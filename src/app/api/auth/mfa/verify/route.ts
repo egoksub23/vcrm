@@ -3,11 +3,15 @@ import { auth } from "@/auth";
 import { getPool } from "@/lib/postgres/client";
 import { verifyOtp, generateDeviceToken, storeTrustedDevice } from "@/lib/mfa/otp";
 import { verifyTotp, decryptSecret } from "@/lib/mfa/totp";
+import { passChallenge } from "@/lib/mfa/challenge";
+import { checkSharedRateLimit } from "@/lib/rate-limit-shared";
+import { RATE_LIMITS } from "@/lib/rate-limit";
 import { cookies } from "next/headers";
 
 export async function POST(request: Request) {
   const session = await auth();
-  if (!session?.user?.id || !session.user.mfaPending) {
+  const challenge = session?.user?.mfaChallenge;
+  if (!session?.user?.id || !session.user.mfaPending || !challenge) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -23,6 +27,13 @@ export async function POST(request: Request) {
 
   const sql = getPool();
   const userId = session.user.id;
+
+  // Authenticator codes have no attempt counter of their own, and a new email
+  // code resets its counter, so bound the guesses per person across both.
+  const limit = await checkSharedRateLimit(`mfaVerify:${userId}`, RATE_LIMITS.mfaVerify);
+  if (!limit.success) {
+    return NextResponse.json({ error: "Too many attempts. Please try again in a few minutes." }, { status: 429 });
+  }
 
   let verified = false;
 
@@ -55,14 +66,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid code. Please try again." }, { status: 400 });
   }
 
-  // Log the successful MFA event.
+  // Unlocks this sign-in, and is the security log entry for it.
   const accountId = session.user.active_account_id;
-  if (accountId) {
-    await sql`
-      INSERT INTO security_events (user_id, account_id, event_type)
-      VALUES (${userId}, ${accountId}, 'mfa_verified')
-    `.catch(() => null);
-  }
+  await passChallenge(sql, { userId, accountId, challenge, method: method === "totp" ? "totp" : "email" });
 
   // Set trusted-device cookie if requested.
   if (remember && accountId) {

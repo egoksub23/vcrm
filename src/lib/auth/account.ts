@@ -134,6 +134,8 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   // Phase 1: read session from Auth.js instead of Supabase GoTrue.
   const session = await auth();
   if (!session?.user?.id) throw new UnauthorizedError();
+  // The proxy already stops these; paths it skips (….png) must not get past here.
+  if (session.user.mfaPending) throw new UnauthorizedError("Two-step verification required");
   const userId = session.user.id;
 
   // active_account_id is set by the account-picker when a user belongs to

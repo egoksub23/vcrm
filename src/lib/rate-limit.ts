@@ -125,6 +125,11 @@ export function rateLimitResponse(result: RateLimitResult): NextResponse {
 
 /** Preconfigured budgets, tweak here not at call sites. */
 export const RATE_LIMITS = {
+  /** Second-step codes tried at sign-in, per person, email and authenticator
+   *  together. A six-digit code is only as strong as this limit. */
+  mfaVerify: { limit: 10, windowMs: 15 * 60_000 },
+  /** Sign-in codes emailed, per person. */
+  mfaSendCode: { limit: 5, windowMs: 15 * 60_000 },
   /** Individual message send. 60/min per user = one per second
    *  sustained, comfortable for a live human typing. */
   send: { limit: 60, windowMs: 60_000 },
