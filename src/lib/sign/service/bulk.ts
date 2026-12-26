@@ -40,6 +40,7 @@ import { loadDocument, loadSettings, type SignCtx } from "./context";
 import { applyCopyList } from "./copy-recipients";
 import { createDraftFromTemplate, deleteDraft, setSigners, updateDraft, type DraftPatch } from "./drafts";
 import { SignError, raiseDatabaseError } from "./errors";
+import { parseVersionRow } from "./row-parse";
 import { sendDocument } from "./send";
 
 type Base = Omit<SignCtx, "accountId" | "userId">;
@@ -100,7 +101,7 @@ async function loadTemplateFacts(ctx: SignCtx, templateId: string) {
   if (!template.current_version_id) throw new SignError("template_has_no_version", "This template has no saved version yet.", 409);
   const v = await ctx.admin.from("sign_template_versions").select("*").eq("id", template.current_version_id).eq("account_id", ctx.accountId).maybeSingle();
   if (v.error || !v.data) raiseDatabaseError(v.error, "load template version");
-  return { template, version: v.data as SignTemplateVersionRow };
+  return { template, version: parseVersionRow(v.data as Record<string, unknown>) };
 }
 
 // ---- reading the list ---------------------------------------------------------------------------

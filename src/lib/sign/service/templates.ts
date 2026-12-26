@@ -21,6 +21,8 @@ import { loadDocument, type SignCtx } from "./context";
 import { prepareOrThrow } from "./drafts";
 import { SignError, raiseDatabaseError } from "./errors";
 import { refreshFormLists, resolveFormForSave } from "./lists";
+import { parseVersionRow } from "./row-parse";
+export { parseVersionRow } from "./row-parse";
 
 export interface TemplateRow {
   id: string;
@@ -66,7 +68,7 @@ async function loadVersion(ctx: SignCtx, id: string | null): Promise<SignTemplat
   if (!id) throw new SignError("template_has_no_version", "This template has no saved version yet.", 409);
   const { data, error } = await ctx.admin.from("sign_template_versions").select("*").eq("id", id).eq("account_id", ctx.accountId).maybeSingle();
   if (error || !data) raiseDatabaseError(error, "load template version");
-  return data as SignTemplateVersionRow;
+  return parseVersionRow(data as Record<string, unknown>);
 }
 
 async function assertCategoryId(ctx: SignCtx, categoryId: string | null | undefined): Promise<string | null> {
@@ -419,7 +421,7 @@ export async function listActiveTemplates(ctx: SignCtx): Promise<{ template: Tem
   if (templates.length === 0) return [];
   const v = await ctx.admin.from("sign_template_versions").select("*").eq("account_id", ctx.accountId).in("id", templates.map((x) => x.current_version_id as string));
   if (v.error) raiseDatabaseError(v.error, "list template versions");
-  const versions = new Map(((v.data ?? []) as SignTemplateVersionRow[]).map((x) => [x.id, x]));
+  const versions = new Map(((v.data ?? []) as Record<string, unknown>[]).map((x) => { const r = parseVersionRow(x); return [r.id, r]; }));
   return templates.flatMap((template) => {
     const version = versions.get(template.current_version_id as string);
     return version ? [{ template, version }] : [];

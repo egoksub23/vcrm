@@ -29,6 +29,7 @@ import { sha256Hex } from "../pdf/load";
 import { loadSettings, type SignCtx } from "../service/context";
 import { SignError, raiseDatabaseError } from "../service/errors";
 import { saveTemplateVersion } from "../service/templates";
+import { parseVersionRow } from "../service/row-parse";
 import type { SignTemplateVersionRow } from "../types";
 import { equalsAny } from "./fingerprint";
 import { ADDON_REGISTRY, compareVersions, getAddon, installableTemplates, type AddonManifest, type AddonRegistry, type AddonTemplateDef, type AddonTemplateShape } from "./index";
@@ -84,7 +85,7 @@ function shippedShapes(manifest: AddonManifest, def: AddonTemplateDef): AddonTem
 async function loadVersion(ctx: SignCtx, id: string): Promise<SignTemplateVersionRow> {
   const { data, error } = await ctx.admin.from("sign_template_versions").select("*").eq("id", id).eq("account_id", ctx.accountId).maybeSingle();
   if (error || !data) raiseDatabaseError(error, "load template version");
-  return data as SignTemplateVersionRow;
+  return parseVersionRow(data as Record<string, unknown>);
 }
 
 export async function updateAddon(ctx: SignCtx, key: string, opts: InstallOptions = {}): Promise<UpdateResult> {

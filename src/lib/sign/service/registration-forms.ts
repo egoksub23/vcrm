@@ -23,6 +23,7 @@ import { parseFormInput, type FormInput } from "../registration/validate";
 import { isFormMode, type SignRole, type SignTemplateVersionRow } from "../types";
 import type { SignCtx } from "./context";
 import { SignError, raiseDatabaseError } from "./errors";
+import { parseVersionRow } from "./row-parse";
 
 /** The same context with the signed-in person's own client, so the database checks the capability and records who changed a form. */
 export const withUserClient = (ctx: SignCtx, supabase: PgDb): SignCtx => ({ ...ctx, admin: supabase });
@@ -90,7 +91,7 @@ export async function loadTemplateStates(ctx: SignCtx, templateIds: string[]): P
   if (versionIds.length > 0) {
     const v = await ctx.admin.from("sign_template_versions").select("*").eq("account_id", ctx.accountId).in("id", versionIds);
     if (v.error) raiseDatabaseError(v.error, "load template versions");
-    for (const row of (v.data ?? []) as SignTemplateVersionRow[]) versions.set(row.id, row);
+    for (const row of (v.data ?? []) as Record<string, unknown>[]) { const r = parseVersionRow(row); versions.set(r.id, r); }
   }
   for (const x of templates) out.set(x.id, { name: x.name, status: x.status, version: x.current_version_id ? (versions.get(x.current_version_id) ?? null) : null });
   return out;
@@ -189,7 +190,7 @@ export async function formOptions(ctx: SignCtx): Promise<FormOptions> {
   if (templates.length > 0) {
     const v = await ctx.admin.from("sign_template_versions").select("*").eq("account_id", ctx.accountId).in("id", templates.map((x) => x.current_version_id as string));
     if (v.error) raiseDatabaseError(v.error, "list template versions");
-    for (const row of (v.data ?? []) as SignTemplateVersionRow[]) versions.set(row.id, row);
+    for (const row of (v.data ?? []) as Record<string, unknown>[]) { const r = parseVersionRow(row); versions.set(r.id, r); }
   }
   const g = await ctx.admin.from("tags").select("id, name, color, for_contacts").eq("account_id", ctx.accountId).eq("approval_status", "approved").is("deleted_at", null).order("name", { ascending: true }).limit(500);
   if (g.error) raiseDatabaseError(g.error, "list tags");

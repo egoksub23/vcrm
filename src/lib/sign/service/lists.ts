@@ -123,7 +123,7 @@ async function usedBy(ctx: SignCtx, key: string): Promise<ListUse[]> {
   if (templates.length === 0) return [];
   const v = await ctx.admin.from("sign_template_versions").select("id, form").eq("account_id", ctx.accountId).in("id", templates.map((x) => x.current_version_id as string));
   if (v.error) raiseDatabaseError(v.error, "load template versions");
-  const using = new Set(((v.data ?? []) as { id: string; form: FormDefinition | null }[]).filter((x) => x.form && referencedLists(x.form).includes(key)).map((x) => x.id));
+  const using = new Set(((v.data ?? []) as { id: string; form: unknown }[]).filter((x) => { const f = typeof x.form === "string" ? JSON.parse(x.form) : x.form; return f && referencedLists(f as FormDefinition).includes(key); }).map((x) => x.id));
   return templates.filter((x) => using.has(x.current_version_id as string)).map((x) => ({ id: x.id, name: x.name, status: x.status }));
 }
 

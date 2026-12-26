@@ -17,6 +17,7 @@ import { SIGN_LOCALES, isFormMode } from "../types";
 import { loadDocument, loadSettings, logEvent, type SignCtx } from "./context";
 import { assertAccountMembers } from "./countersign";
 import { SignError, raiseDatabaseError } from "./errors";
+import { parseVersionRow } from "./row-parse";
 import { resolveLinks } from "./links";
 import { refreshFormLists } from "./lists";
 import { assertMayChangePrivacy, assertMayEditDraft } from "./privacy";
@@ -169,7 +170,7 @@ export async function createDraftFromTemplate(ctx: SignCtx, args: DraftLinks & {
   if (!template.current_version_id) throw new SignError("template_has_no_version", "This template has no saved version yet.", 409);
   const v = await ctx.admin.from("sign_template_versions").select("*").eq("id", template.current_version_id).eq("account_id", ctx.accountId).maybeSingle();
   if (v.error || !v.data) raiseDatabaseError(v.error, "load template version");
-  const version = v.data as SignTemplateVersionRow;
+  const version = parseVersionRow(v.data as Record<string, unknown>);
 
   const [settings, category, checkedContact] = await Promise.all([loadSettings(ctx), assertCategory(ctx, args.categoryId ?? template.category_id), assertContact(ctx, args.contactId)]);
   const links = await resolveLinks(ctx, { contactId: checkedContact, ticketId: args.ticketId, dealId: args.dealId });
