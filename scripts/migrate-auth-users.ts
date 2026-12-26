@@ -14,6 +14,7 @@
 //   DATABASE_SSL               — set to "false" if local (optional)
 // ============================================================
 
+// @ts-expect-error — not an app dependency any more; install it by hand to run this one-off script.
 import { createClient } from '@supabase/supabase-js'
 import postgres from 'postgres'
 

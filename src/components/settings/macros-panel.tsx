@@ -105,7 +105,7 @@ function StepRow({
         {step.action === "set_status" ? (
           <Select
             value={step.value ?? "resolved"}
-            onValueChange={(v) => onChange({ ...step, value: v })}
+            onValueChange={(v) => onChange({ ...step, value: v ?? undefined })}
           >
             <SelectTrigger className="h-8 text-sm">
               <SelectValue />

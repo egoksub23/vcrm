@@ -1,7 +1,6 @@
 import type { PgDb } from '@/lib/postgres/db'
 import { createHmac } from "node:crypto";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { catchupStall, CATCHUP_STALL_MINUTES } from "./catchup";

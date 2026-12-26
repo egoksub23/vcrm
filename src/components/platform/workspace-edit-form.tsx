@@ -382,7 +382,7 @@ export function WorkspaceEditForm({ id }: { id: string }) {
           <CardContent className="space-y-3 p-6">
             <div>
               <h2 className="text-sm font-semibold text-foreground">Members</h2>
-              <p className="text-xs text-muted-foreground">Delete a member's login to revoke all access. Their history is preserved.</p>
+              <p className="text-xs text-muted-foreground">Delete a member&apos;s login to revoke all access. Their history is preserved.</p>
             </div>
             <div className="divide-y divide-border rounded-lg border border-border">
               {users.map((u) => (

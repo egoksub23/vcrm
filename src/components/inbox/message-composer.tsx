@@ -1564,19 +1564,16 @@ export function MessageComposer({
                 if (o) loadMacros();
               }}
             >
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
-                    macrosOpen
-                      ? "bg-primary/15 text-primary"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Wand2 className="h-3 w-3" />
-                  {t("macros")}
-                </button>
+              <PopoverTrigger
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
+                  macrosOpen
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Wand2 className="h-3 w-3" />
+                {t("macros")}
               </PopoverTrigger>
               <PopoverContent align="start" className="w-72 p-0">
                 <div className="border-b border-border px-3 py-2">

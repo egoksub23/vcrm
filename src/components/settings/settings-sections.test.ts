@@ -5,6 +5,7 @@ import {
   SETTINGS_SECTIONS,
   canSeeSection,
   resolveSection,
+  resolveSlaView,
   resolveTeamView,
   visibleSections,
 } from "./settings-sections";
@@ -57,8 +58,9 @@ describe("settings sections and capabilities", () => {
     expect(resolveSection("sla")).toBe("sla");
     expect(canSeeSection("sla", holds())).toBe(false);
     expect(canSeeSection("sla", holds("sla.configure"))).toBe(true);
-    // The conversation response-time section stays open to everyone in Settings.
-    expect(canSeeSection("response-time", holds())).toBe(true);
+    // Response time is a tab of this section now: old links open it there.
+    expect(resolveSection("response-time")).toBe("sla");
+    expect(resolveSlaView("response-time", null)).toBe("response-time");
   });
 
   it("registers Incidents in the workspace group behind incidents.manage", () => {

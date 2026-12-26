@@ -22,6 +22,7 @@
 //   npx tsx scripts/migrate-supabase-to-pg.ts --table contacts
 // ============================================================
 
+// @ts-expect-error — not an app dependency any more; install it by hand to run this one-off script.
 import { createClient } from '@supabase/supabase-js'
 import postgres from 'postgres'
 

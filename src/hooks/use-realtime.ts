@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useAccountSse, type SsePayload } from "@/hooks/use-account-sse";
 import type { Message, Conversation } from "@/types";
@@ -26,18 +26,15 @@ export function useRealtime({
   const { accountId } = useAuth();
   const [isConnected] = useState(true);
 
-  const onMessageRef = useRef(onMessageEvent);
-  const onConversationRef = useRef(onConversationEvent);
-  onMessageRef.current = onMessageEvent;
-  onConversationRef.current = onConversationEvent;
-
   const active = enabled && !!accountId;
 
+  // useAccountSse keeps the newest handler in a ref of its own, so these inline
+  // handlers neither go stale nor cause a re-subscription.
   useAccountSse(
     "messages",
     active
       ? (payload: SsePayload) => {
-          onMessageRef.current?.({
+          onMessageEvent?.({
             eventType: payload.eventType,
             new: payload.new as Message,
             old: payload.old as Partial<Message>,
@@ -51,7 +48,7 @@ export function useRealtime({
     "conversations",
     active
       ? (payload: SsePayload) => {
-          onConversationRef.current?.({
+          onConversationEvent?.({
             eventType: payload.eventType,
             new: payload.new as Conversation,
             old: payload.old as Partial<Conversation>,

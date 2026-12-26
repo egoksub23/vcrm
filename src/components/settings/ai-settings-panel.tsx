@@ -191,7 +191,7 @@ export function AiSettingsPanel() {
               <CardTitle>AI triage</CardTitle>
               <CardDescription>
                 When a new conversation arrives, the AI automatically suggests the best team
-                to handle it and applies relevant labels — based on the customer's first message.
+                to handle it and applies relevant labels — based on the customer&apos;s first message.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -245,7 +245,7 @@ export function AiSettingsPanel() {
             <CardHeader>
               <CardTitle>Reply language</CardTitle>
               <CardDescription>
-                Control whether AI replies follow the customer's language or stick to your
+                Control whether AI replies follow the customer&apos;s language or stick to your
                 workspace language.
               </CardDescription>
             </CardHeader>
@@ -253,7 +253,7 @@ export function AiSettingsPanel() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <Label htmlFor="lang-switch" className="text-sm font-medium">
-                    Match customer's language
+                    Match customer&apos;s language
                   </Label>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     When on, the AI replies in the same language the customer writes in.

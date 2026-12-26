@@ -46,9 +46,9 @@ export async function runAiTriage(
         .limit(5),
     ])
 
-    const teams: { id: string; name: string }[] = (teamsRes.data ?? []) as any
-    const tags: { id: string; name: string }[] = (tagsRes.data ?? []) as any
-    const msgs: { body: string; direction: string }[] = (messagesRes.data ?? []) as any
+    const teams = (teamsRes.data ?? []) as { id: string; name: string }[]
+    const tags = (tagsRes.data ?? []) as { id: string; name: string }[]
+    const msgs = (messagesRes.data ?? []) as { body: string; direction: string }[]
 
     if (msgs.length === 0) return none('no_messages')
 

@@ -224,7 +224,7 @@ function BenchmarksSection() {
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Benchmarks include only schools with at least 5 closed incidents. No school's data is identifiable.
+        Benchmarks include only schools with at least 5 closed incidents. No school&apos;s data is identifiable.
       </p>
     </section>
   );

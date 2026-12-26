@@ -356,8 +356,8 @@ export async function POST(request: Request) {
     // subscribe the *wrong* account, surfacing days later as a webhook
     // that never fires. Failing here names the mismatch instead.
     if (waba_id) {
-      let wabaNumbers
-      let wabaLookupSkipped = false
+      // Stays null when the lookup is skipped (see the catch below).
+      let wabaNumbers: Awaited<ReturnType<typeof listWabaPhoneNumbers>> | null = null
       try {
         wabaNumbers = await listWabaPhoneNumbers({
           wabaId: waba_id,
@@ -375,12 +375,11 @@ export async function POST(request: Request) {
         const isWameUnsupported = code === 100 || msg.includes('phone_numbers')
         if (isWameUnsupported) {
           console.warn('[whatsapp/config] WABA phone_numbers lookup skipped (WAME account):', waba_id, { code, msg: msg.slice(0, 120) })
-          wabaLookupSkipped = true
         } else {
           return metaFailure(err, 'waba_phone_numbers', metaCtx)
         }
       }
-      if (!wabaLookupSkipped && !phoneNumberBelongsToWaba(wabaNumbers!, phone_number_id)) {
+      if (wabaNumbers && !phoneNumberBelongsToWaba(wabaNumbers, phone_number_id)) {
         return NextResponse.json(
           {
             error: describeWabaPhoneMismatch(wabaNumbers, phone_number_id, waba_id),
