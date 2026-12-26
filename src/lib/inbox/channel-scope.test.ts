@@ -1,5 +1,27 @@
 import { describe, it, expect } from 'vitest'
-import { tabForChannel, unreadConversationCounts } from './channel-scope'
+import type { ChannelType } from '@/types'
+import en from '../../../messages/en.json'
+import ko from '../../../messages/ko.json'
+import ms from '../../../messages/ms.json'
+import zh from '../../../messages/zh.json'
+import { TAB_CHANNELS, tabForChannel, unreadConversationCounts } from './channel-scope'
+
+/** Every channel there is: a new one does not compile until it is added here. */
+const ALL: Record<ChannelType, true> = {
+  whatsapp: true, web_widget: true, messenger: true, instagram: true, email: true,
+  gmail: true, vircle_chat: true, telegram: true, line: true,
+}
+
+describe('every channel', () => {
+  it.each(Object.keys(ALL) as ChannelType[])('%s is listed in the Inbox and has a name in each language', (channel) => {
+    expect(TAB_CHANNELS[tabForChannel(channel)]).toContain(channel)
+    for (const { Inbox } of [en, ko, ms, zh]) {
+      for (const names of [Inbox.conversationList.channel, Inbox.messageThread.channel, Inbox.composer.channel]) {
+        expect(names[channel]).toBeTruthy()
+      }
+    }
+  })
+})
 
 describe('tabForChannel', () => {
   it('puts Gmail and Microsoft 365 under Emails and every other channel under Chats', () => {

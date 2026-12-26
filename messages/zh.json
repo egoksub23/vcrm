@@ -255,7 +255,9 @@
         "instagram": "Instagram",
         "email": "邮件",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "allPriorities": "所有优先级",
       "priority": {
@@ -335,7 +337,9 @@
         "instagram": "Instagram",
         "email": "邮件",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "awaitingResponseSince": "等待回复——客户于 {time} 发来消息",
       "priority": {
@@ -445,7 +449,9 @@
         "instagram": "Instagram",
         "email": "邮件",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "modeKnowledge": "知识",
       "macros": "宏",

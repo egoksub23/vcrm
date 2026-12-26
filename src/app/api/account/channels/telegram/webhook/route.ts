@@ -10,7 +10,9 @@ import { NextResponse, after } from 'next/server'
 
 import { createAdminPgDb } from '@/lib/postgres/db'
 import { trackInbound, type InboundOutcome } from '@/lib/channels/health'
+import { loadContent, previewText, type InboundDraft } from '@/lib/channels/inbound-content'
 import { decrypt } from '@/lib/whatsapp/encryption'
+import { describeTelegramMessage, type TelegramMessage } from '@/lib/telegram/inbound'
 import { findOrCreateConversation } from '@/lib/conversations/find-or-create'
 import { reopenClosedConversation } from '@/lib/conversations/reopen'
 import { runAutomationsForTrigger } from '@/lib/automations/engine'
@@ -21,21 +23,7 @@ import { sendInboxPushNotifications } from '@/lib/inbox/push-notify'
 
 interface TelegramUpdate {
   update_id: number
-  message?: {
-    message_id: number
-    from?: {
-      id: number
-      username?: string
-      first_name?: string
-      last_name?: string
-    }
-    chat: {
-      id: number
-      type: string
-    }
-    text?: string
-    date: number
-  }
+  message?: TelegramMessage
 }
 
 export async function POST(request: Request) {
@@ -61,7 +49,7 @@ async function processUpdate(secretHeader: string, rawBody: string) {
   // Find the account whose webhook secret matches this delivery
   const { data: configs, error: cfgError } = await admin
     .from('telegram_config')
-    .select('id, account_id, webhook_secret_enc, enabled, connected_by_user_id')
+    .select('id, account_id, bot_token_enc, webhook_secret_enc, enabled, connected_by_user_id')
 
   if (cfgError || !configs || configs.length === 0) return
 
@@ -94,32 +82,44 @@ async function processUpdate(secretHeader: string, rawBody: string) {
   }
 
   const message = update.message
-  if (!message || !message.text || !message.from) return
+  if (!message || !message.from) return
+  const draft = describeTelegramMessage(message)
+  if (!draft) return
 
   const accountId: string = matchedConfig.account_id
   const configOwnerUserId: string = matchedConfig.connected_by_user_id ?? accountId
 
-  await trackInbound(accountId, 'telegram', () => processMessage({ admin, accountId, configOwnerUserId, message }))
+  await trackInbound(accountId, 'telegram', () =>
+    processMessage({
+      admin,
+      accountId,
+      configOwnerUserId,
+      botTokenEnc: matchedConfig.bot_token_enc,
+      message,
+      draft,
+    }),
+  )
 }
-
-type TelegramMessage = NonNullable<TelegramUpdate['message']>
 
 async function processMessage({
   admin,
   accountId,
   configOwnerUserId,
+  botTokenEnc,
   message,
+  draft,
 }: {
   admin: ReturnType<typeof createAdminPgDb>
   accountId: string
   configOwnerUserId: string
+  botTokenEnc: string
   message: TelegramMessage
+  draft: InboundDraft
 }): Promise<InboundOutcome> {
-  if (!message.text || !message.from) return 'skipped'
+  if (!message.from) return 'skipped'
   const chatId = String(message.chat.id)
   const fromId = String(message.from.id)
   const senderName = [message.from.first_name, message.from.last_name].filter(Boolean).join(' ') || message.from.username || fromId
-  const text = message.text
 
   // Find or create contact by telegram_chat_id
   let contact = await findContactByTelegramChatId(admin, accountId, chatId)
@@ -176,6 +176,18 @@ async function processMessage({
 
   const tgMessageId = String(message.message_id)
 
+  // A repeat delivery must not fetch the file again.
+  if (draft.attachment) {
+    const { data: seen } = await admin
+      .from('messages')
+      .select('id')
+      .eq('conversation_id', conversation.id)
+      .eq('message_id', tgMessageId)
+      .maybeSingle()
+    if (seen) return 'skipped'
+  }
+  const content = await loadContent(draft, { accountId, accessToken: () => decrypt(botTokenEnc) })
+
   // Idempotent insert
   const { data: insertedRows, error: msgError } = await admin
     .from('messages')
@@ -183,8 +195,11 @@ async function processMessage({
       {
         conversation_id: conversation.id,
         sender_type: 'customer',
-        content_type: 'text',
-        content_text: text,
+        content_type: draft.contentType,
+        content_text: draft.contentText,
+        media_url: content.mediaUrl,
+        media_type: content.mediaType,
+        ...(content.mediaUrl && draft.animated ? { media_animated: true } : {}),
         message_id: tgMessageId,
         channel_type: 'telegram',
         status: 'delivered',
@@ -203,7 +218,7 @@ async function processMessage({
 
   await admin.rpc('bump_conversation_on_inbound', {
     p_conversation_id: conversation.id,
-    p_last_message_text: text,
+    p_last_message_text: previewText(draft),
     p_channel_type: 'telegram',
   })
 
@@ -215,7 +230,7 @@ async function processMessage({
     userId: configOwnerUserId,
     contactId: contact.id,
     conversationId: conversation.id,
-    message: { kind: 'text', text, meta_message_id: tgMessageId },
+    message: { kind: 'text', text: draft.customerText, meta_message_id: tgMessageId },
     isFirstInboundMessage: isFirstInbound,
   })
   const flowConsumed = flowResult.consumed
@@ -232,11 +247,11 @@ async function processMessage({
       accountId,
       triggerType,
       contactId: contact.id,
-      context: { message_text: text, conversation_id: conversation.id },
+      context: { message_text: draft.customerText, conversation_id: conversation.id },
     }).catch((err: unknown) => console.error('[telegram/webhook] automation dispatch failed:', err))
   }
 
-  if (!flowConsumed && text.trim()) {
+  if (!flowConsumed && draft.customerText.trim()) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -250,8 +265,8 @@ async function processMessage({
     conversation_id: conversation.id,
     contact_id: contact.id,
     message_id: tgMessageId,
-    content_type: 'text',
-    text,
+    content_type: draft.contentType,
+    text: draft.contentText,
   })
 
   sendInboxPushNotifications({
@@ -259,10 +274,10 @@ async function processMessage({
     conversationId: conversation.id,
     contactName: contact.name ?? null,
     contactPhone: contact.phone ?? null,
-    messageText: text,
+    messageText: previewText(draft),
   }).catch((err: unknown) => console.error('[telegram/webhook] push notify failed:', err))
 
-  return 'stored'
+  return content.lostAttachment ? { failed: 'attachment_not_fetched' } : 'stored'
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -255,7 +255,9 @@
         "instagram": "Instagram",
         "email": "이메일",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "allPriorities": "모든 우선순위",
       "priority": {
@@ -335,7 +337,9 @@
         "instagram": "Instagram",
         "email": "이메일",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "awaitingResponseSince": "답변 대기 중 — 고객이 {time} 메시지를 보냈습니다",
       "priority": {
@@ -445,7 +449,9 @@
         "instagram": "Instagram",
         "email": "이메일",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "modeKnowledge": "지식",
       "macros": "매크로",

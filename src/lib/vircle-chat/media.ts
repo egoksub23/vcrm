@@ -10,7 +10,7 @@
 // is followed on a redirect, and the body is read only up to the size limit.
 // ============================================================
 
-import { MEDIA_MAX_BYTES } from '@/lib/storage/upload-media'
+import { readCapped } from '@/lib/media/read-capped'
 import { pinnedFetch } from '@/lib/net/safe-fetch'
 import { mirrorInboundMedia, normalizeMimeType, type MirrorStorage } from '@/lib/whatsapp/mirror-inbound-media'
 
@@ -39,25 +39,8 @@ export async function downloadGatewayFile(args: {
 }): Promise<{ buffer: Buffer; contentType: string }> {
   const res = await pinnedFetch(args.downloadUrl, { signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Gateway file download failed: ${res.status}`)
-  const declared = Number(res.headers.get('content-length'))
-  if (Number.isFinite(declared) && declared > MEDIA_MAX_BYTES) throw new Error('Gateway file is over the size limit')
-
-  const reader = res.body?.getReader()
-  if (!reader) throw new Error('Gateway file has no body')
-  const chunks: Uint8Array[] = []
-  let total = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    total += value.byteLength
-    if (total > MEDIA_MAX_BYTES) {
-      await reader.cancel().catch(() => undefined)
-      throw new Error('Gateway file is over the size limit')
-    }
-    chunks.push(value)
-  }
   return {
-    buffer: Buffer.concat(chunks),
+    buffer: await readCapped(res, 'Gateway file'),
     contentType: res.headers.get('content-type') || 'application/octet-stream',
   }
 }

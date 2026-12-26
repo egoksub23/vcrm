@@ -255,7 +255,9 @@
         "instagram": "Instagram",
         "email": "E-mel",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "allPriorities": "Semua keutamaan",
       "priority": {
@@ -335,7 +337,9 @@
         "instagram": "Instagram",
         "email": "E-mel",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "awaitingResponseSince": "Menunggu balasan — pelanggan menghantar mesej {time}",
       "priority": {
@@ -445,7 +449,9 @@
         "instagram": "Instagram",
         "email": "E-mel",
         "gmail": "Gmail",
-        "vircle_chat": "Vircle Chat"
+        "vircle_chat": "Vircle Chat",
+        "telegram": "Telegram",
+        "line": "LINE"
       },
       "modeKnowledge": "Pengetahuan",
       "macros": "Makro",
