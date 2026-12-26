@@ -56,7 +56,8 @@ export function issue(o: IssueOptions): Party {
   const pair = rsaKey(o.bits ?? 2048, o.slot ?? o.commonName);
   const cert = forge.pki.createCertificate();
   cert.publicKey = pair.publicKey;
-  cert.serialNumber = "0" + forge.util.bytesToHex(forge.random.getBytesSync(8));
+  // Starts with 01, like the product's own (p12.ts): a random first byte of 00 is rewritten when the certificate is read back, which breaks its signature.
+  cert.serialNumber = "01" + forge.util.bytesToHex(forge.random.getBytesSync(8));
   const from = o.notBefore ?? new Date(Date.now() - 2 * DAY);
   cert.validity.notBefore = from;
   cert.validity.notAfter = o.notAfter ?? new Date(from.getTime() + 365 * DAY);
