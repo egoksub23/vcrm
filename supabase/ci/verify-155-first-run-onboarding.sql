@@ -103,10 +103,25 @@ BEGIN
   END IF;
   SELECT account_id INTO mAcct FROM profiles WHERE user_id = uM;
   UPDATE profiles SET account_id = a, account_role = 'agent' WHERE user_id = uM;
-  DELETE FROM accounts WHERE id = mAcct;
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = mAcct LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   SELECT account_id INTO mAcct FROM profiles WHERE user_id = uV;
   UPDATE profiles SET account_id = a, account_role = 'viewer' WHERE user_id = uV;
-  DELETE FROM accounts WHERE id = mAcct;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = mAcct LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF (pg_temp.run(uA, format($q$SELECT public.onboarding_status(%L)::text$q$, a))::jsonb ->> 'has_team') <> 'true' THEN
     RAISE EXCEPTION 'FAIL a second member did not count as the team';
   END IF;

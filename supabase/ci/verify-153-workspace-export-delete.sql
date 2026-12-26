@@ -92,10 +92,25 @@ BEGIN
   -- uM joins A as an agent (their personal workspace goes), uC joins B
   SELECT account_id INTO mAcct FROM profiles WHERE user_id = uM;
   UPDATE profiles SET account_id = a, account_role = 'agent' WHERE user_id = uM;
-  DELETE FROM accounts WHERE id = mAcct;
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = mAcct LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   SELECT account_id INTO mAcct FROM profiles WHERE user_id = uC;
   UPDATE profiles SET account_id = b, account_role = 'agent' WHERE user_id = uC;
-  DELETE FROM accounts WHERE id = mAcct;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = mAcct LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   -- ------------------------------------------------------------
   -- Seed workspace A across the tables most likely to block a delete
@@ -119,6 +134,13 @@ BEGIN
   INSERT INTO business_hours_schedules (account_id, name, timezone, weekly) VALUES (a, 'Office', 'UTC', '{"1":[{"start":"09:00","end":"17:00"}],"2":[],"3":[],"4":[],"5":[],"6":[],"7":[]}'::jsonb) RETURNING id INTO schedA;
   INSERT INTO ticket_sla_policies (account_id, name, conditions, first_response_minutes, resolution_minutes, schedule_id)
     VALUES (a, 'P1', '{}'::jsonb, 30, 240, schedA);
+
+  -- an incident filed under the workspace's own standard (incidents -> incident_standards is NO ACTION)
+  INSERT INTO incident_standards (slug, name, is_system, account_id) VALUES ('verify-153-' || a, 'Own standard', false, a);
+  INSERT INTO incident_type_catalogue (standard_id, code, name) SELECT id, 'v153', 'Own type' FROM incident_standards WHERE account_id = a;
+  INSERT INTO incident_severity_levels (standard_id, slug, label, color) SELECT id, 'P3', 'P3', 'gray' FROM incident_standards WHERE account_id = a;
+  INSERT INTO incidents (account_id, incident_number, title, incident_type, standard_id)
+    VALUES (a, 153001, 'I', 'v153', (SELECT id FROM incident_standards WHERE account_id = a));
 
   -- a custom role whose capability changes were logged, by a member (append-only log, FK to the role and to the login)
   INSERT INTO account_roles (account_id, name, base_role, created_by) VALUES (a, 'Support lead', 'agent', uM) RETURNING id INTO roleA;
@@ -383,7 +405,9 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM information_schema.columns k WHERE k.table_schema = 'public' AND k.table_name = c.relname AND k.column_name = 'account_id')
      AND c.relname NOT IN (SELECT child FROM public.workspace_export_children())
      AND c.relname NOT IN ('accounts', 'capability_catalogue', 'comment_webhook_events', 'cron_heartbeats', 'platform_admins',
-                           'platform_settings', 'rate_limit_buckets', 'role_capability_defaults');
+                           'platform_settings', 'rate_limit_buckets', 'role_capability_defaults',
+                           -- a person's logins and one-time codes, not a workspace's data: they go with the login
+                           'oauth_accounts', 'verification_tokens', 'mfa_otp_codes');
   IF v_res IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL table(s) with no account_id that are neither a listed child nor reviewed as not tenant data: %. Add them to workspace_export_children() (and check delete cascades) or to this list.', v_res;
   END IF;
@@ -392,7 +416,11 @@ BEGIN
     FROM information_schema.columns c
     JOIN information_schema.tables x ON x.table_schema = c.table_schema AND x.table_name = c.table_name AND x.table_type = 'BASE TABLE'
    WHERE c.table_schema = 'public' AND c.column_name = 'account_id'
-     AND c.table_name NOT IN ('audit_log', 'role_capability_log', 'messages', 'workspace_deletions')
+     AND c.table_name NOT IN ('audit_log', 'role_capability_log', 'messages', 'workspace_deletions',
+                              -- go with their share link or data room, which cascade from the workspace
+                              'share_link_secrets', 'data_room_secrets',
+                              -- a person's sign-in history: it goes with the login, and forgets the workspace (SET NULL)
+                              'security_events')
      AND NOT EXISTS (
        SELECT 1 FROM pg_constraint k
         WHERE k.conrelid = ('public.' || c.table_name)::regclass AND k.contype = 'f'
@@ -406,7 +434,10 @@ BEGIN
    WHERE k.contype = 'f' AND k.connamespace = 'public'::regnamespace AND k.confdeltype IN ('a', 'r')
      AND k.confrelid::regclass::text NOT LIKE 'auth.%'
      AND k.conname NOT IN ('deals_conversation_id_fkey', 'deals_stage_id_fkey', 'incident_escalation_policies_schedule_id_fkey',
-                           'ticket_sla_policies_schedule_id_fkey', 'tickets_resolution_id_fkey');
+                           'ticket_sla_policies_schedule_id_fkey', 'tickets_resolution_id_fkey',
+                           -- NO ACTION, and both ends go in the one cascade: proven with rows by 162 and 165 (sign documents), 183 (compliance
+                           -- cases) and the incident above
+                           'sign_templates_category_fk', 'sign_documents_category_fk', 'compliance_requests_type_fk', 'incidents_standard_id_fkey');
   IF v_res IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL new restrictive foreign key(s) between tables: %. Decide how a workspace deletion gets past it (delete_workspace_data) and add it to this list.', v_res;
   END IF;

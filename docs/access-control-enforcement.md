@@ -158,6 +158,8 @@ The verify script fails on any write policy that still tests `is_account_member(
 - `ticket_attachments.ticket_attachments_delete`
 <!-- allow-list:end -->
 
+Later migrations added three that the script also allows: `incidents_delete` (116, the owner only) and `sign_documents_update` and `sign_documents_delete` (176: `sign.send`, and for a private draft its author or an admin).
+
 Reason: editing or removing another person's note or attachment is a moderation power with no capability of its own in the catalogue, and inventing one (`contacts.moderate-notes`) would add a switch nobody asked for. Default behaviour is identical (Owner and Admin). If you want them delegable, add a capability and replace `is_account_member(account_id, 'admin')` in those three policies.
 
 Not touched: storage bucket policies (chat-media and others).

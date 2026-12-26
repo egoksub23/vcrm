@@ -87,7 +87,15 @@ BEGIN
   END IF;
   UPDATE profiles SET account_id = a, account_role = 'admin' WHERE user_id = admin_a;
   UPDATE profiles SET account_id = a, account_role = 'agent' WHERE user_id IN (agent_a, agent2_a);
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, agent_a, agent2_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, agent_a, agent2_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   -- ---------------------------------------------------------
   -- 1. Capability catalogue: seeded, default owner+admin only
@@ -326,8 +334,8 @@ BEGIN
   -- ---------------------------------------------------------
   -- 14. Storage bucket
   -- ---------------------------------------------------------
-  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'sembang-files' AND public = false AND file_size_limit = 16777216) THEN
-    RAISE EXCEPTION 'FAIL 14a sembang-files bucket missing or not private/16MB';
+  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'sembang-files' AND public = false AND file_size_limit = 262144000) THEN
+    RAISE EXCEPTION 'FAIL 14a sembang-files bucket missing or not private/250MB (234)';
   END IF;
 
   -- ---------------------------------------------------------
@@ -376,7 +384,14 @@ BEGIN
   -- ---------------------------------------------------------
   -- 17. Deleting an account cascades cleanly
   -- ---------------------------------------------------------
-  DELETE FROM accounts WHERE id = a;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = a LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF EXISTS (SELECT 1 FROM sembang_channels WHERE account_id = a)
      OR EXISTS (SELECT 1 FROM sembang_channel_members WHERE account_id = a)
      OR EXISTS (SELECT 1 FROM sembang_messages WHERE account_id = a) THEN

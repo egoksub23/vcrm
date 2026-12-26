@@ -100,7 +100,15 @@ BEGIN
   UPDATE profiles SET account_id = a, account_role = 'admin'  WHERE user_id IN (admin_a, admin2_a);
   UPDATE profiles SET account_id = a, account_role = 'agent'  WHERE user_id IN (agent_a, agent2_a);
   UPDATE profiles SET account_id = a, account_role = 'viewer' WHERE user_id = viewer_a;
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, admin2_a, agent_a, agent2_a, viewer_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, admin2_a, agent_a, agent2_a, viewer_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   INSERT INTO teams (id, account_id, name, color) VALUES (t1, a, 'Tech', '#3b82f6');
   INSERT INTO teams (id, account_id, name, color) VALUES (t2, a, 'Billing', '#f59e0b');

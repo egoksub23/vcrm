@@ -117,7 +117,15 @@ BEGIN
   UPDATE profiles SET account_id = a, account_role = 'admin'  WHERE user_id = admin_a;
   UPDATE profiles SET account_id = a, account_role = 'agent'  WHERE user_id = agent_a;
   UPDATE profiles SET account_id = a, account_role = 'viewer' WHERE user_id = viewer_a;
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, agent_a, viewer_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, agent_a, viewer_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   INSERT INTO contacts (id, user_id, account_id, phone, name) VALUES (contact1, owner_a, a, '+10000000085', 'Casey');
   INSERT INTO contacts (id, user_id, account_id, phone, name) VALUES (contact2, owner_b, b, '+10000000086', 'Dana');
@@ -702,7 +710,14 @@ BEGIN
   IF (SELECT ticket_comment_id FROM jira_comment_map WHERE link_id = link1 AND jira_comment_id = '9001') IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL deleting a note must clear its map row, not keep a dangling id';
   END IF;
-  DELETE FROM accounts WHERE id = b;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = b LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF EXISTS (SELECT 1 FROM jira_connections WHERE account_id = b)
   OR EXISTS (SELECT 1 FROM jira_connection_secrets WHERE connection_id = conn_b)
   OR EXISTS (SELECT 1 FROM jira_webhook_events WHERE connection_id = conn_b) THEN

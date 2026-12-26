@@ -28,7 +28,9 @@ DECLARE
     'set_member_role', 'set_member_teams', 'set_role_capabilities', 'set_sembang_channel_hidden',
     'set_sembang_channel_muted', 'signup_is_open', 'support_grant_access', 'support_revoke_access', 'sla_apply_to_open_tickets',
     'sign_verify_chain', 'sign_is_named_signer', 'sign_is_named_on_envelope', 'sign_document_visible', 'sign_envelope_visible', 'sla_reorder_policies', 'team_open_conversation_counts', 'touch_presence',
-    'transfer_account_ownership', 'withdraw_proposal', 'workspace_deletion_cancel', 'workspace_deletion_request'
+    'transfer_account_ownership', 'withdraw_proposal', 'workspace_deletion_cancel', 'workspace_deletion_request',
+    -- add-on roles (191): each asks has_capability for the caller first; onboarding (241): the caller must be owner or admin of that workspace
+    'create_addon_role', 'update_addon_role', 'delete_addon_role', 'set_member_addon_roles', 'complete_account_onboarding'
   ];
   -- ...and the subset a SIGNED-OUT caller may call: the two used before login, and the
   -- helpers that RLS policies (which apply to every role) evaluate.
@@ -54,10 +56,12 @@ BEGIN
     RAISE EXCEPTION 'FAIL RLS is off for: %. Enable it (ALTER TABLE ... ENABLE ROW LEVEL SECURITY) and add account-scoped policies.', v_list;
   END IF;
 
-  -- 2. No policy lets everyone read or write a whole table.
+  -- 2. No policy lets everyone read or write a whole table. (A policy for service_role alone is not "everyone": that is the server,
+  --    which passes row level security anyway.)
   SELECT string_agg(p.tablename || '.' || p.policyname, ', ' ORDER BY p.tablename, p.policyname) INTO v_list
   FROM pg_policies p
   WHERE p.schemaname = 'public'
+    AND p.roles <> ARRAY['service_role']::name[]
     AND (btrim(coalesce(p.qual, ''), '() ') = 'true'
          OR (p.cmd = 'INSERT' AND btrim(coalesce(p.with_check, ''), '() ') = 'true'))
     AND NOT (p.tablename = ANY (open_read_tables) AND p.cmd = 'SELECT');

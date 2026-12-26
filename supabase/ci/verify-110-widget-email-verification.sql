@@ -127,7 +127,8 @@ BEGIN
   res := pg_temp.run(NULL, format(
     'SELECT COUNT(*)::text FROM widget_verification_codes WHERE account_id = %L', acct_a
   ), 'anon');
-  IF res <> '0' THEN
+  -- no rows, or no right to read the table at all: production gives the signed-out role no table grants
+  IF res <> '0' AND res NOT LIKE 'ERR 42501%' THEN
     RAISE EXCEPTION 'FAIL: anon could read widget_verification_codes (got %)', res;
   END IF;
 

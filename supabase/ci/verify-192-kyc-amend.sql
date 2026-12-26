@@ -56,9 +56,12 @@ BEGIN
     IF v_res <> 'OK' THEN RAISE EXCEPTION 'FAIL an amendment with the outcome % was refused: %', k, v_res; END IF;
   END LOOP;
 
+  -- since 237 an amendment may also go the other way, approved to rejected
+  v_res := pg_temp.run(NULL, format($q$INSERT INTO kyc_access_log (account_id, user_id, action, friend_id, validation_id, outcome, decision) VALUES (%L, %L, 'amend', 'child-1', '42', 'ok', 'reject')$q$, acctA, uAd), 'service_role');
+  IF v_res <> 'OK' THEN RAISE EXCEPTION 'FAIL an amendment to rejected was refused (237): %', v_res; END IF;
+
   -- what it must refuse
   FOREACH k IN ARRAY ARRAY[
-    $s$action, outcome, decision) VALUES ('amend', 'ok', 'reject')$s$,
     $s$action, outcome) VALUES ('amend', 'ok')$s$,
     $s$action, outcome, decision) VALUES ('amend', 'ok', 'maybe')$s$,
     $s$action, outcome, decision) VALUES ('lookup', 'ok', 'approve')$s$,
@@ -78,7 +81,7 @@ BEGIN
 
   -- still closed to browsers, still append-only
   v_res := pg_temp.run(uAd, format($q$SELECT count(*)::text FROM kyc_access_log WHERE action = 'amend' AND account_id = %L$q$, acctA));
-  IF v_res <> '5' THEN RAISE EXCEPTION 'FAIL the admin should read the 5 amendment rows (saw %)', v_res; END IF;
+  IF v_res <> '6' THEN RAISE EXCEPTION 'FAIL the admin should read the 6 amendment rows (saw %)', v_res; END IF;
   v_res := pg_temp.run(uAd, format($q$INSERT INTO kyc_access_log (account_id, user_id, action, outcome, decision) VALUES (%L, %L, 'amend', 'ok', 'approve')$q$, acctA, uAd));
   IF v_res NOT LIKE 'ERR 42501%' THEN RAISE EXCEPTION 'FAIL an admin could write an amendment row from the browser (saw %)', v_res; END IF;
   v_res := pg_temp.run(NULL, format($q$UPDATE kyc_access_log SET outcome = 'error' WHERE account_id = %L AND action = 'amend'$q$, acctA), 'service_role');

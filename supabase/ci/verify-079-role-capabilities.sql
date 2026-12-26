@@ -70,7 +70,15 @@ BEGIN
   UPDATE profiles SET account_id = a, account_role = 'viewer' WHERE user_id = viewer_a;
   -- the signup trigger gave each user a personal account; drop those so
   -- remove_account_member (which mints a fresh personal account) can run
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, admin2_a, agent_a, viewer_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, admin2_a, agent_a, viewer_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   uids := ARRAY[owner_a, admin_a, agent_a, viewer_a];
 
   -- one-row-per-account tables, seeded as postgres (bypasses RLS)

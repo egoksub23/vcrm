@@ -106,7 +106,7 @@ BEGIN
      OR has_function_privilege('authenticated', 'public.attach_user_to_invited_account(uuid, uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL a browser role can call attach_user_to_invited_account';
   END IF;
-  IF NOT has_function_privilege('authenticated', 'public.redeem_invitation(text)', 'EXECUTE') OR has_function_privilege('anon', 'public.redeem_invitation(text)', 'EXECUTE') THEN
+  IF NOT has_function_privilege('authenticated', 'public.redeem_invitation(text, text)', 'EXECUTE') OR has_function_privilege('anon', 'public.redeem_invitation(text, text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL redeem_invitation is not callable by exactly the signed-in role';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE oid = 'public.attach_user_to_invited_account(uuid, uuid)'::regprocedure AND prosecdef AND proconfig @> ARRAY['search_path=public']) THEN

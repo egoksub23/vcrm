@@ -1,9 +1,8 @@
 # Supabase CLI configuration.
 #
-# This file exists for ONE reason: the CI job in
-# `.github/workflows/migrations.yml` needs a project directory the CLI
-# recognises before it can boot a throwaway Postgres and replay
-# `supabase/migrations/` against it.
+# Only for someone who runs the Supabase CLI against a hosted project (see
+# docs/uat-environment.md). CI does not use it: the Migrations workflow
+# replays `supabase/migrations/` on plain Postgres, like production.
 #
 # It is NOT a mirror of the hosted project's settings. Auth providers,
 # storage limits, SMTP, rate limits and the rest are configured in the

@@ -67,7 +67,7 @@ BEGIN
   IF v_res <> '1' THEN RAISE EXCEPTION 'FAIL member should list only their own folder (saw %)', v_res; END IF;
   v_res := pg_temp.run(uA, 'SELECT 1', 'anon');
   v_res := pg_temp.run(uA, $q$SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'public-assets'$q$, 'anon');
-  IF v_res <> '0' THEN RAISE EXCEPTION 'FAIL signed-out callers must not list public-assets (saw %)', v_res; END IF;
+  IF v_res <> '0' AND v_res NOT LIKE 'ERR 42501%' THEN RAISE EXCEPTION 'FAIL signed-out callers must not list public-assets (saw %)', v_res; END IF;
 
   -- 4. Update and delete are scoped to the workspace folder too. (Storage refuses a direct
   --    DELETE from SQL, so the rule is checked on the policy text rather than by deleting.)
