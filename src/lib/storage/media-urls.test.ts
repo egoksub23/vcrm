@@ -42,6 +42,15 @@ describe("parseStorageUrl", () => {
     expect(parsed?.path).toBe("account-a/my file (1).png");
   });
 
+  it("reads a file on our own server, absolute or relative, plain or signed", () => {
+    const own = { bucket: "chat-media", path: "account-a/in bound/1.png" };
+    expect(parseStorageUrl("https://halo.test/api/fs/chat-media/account-a/in%20bound/1.png")).toEqual({ ...own, kind: "public" });
+    expect(parseStorageUrl("/api/fs/chat-media/account-a/in%20bound/1.png")).toEqual({ ...own, kind: "public" });
+    expect(parseStorageUrl("https://halo.test/api/fs/chat-media/account-a/in%20bound/1.png?exp=1&sig=x")).toEqual({ ...own, kind: "sign" });
+    expect(parseStorageUrl("https://halo.test/api/fs/chat-media")).toBeNull();
+    expect(parseStorageUrl("https://halo.test/go?to=/api/fs/chat-media/account-a/1.png")).toBeNull();
+  });
+
   it("returns null for anything that is not a storage object URL", () => {
     expect(parseStorageUrl(null)).toBeNull();
     expect(parseStorageUrl(undefined)).toBeNull();

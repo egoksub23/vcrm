@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { pathInAccount } from "@/lib/storage/media-urls";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -23,6 +24,10 @@ export async function POST(request: Request, { params }: Params) {
     // The file is filed under an incident of this school (another school's, or one this person cannot see, is a 404).
     const { data: owner } = await ctx.supabase.from("incidents").select("id").eq("id", id).eq("account_id", ctx.accountId).maybeSingle();
     if (!owner) return NextResponse.json({ error: "Incident not found." }, { status: 404 });
+    // The server later reads and removes the file by this path, so it must be the workspace's own.
+    if (typeof body.storage_path !== "string" || !pathInAccount(body.storage_path, ctx.accountId)) {
+      return NextResponse.json({ error: "That file is not in this workspace." }, { status: 403 });
+    }
 
     const { data, error } = await ctx.supabase
       .from("incident_attachments")

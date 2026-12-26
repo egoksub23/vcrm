@@ -14,9 +14,10 @@
 //                  the workspace logo, template header samples (Meta
 //                  fetches them on every send).
 //
-// A stored URL is just an identifier now: for a private file it is the
-// `/object/public/chat-media/<path>` string that `getPublicUrl` returns,
-// which no longer serves anything once the bucket is private. Everything
+// A stored URL is just an identifier now: for a private file it is the string
+// `getPublicUrl` returned when it was saved, `/api/fs/chat-media/<path>` on our
+// own server or `/object/public/chat-media/<path>` from the Supabase days. Only
+// a member of the workspace can open the first; the second serves nothing. Everything
 // that displays or forwards one goes through the helpers here and in
 // `sign-media.ts` / `lib/media/signed-urls.ts`.
 // ============================================================
@@ -39,13 +40,19 @@ export interface ParsedStorageUrl {
 }
 
 const STORAGE_URL = /\/storage\/v1\/object\/(public|sign|authenticated)\/([^/?#]+)\/([^?#]+)/
+const FS_URL = /^(?:https?:\/\/[^/?#]+)?\/api\/fs\/([^/?#]+)\/([^?#]+)(\?[^#]*)?/i
 
-/** Read a Supabase Storage object URL (any of its three forms). Null for anything else. */
+/** Read the URL of a stored file: one on our own server, or a Supabase Storage object URL (any of its three forms). Null for anything else. */
 export function parseStorageUrl(url: string | null | undefined): ParsedStorageUrl | null {
   if (!url) return null
-  const m = STORAGE_URL.exec(url)
-  if (!m) return null
+  const own = FS_URL.exec(url)
+  const m = own ? null : STORAGE_URL.exec(url)
   try {
+    if (own) {
+      const signed = new URLSearchParams(own[3] ?? '').has('sig')
+      return { kind: signed ? 'sign' : 'public', bucket: own[1], path: decodeURIComponent(own[2]) }
+    }
+    if (!m) return null
     return { kind: m[1] as StorageUrlKind, bucket: m[2], path: decodeURIComponent(m[3]) }
   } catch {
     return null

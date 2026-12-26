@@ -1,14 +1,20 @@
 // GET /api/fs/<bucket>/<path…>
 // Serves files written by the filesystem storage provider (STORAGE_PROVIDER=filesystem).
-// Path is validated against STORAGE_FILEPATH to prevent directory traversal.
-// Private buckets (not in PUBLIC_BUCKETS) require an authenticated session.
+//
+// A file opens in one of three ways, and in no other:
+//   1. a signed link (?exp=&sig=, see lib/storage/file-link): no login, until it expires
+//   2. an open bucket (profile pictures)
+//   3. a signed-in person whose current workspace owns the file (lib/storage/file-access)
 
 import { NextResponse } from 'next/server'
 import { promises as fsPromises } from 'fs'
 import path from 'path'
-import { auth } from '@/auth'
+import { ForbiddenError, UnauthorizedError, getCurrentAccount } from '@/lib/auth/account'
+import { OPEN_BUCKETS, memberMayOpen } from '@/lib/storage/file-access'
+import { isSafeObjectPath, isSignedRequest, signedSecondsLeft } from '@/lib/storage/file-link'
 
-const PUBLIC_BUCKETS = new Set(['avatars', 'post-media', 'share'])
+/** How long a browser may keep the bytes; never longer than the link that opened them. */
+const MAX_AGE_SECONDS = 3600
 
 const MIME: Record<string, string> = {
   pdf: 'application/pdf',
@@ -28,28 +34,45 @@ const MIME: Record<string, string> = {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ fspath: string[] }> },
 ) {
-  const base = (process.env.STORAGE_FILEPATH ?? '/app/storage').replace(/\/$/, '')
+  const base = path.resolve(process.env.STORAGE_FILEPATH ?? '/app/storage')
   const segments = (await params).fspath
   if (!segments || segments.length < 2) {
     return new NextResponse('Not found', { status: 404 })
   }
 
-  const bucket = segments[0]
-  if (!PUBLIC_BUCKETS.has(bucket)) {
-    const session = await auth()
-    // Image paths skip the proxy, so a sign-in still owing its second step is stopped here.
-    if (!session?.user?.id || session.user.mfaPending) {
-      return new NextResponse('Unauthorized', { status: 401 })
+  const [bucket, ...rest] = segments
+  // Checked before anything else: a `..` must not turn an open bucket into a way into a private one.
+  if (!isSafeObjectPath(bucket, rest)) {
+    return new NextResponse('Forbidden', { status: 403 })
+  }
+  const objectPath = rest.join('/')
+
+  let maxAge = MAX_AGE_SECONDS
+  const query = new URL(request.url).searchParams
+  if (isSignedRequest(query)) {
+    const left = signedSecondsLeft(bucket, objectPath, query)
+    if (left === null) return new NextResponse('This link has expired or is not valid', { status: 403 })
+    maxAge = Math.min(maxAge, left)
+  } else if (!OPEN_BUCKETS.has(bucket)) {
+    try {
+      const ctx = await getCurrentAccount()
+      if (!(await memberMayOpen(ctx, bucket, objectPath))) {
+        return new NextResponse('Forbidden', { status: 403 })
+      }
+    } catch (err) {
+      if (err instanceof UnauthorizedError || err instanceof ForbiddenError) {
+        return new NextResponse(err.message, { status: err.status })
+      }
+      throw err
     }
   }
 
-  const joined = segments.join('/')
-  const resolved = path.resolve(base, joined)
+  const resolved = path.resolve(base, bucket, ...rest)
 
-  // Guard against path traversal — resolved must stay inside base
+  // Second guard against path traversal — resolved must stay inside base
   if (!resolved.startsWith(base + path.sep) && resolved !== base) {
     return new NextResponse('Forbidden', { status: 403 })
   }
@@ -61,7 +84,7 @@ export async function GET(
     return new NextResponse(buf, {
       headers: {
         'Content-Type': ct,
-        'Cache-Control': 'private, max-age=3600',
+        'Cache-Control': `private, max-age=${maxAge}`,
       },
     })
   } catch {
