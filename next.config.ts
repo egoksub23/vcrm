@@ -1,5 +1,13 @@
+import { execSync } from "node:child_process";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+
+// Baked into the client bundle at build time so the VersionWatcher component
+// can detect when the server has a newer build and prompt the user to refresh.
+const BUILD_ID = (() => {
+  try { return execSync("git rev-parse --short HEAD").toString().trim(); }
+  catch { return Date.now().toString(36); }
+})();
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -95,6 +103,10 @@ const SECURITY_HEADERS = [
 ] as const;
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_BUILD_ID: BUILD_ID,
+  },
+
   // Emit a self-contained server bundle (.next/standalone) so the
   // Docker image can run without node_modules or the Next CLI.
   // Harmless outside Docker: `next start` keeps working as before.

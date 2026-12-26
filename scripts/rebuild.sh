@@ -33,13 +33,13 @@ echo "  ✓  .next/static  →  .next/standalone/.next/static"
 echo "  ✓  public        →  .next/standalone/public"
 
 echo ""
-echo "[4/5] Sourcing .env.local and restarting pm2..."
+echo "[4/5] Sourcing .env.local and reloading pm2 (graceful — in-flight requests finish first)..."
 set -a && . .env.local && set +a
-pm2 restart wacrm --update-env
+pm2 reload wacrm --update-env
 pm2 save
-echo "  ✓  pm2 restarted"
+echo "  ✓  pm2 reloaded"
 
 echo ""
-echo "[5/5] Waiting 10 s for server to warm up, then verifying..."
-sleep 10
+echo "[5/5] Waiting 15 s for server to warm up, then verifying..."
+sleep 15
 bash scripts/verify.sh
