@@ -118,7 +118,8 @@ export default function PrivacyPage() {
                 prepare a reply or summary is sent to the provider set up for that business.
               </li>
               <li>
-                <strong>Companies that host and support Halo</strong> for us. Halo’s data is stored in Malaysia and Singapore.
+                <strong>Companies that host and support Halo</strong> for us. Halo’s data is stored in Malaysia and Singapore. Backup
+                copies are also kept in India.
               </li>
               <li>
                 <strong>Authorities</strong>, when the law requires it.
@@ -137,7 +138,7 @@ export default function PrivacyPage() {
           <Section title="How long we keep it">
             <p>
               We keep conversations and contact details while the business uses Halo, unless we are asked to delete them sooner.
-              Copies in backups are removed within 30 days.
+              Copies in backups are removed within 45 days.
             </p>
           </Section>
 
