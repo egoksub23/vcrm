@@ -606,7 +606,11 @@ export class PgQueryBuilder<T = any> {
 
   private _buildDelete(tbl: string, P: (v: unknown) => string, params: unknown[]): { query: string; params: unknown[] } {
     const where = this._whereClause(P)
-    return { query: `DELETE FROM ${tbl} ${where}`.replace(/\s+/g, ' ').trim(), params }
+    // Only .delete().select(...) asks for the removed rows; callers use them to tell "deleted" from "not there".
+    const ret = this._returning
+    const returning = ret === null ? ''
+      : `RETURNING ${ret === '*' ? '*' : ret.split(',').map(c => ident(c.trim())).join(', ')}`
+    return { query: `DELETE FROM ${tbl} ${where} ${returning}`.replace(/\s+/g, ' ').trim(), params }
   }
 
   private _buildUpsert(tbl: string, P: (v: unknown) => string, params: unknown[]): { query: string; params: unknown[] } {

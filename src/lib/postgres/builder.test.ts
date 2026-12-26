@@ -44,6 +44,18 @@ describe('joined filters: SQL', () => {
   })
 })
 
+describe('delete', () => {
+  it('returns the removed rows when asked, so callers can tell them from "not found"', async () => {
+    const { sql, queries } = fakeSql([])
+    await new PgQueryBuilder(sql, 'public', 't1', null).delete().eq('id', 'x').select('id, name')
+    await new PgQueryBuilder(sql, 'public', 't1', null).delete().eq('id', 'x')
+    expect(queries.map((q) => q.text)).toEqual([
+      'DELETE FROM "public"."t1" WHERE "id" = $1 RETURNING "id", "name"',
+      'DELETE FROM "public"."t1" WHERE "id" = $1',
+    ])
+  })
+})
+
 const url = process.env.PG_TEST_URL
 describe.skipIf(!url)('joined filters: real database', () => {
   let sql: ReturnType<typeof postgres>
