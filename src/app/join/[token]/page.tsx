@@ -368,50 +368,52 @@ export default function JoinPage() {
         <Card className="w-full max-w-md border-border bg-card">
           {inviteHeader}
           <CardContent className="flex flex-col gap-3">
+            {/* Email mismatch: show a warning but do NOT block — the
+                redeem RPC validates on the server; the client check is
+                informational only. Blocking here caused an unbreakable
+                loop when the user's SSO email differed from the invite. */}
+            {emailMismatch && (
+              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+                {t('emailMismatch', { invited: peek.email!, current: authedEmail! })}
+              </div>
+            )}
+            <Button
+              onClick={handleAccept}
+              disabled={accepting}
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {accepting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {t('accepting')}
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="size-4" />
+                  {t('acceptInvitation')}
+                </>
+              )}
+            </Button>
             {emailMismatch ? (
-              <>
-                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-900 dark:text-amber-200">
-                  {t('emailMismatch', { invited: peek.email!, current: authedEmail! })}
-                </div>
-                <Button
-                  variant="outline"
-                  onClick={handleSignOutAndRetry}
-                  disabled={signingOut}
-                  className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  {signingOut ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      {t('signingOut')}
-                    </>
-                  ) : (
-                    t('signOutSwitch')
-                  )}
-                </Button>
-              </>
+              <Button
+                variant="outline"
+                onClick={handleSignOutAndRetry}
+                disabled={signingOut}
+                className="w-full border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                {signingOut ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    {t('signingOut')}
+                  </>
+                ) : (
+                  t('signOutSwitch')
+                )}
+              </Button>
             ) : (
-              <>
-                <Button
-                  onClick={handleAccept}
-                  disabled={accepting}
-                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  {accepting ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      {t('accepting')}
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="size-4" />
-                      {t('acceptInvitation')}
-                    </>
-                  )}
-                </Button>
-                <p className="text-center text-xs text-muted-foreground">
-                  {t('acceptNote', { name: peek.account_name })}
-                </p>
-              </>
+              <p className="text-center text-xs text-muted-foreground">
+                {t('acceptNote', { name: peek.account_name })}
+              </p>
             )}
           </CardContent>
         </Card>
