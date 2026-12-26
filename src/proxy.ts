@@ -9,6 +9,7 @@ import { frameAncestors, readSessionToken } from "@/lib/incidents/intake/keys";
  */
 const MFA_PENDING_PATHS = new Set([
   "/mfa",
+  "/privacy",
   "/api/auth/mfa/status",
   "/api/auth/mfa/send-code",
   "/api/auth/mfa/verify",
