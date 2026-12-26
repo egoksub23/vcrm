@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { SettingsPanelHead } from '../settings-panel-head';
 import { MailboxSwitches } from './mailbox-switches';
+import { EmailSuppressionPanel } from './email-suppression-panel';
 import type { GmailConnectionStatus } from '@/types';
 
 const BASE = '/api/account/channels/gmail';
@@ -215,6 +216,10 @@ export function GmailChannel() {
             <p className="text-xs text-muted-foreground">{t('pushEndpointHint')}</p>
           </CardContent>
         </Card>
+      ) : null}
+
+      {status?.connected ? (
+        <EmailSuppressionPanel disabled={!canManageChannels} />
       ) : null}
     </div>
   );

@@ -37,6 +37,7 @@ import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
 import { getValidAccessToken } from '@/lib/gmail/token'
 import { decideIngest } from '@/lib/gmail/ingest-guard'
 import { inboxIsOff } from '@/lib/email/mailbox-types'
+import { checkEmailSuppression } from '@/lib/email/suppression'
 import {
   getMessage,
   listHistory,
@@ -208,6 +209,9 @@ async function processMessage(
   // decideIngest has already refused a message without a sender
   const fromAddress = message.fromAddress!
 
+  const suppressionRule = await checkEmailSuppression(admin, accountId, fromAddress)
+  if (suppressionRule?.mode === 'hard') return 'skipped'
+
   const contactOutcome = await findOrCreateContactByExternalId(admin, {
     accountId,
     configOwnerUserId,
@@ -226,6 +230,10 @@ async function processMessage(
   )
   if (!convResult) return { failed: 'conversation_not_saved' }
   const conversation = convResult.conversation
+
+  if (suppressionRule?.mode === 'soft') {
+    await admin.from('conversations').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', conversation.id)
+  }
 
   let contentType = 'text'
   let mediaUrl: string | null = null
@@ -302,7 +310,9 @@ async function processMessage(
     console.error('[gmail webhook] error updating conversation:', convError)
   }
 
-  await reopenClosedConversation(admin, conversation)
+  if (!suppressionRule) await reopenClosedConversation(admin, conversation)
+
+  if (suppressionRule) return 'stored'
 
   const automationTriggers: (
     | 'new_contact_created'

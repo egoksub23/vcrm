@@ -11,6 +11,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { SettingsPanelHead } from '../settings-panel-head';
 import { MailboxSwitches } from './mailbox-switches';
+import { EmailSuppressionPanel } from './email-suppression-panel';
 import type { EmailConnectionStatus } from '@/types';
 
 const BASE = '/api/account/channels/email';
@@ -173,6 +174,10 @@ export function EmailChannel() {
             if (patch.inbox_enabled !== undefined) void fetchStatus(true);
           }}
         />
+      ) : null}
+
+      {status?.connected ? (
+        <EmailSuppressionPanel disabled={!canManageChannels} />
       ) : null}
     </div>
   );
