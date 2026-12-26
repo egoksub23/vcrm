@@ -23,6 +23,7 @@ import {
   ChevronsRight,
   Crown,
   LogOut,
+  ShieldCheck,
   Settings,
   Shield,
   User,
@@ -547,6 +548,19 @@ export function Sidebar({
                   <DropdownMenuSeparator className="bg-border" />
                 </>
               ) : null}
+              <DropdownMenuItem
+                render={
+                  <Link
+                    href="/privacy"
+                    target="_blank"
+                    onClick={onClose}
+                    className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"
+                  />
+                }
+              >
+                <ShieldCheck className="size-4" />
+                {t("menuPrivacy")}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={signOut}
                 className="text-popover-foreground focus:bg-accent focus:text-accent-foreground"

@@ -17,6 +17,27 @@
     "signInWithPassword": "Sign in with password",
     "invalidCredentials": "Invalid email or password"
   },
+  "LoginShowcase": {
+    "headline": "Every parent conversation, <pink>in one place</pink>.",
+    "intro": "Vircle Halo brings your school's WhatsApp, email and web chat into one shared inbox, so the whole office can see each parent's question and answer it together.",
+    "studentsAlt": "Three smiling students holding their books",
+    "featuresTitle": "One front desk for <pink>your whole school</pink>.",
+    "inboxTitle": "One shared inbox",
+    "inboxText": "Messages from parents arrive in one place, with the full history beside them.",
+    "newsTitle": "Messages to parents",
+    "newsText": "Send approved WhatsApp messages to the parents who need them.",
+    "ticketsTitle": "Requests followed up",
+    "ticketsText": "Turn a question into a ticket, give it an owner and see it through."
+  },
+  "VircleFooter": {
+    "forSchools": "For Schools",
+    "forParents": "For Parents",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "needHelp": "Need help?",
+    "whatsappUs": "WhatsApp us",
+    "rights": "All rights reserved."
+  },
   "Sidebar": {
     "title": "Halo",
     "primaryNav": "Primary",
@@ -47,6 +68,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
+    "menuPrivacy": "Privacy policy",
     "menuSignOut": "Sign out",
     "knowledge": "Knowledge",
     "sembang": "Sembang",

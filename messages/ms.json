@@ -17,6 +17,27 @@
     "signInWithPassword": "Log masuk dengan kata laluan",
     "invalidCredentials": "E-mel atau kata laluan tidak sah"
   },
+  "LoginShowcase": {
+    "headline": "Setiap perbualan ibu bapa, <pink>di satu tempat</pink>.",
+    "intro": "Vircle Halo menyatukan WhatsApp, e-mel dan sembang web sekolah anda dalam satu peti masuk bersama, supaya seluruh pejabat dapat melihat soalan setiap ibu bapa dan menjawabnya bersama-sama.",
+    "studentsAlt": "Tiga pelajar tersenyum memegang buku",
+    "featuresTitle": "Satu kaunter hadapan untuk <pink>seluruh sekolah anda</pink>.",
+    "inboxTitle": "Satu peti masuk bersama",
+    "inboxText": "Mesej ibu bapa tiba di satu tempat, lengkap dengan sejarah perbualan.",
+    "newsTitle": "Mesej kepada ibu bapa",
+    "newsText": "Hantar mesej WhatsApp yang diluluskan kepada ibu bapa yang memerlukannya.",
+    "ticketsTitle": "Permintaan disusuli",
+    "ticketsText": "Jadikan soalan sebagai tiket, tetapkan pemiliknya dan ikuti hingga selesai."
+  },
+  "VircleFooter": {
+    "forSchools": "Untuk Sekolah",
+    "forParents": "Untuk Ibu Bapa",
+    "privacy": "Dasar Privasi",
+    "terms": "Terma Penggunaan",
+    "needHelp": "Perlukan bantuan?",
+    "whatsappUs": "WhatsApp kami",
+    "rights": "Hak cipta terpelihara."
+  },
   "Sidebar": {
     "title": "Halo",
     "primaryNav": "Utama",
@@ -47,6 +68,7 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profil",
     "menuSettings": "Tetapan",
+    "menuPrivacy": "Dasar privasi",
     "menuSignOut": "Log keluar",
     "knowledge": "Pengetahuan",
     "sembang": "Sembang",

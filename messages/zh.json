@@ -17,6 +17,27 @@
     "signInWithPassword": "使用密码登录",
     "invalidCredentials": "邮箱或密码不正确"
   },
+  "LoginShowcase": {
+    "headline": "与家长的每一次沟通，<pink>尽在一处</pink>。",
+    "intro": "Vircle Halo 将学校的 WhatsApp、电子邮件和网页聊天汇集到一个共享收件箱，让整个办公室都能看到每位家长的问题，并一起回复。",
+    "studentsAlt": "三名手持书本、面带微笑的学生",
+    "featuresTitle": "<pink>整所学校</pink>共用一个前台。",
+    "inboxTitle": "一个共享收件箱",
+    "inboxText": "家长的消息集中在一处，完整记录一目了然。",
+    "newsTitle": "向家长发送消息",
+    "newsText": "将已获批准的 WhatsApp 消息发送给需要的家长。",
+    "ticketsTitle": "跟进每项请求",
+    "ticketsText": "把问题转为工单，指定负责人，并跟进到底。"
+  },
+  "VircleFooter": {
+    "forSchools": "学校专区",
+    "forParents": "家长专区",
+    "privacy": "隐私政策",
+    "terms": "使用条款",
+    "needHelp": "需要帮助？",
+    "whatsappUs": "WhatsApp 联系我们",
+    "rights": "版权所有。"
+  },
   "Sidebar": {
     "title": "Halo",
     "primaryNav": "主导航",
@@ -47,6 +68,7 @@
     "defaultAvatar": "头像",
     "menuProfile": "个人资料",
     "menuSettings": "设置",
+    "menuPrivacy": "隐私政策",
     "menuSignOut": "退出登录",
     "knowledge": "知识库",
     "sembang": "Sembang",

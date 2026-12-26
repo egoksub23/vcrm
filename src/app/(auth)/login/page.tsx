@@ -1,6 +1,6 @@
 "use client";
 
-import { AuthBrand } from "@/components/auth/auth-brand";
+import { LoginShowcase } from "@/components/auth/login-showcase";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -111,11 +111,10 @@ function LoginPageInner() {
   const anyBusy = loading || oauthLoading !== null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md border-border bg-card">
+    <LoginShowcase>
+      <Card className="mx-auto w-full max-w-md gap-5 rounded-[2rem] border-border bg-card px-2 py-7 shadow-[0_12px_40px_rgb(18_36_96/0.10)]">
         <CardHeader className="items-center text-center">
-          <AuthBrand />
-          <CardTitle className="text-xl text-foreground">
+          <CardTitle style={{ fontFamily: "inherit" }} className="text-2xl font-bold text-foreground">
             {inviteToken ? t("titleAccept") : t("titleWelcome")}
           </CardTitle>
           <CardDescription className="text-muted-foreground">
@@ -125,7 +124,7 @@ function LoginPageInner() {
 
         <CardContent className="flex flex-col gap-3">
           {error && (
-            <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+            <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-700">
               {error}
             </div>
           )}
@@ -247,6 +246,6 @@ function LoginPageInner() {
           </p>
         </CardContent>
       </Card>
-    </div>
+    </LoginShowcase>
   );
 }

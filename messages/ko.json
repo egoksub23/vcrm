@@ -17,6 +17,27 @@
     "signInWithPassword": "비밀번호로 로그인",
     "invalidCredentials": "이메일 또는 비밀번호가 올바르지 않습니다"
   },
+  "LoginShowcase": {
+    "headline": "학부모와의 모든 대화를 <pink>한곳에서</pink>.",
+    "intro": "Vircle Halo는 학교의 WhatsApp, 이메일, 웹 채팅을 하나의 공유 받은편지함으로 모아, 사무실 전체가 학부모의 질문을 함께 보고 답할 수 있게 합니다.",
+    "studentsAlt": "책을 들고 미소 짓는 학생 세 명",
+    "featuresTitle": "<pink>학교 전체</pink>를 위한 하나의 안내 데스크.",
+    "inboxTitle": "하나의 공유 받은편지함",
+    "inboxText": "학부모의 메시지가 전체 기록과 함께 한곳에 도착합니다.",
+    "newsTitle": "학부모에게 보내는 메시지",
+    "newsText": "승인된 WhatsApp 메시지를 필요한 학부모에게 보내세요.",
+    "ticketsTitle": "요청 후속 처리",
+    "ticketsText": "질문을 티켓으로 만들고 담당자를 정해 끝까지 처리하세요."
+  },
+  "VircleFooter": {
+    "forSchools": "학교용",
+    "forParents": "학부모용",
+    "privacy": "개인정보 처리방침",
+    "terms": "이용약관",
+    "needHelp": "도움이 필요하신가요?",
+    "whatsappUs": "WhatsApp 문의",
+    "rights": "모든 권리 보유."
+  },
   "Sidebar": {
     "title": "Halo",
     "primaryNav": "기본 메뉴",
@@ -47,6 +68,7 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
+    "menuPrivacy": "개인정보 처리방침",
     "menuSignOut": "로그아웃",
     "knowledge": "지식 베이스",
     "sembang": "Sembang",
