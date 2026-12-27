@@ -93,7 +93,9 @@ export function AiConfig() {
   const [embeddingsModel, setEmbeddingsModel] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('');
   const [isActive, setIsActive] = useState(false);
-  const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
+  const [autoReplyChat, setAutoReplyChat] = useState(false);
+  const [autoReplyEmail, setAutoReplyEmail] = useState(false);
+  const [autoReplySocial, setAutoReplySocial] = useState(false);
   const [maxPerConversation, setMaxPerConversation] = useState(3);
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
@@ -123,7 +125,9 @@ export function AiConfig() {
         setModel(data.model);
         setSystemPrompt(data.system_prompt ?? '');
         setIsActive(data.is_active);
-        setAutoReplyEnabled(data.auto_reply_enabled);
+        setAutoReplyChat(Boolean(data.auto_reply_chat));
+        setAutoReplyEmail(Boolean(data.auto_reply_email));
+        setAutoReplySocial(Boolean(data.auto_reply_social));
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
         setHandoffAgentId(data.handoff_agent_id ?? '');
         setHasStoredKey(Boolean(data.has_key));
@@ -188,7 +192,9 @@ export function AiConfig() {
     embeddings_model: embeddingsModel.trim() || null,
     system_prompt: systemPrompt.trim() || null,
     is_active: isActive,
-    auto_reply_enabled: autoReplyEnabled,
+    auto_reply_chat: autoReplyChat,
+    auto_reply_email: autoReplyEmail,
+    auto_reply_social: autoReplySocial,
     auto_reply_max_per_conversation: maxPerConversation,
     handoff_agent_id: handoffAgentId || null,
   });
@@ -284,7 +290,9 @@ export function AiConfig() {
         setApiKey('');
         setKeyEdited(false);
         setIsActive(false);
-        setAutoReplyEnabled(false);
+        setAutoReplyChat(false);
+        setAutoReplyEmail(false);
+        setAutoReplySocial(false);
         setSystemPrompt('');
         setHandoffAgentId('');
       } else {
@@ -649,20 +657,41 @@ export function AiConfig() {
               />
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  {t('autoReply')}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t('autoReplyDesc')}
-                </p>
+            <div className="rounded-md border border-border p-3 space-y-3">
+              <p className="text-sm font-medium text-foreground">{t('autoReply')}</p>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm text-foreground">{t('autoReplyChat')}</p>
+                  <p className="text-xs text-muted-foreground">{t('autoReplyChatDesc')}</p>
+                </div>
+                <Switch
+                  checked={autoReplyChat}
+                  onCheckedChange={setAutoReplyChat}
+                  disabled={disabled || !isActive}
+                />
               </div>
-              <Switch
-                checked={autoReplyEnabled}
-                onCheckedChange={setAutoReplyEnabled}
-                disabled={disabled || !isActive}
-              />
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm text-foreground">{t('autoReplyEmail')}</p>
+                  <p className="text-xs text-muted-foreground">{t('autoReplyEmailDesc')}</p>
+                </div>
+                <Switch
+                  checked={autoReplyEmail}
+                  onCheckedChange={setAutoReplyEmail}
+                  disabled={disabled || !isActive}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm text-foreground">{t('autoReplySocial')}</p>
+                  <p className="text-xs text-muted-foreground">{t('autoReplySocialDesc')}</p>
+                </div>
+                <Switch
+                  checked={autoReplySocial}
+                  onCheckedChange={setAutoReplySocial}
+                  disabled={disabled || !isActive}
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-4">
@@ -683,7 +712,7 @@ export function AiConfig() {
                     Math.min(20, Math.max(1, Number(e.target.value) || 1)),
                   )
                 }
-                disabled={disabled || !autoReplyEnabled}
+                disabled={disabled || !(autoReplyChat || autoReplyEmail || autoReplySocial)}
                 className="w-20"
               />
             </div>
@@ -698,7 +727,7 @@ export function AiConfig() {
                 onValueChange={(v) =>
                   setHandoffAgentId(!v || v === HANDOFF_QUEUE ? '' : v)
                 }
-                disabled={disabled || !autoReplyEnabled}
+                disabled={disabled || !(autoReplyChat || autoReplyEmail || autoReplySocial)}
               >
                 <SelectTrigger id="ai-handoff">
                   <SelectValue />

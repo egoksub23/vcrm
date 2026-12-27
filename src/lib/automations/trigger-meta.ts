@@ -27,7 +27,7 @@ export const TRIGGER_META: Record<AutomationTriggerType, TriggerMeta> = {
     pillClass: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
   },
   tag_added: {
-    pillClass: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+    pillClass: 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300',
   },
   conversation_label_added: {
     pillClass: 'border-orange-500/30 bg-orange-500/10 text-orange-300',

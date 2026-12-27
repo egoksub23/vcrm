@@ -8,7 +8,6 @@ interface EmailHtmlViewProps {
 }
 
 const MIN_HEIGHT_PX = 60;
-const MAX_HEIGHT_PX = 600;
 
 /**
  * Renders an inbound email's original HTML body inside a sandboxed
@@ -49,7 +48,7 @@ export function EmailHtmlView({ html }: EmailHtmlViewProps) {
       try {
         const doc = iframe.contentDocument;
         const measured = doc?.documentElement?.scrollHeight ?? MIN_HEIGHT_PX;
-        setHeight(Math.min(Math.max(measured + 16, MIN_HEIGHT_PX), MAX_HEIGHT_PX));
+        setHeight(Math.max(measured + 16, MIN_HEIGHT_PX));
       } catch {
         // Inaccessible for some reason — keep the current height rather
         // than fail the render.

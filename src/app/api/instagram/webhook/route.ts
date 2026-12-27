@@ -354,6 +354,7 @@ async function processMessagingEvent(
       conversationId: conversation.id,
       contactId: contactRecord.id as string,
       configOwnerUserId,
+      channelCategory: 'social',
       inboundMessageId: message.mid,
     })
   }

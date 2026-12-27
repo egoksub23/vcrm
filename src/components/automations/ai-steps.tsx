@@ -178,7 +178,7 @@ export function AiNotices({ cid }: { cid: string }) {
       {status.available === false && (
         <div
           role="alert"
-          className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+          className="flex gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
         >
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
           <div>
@@ -190,7 +190,7 @@ export function AiNotices({ cid }: { cid: string }) {
         </div>
       )}
       {count > MAX_AI_STEPS_PER_RUN && (
-        <div role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <div role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
           {t("tooMany", { count, max: MAX_AI_STEPS_PER_RUN })}
         </div>
       )}

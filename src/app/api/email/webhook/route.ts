@@ -196,7 +196,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
   const contactRecord = contactOutcome.contact
 
   // Try threading lookup first; fall back to contact-based find-or-create
-  let convResult: { conversation: Record<string, unknown>; created: boolean } | null = null
+  let convResult: Awaited<ReturnType<typeof findOrCreateConversation>> = null
   const threadConvId = await findConversationByEmailThread(admin, accountId, { inReplyToMessageId: inReplyTo })
   if (threadConvId) {
     const { data: threadConv } = await admin
@@ -365,6 +365,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
       conversationId: conversation.id,
       contactId: contactRecord.id as string,
       configOwnerUserId,
+      channelCategory: 'email',
       inboundMessageId: message.id,
     })
   }

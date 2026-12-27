@@ -255,6 +255,7 @@ async function processMessage({
       conversationId: conversation.id,
       contactId: contact.id,
       configOwnerUserId,
+      channelCategory: 'chat',
       inboundMessageId: lineMessageId,
     })
   }

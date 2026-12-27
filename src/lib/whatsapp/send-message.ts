@@ -360,7 +360,7 @@ const KNOWN_CHANNELS: ReadonlySet<string> = new Set([
 function deriveReplySubject(contentText: string | null | undefined): string {
   if (!contentText) return 'New message';
   // When an inbound email has no body, content_text is stored as [Subject text]
-  const bracketMatch = contentText.match(/^\[(.+)\]$/s);
+  const bracketMatch = contentText.match(/^\[([\s\S]+)\]$/);
   if (bracketMatch) return `Re: ${bracketMatch[1]}`;
   // Otherwise use the first line of the body, truncated
   const firstLine = contentText.split('\n')[0].trim();

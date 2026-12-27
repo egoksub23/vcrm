@@ -34,7 +34,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, base_url, model, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, data_notice_ack_at, api_key, embeddings_api_key, embeddings_base_url, embeddings_model',
+        'provider, base_url, model, system_prompt, is_active, auto_reply_enabled, auto_reply_chat, auto_reply_email, auto_reply_social, auto_reply_max_per_conversation, handoff_agent_id, data_notice_ack_at, api_key, embeddings_api_key, embeddings_base_url, embeddings_model',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -107,7 +107,10 @@ export async function POST(request: Request) {
         ? body.system_prompt.trim()
         : null
     const isActive = body.is_active === true
-    const autoReplyEnabled = body.auto_reply_enabled === true
+    const autoReplyChat = body.auto_reply_chat === true
+    const autoReplyEmail = body.auto_reply_email === true
+    const autoReplySocial = body.auto_reply_social === true
+    const autoReplyEnabled = autoReplyChat || autoReplyEmail || autoReplySocial
 
     let maxPer = Number(body.auto_reply_max_per_conversation)
     if (!Number.isFinite(maxPer)) maxPer = 3
@@ -235,6 +238,9 @@ export async function POST(request: Request) {
           systemPrompt,
           isActive,
           autoReplyEnabled,
+          autoReplyChat,
+          autoReplyEmail,
+          autoReplySocial,
           autoReplyMaxPerConversation: maxPer,
           handoffAgentId: null,
           embeddingsApiKey: null,
@@ -279,6 +285,9 @@ export async function POST(request: Request) {
       system_prompt: systemPrompt,
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
+      auto_reply_chat: autoReplyChat,
+      auto_reply_email: autoReplyEmail,
+      auto_reply_social: autoReplySocial,
       auto_reply_max_per_conversation: maxPer,
     }
     if (noticeAckAt) {

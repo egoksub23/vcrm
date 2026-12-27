@@ -11,6 +11,9 @@ interface AiConfigRow {
   system_prompt: string | null
   is_active: boolean
   auto_reply_enabled: boolean
+  auto_reply_chat: boolean
+  auto_reply_email: boolean
+  auto_reply_social: boolean
   auto_reply_max_per_conversation: number
   handoff_agent_id: string | null
   embeddings_api_key: string | null
@@ -21,7 +24,7 @@ interface AiConfigRow {
 }
 
 const CONFIG_COLUMNS =
-  'provider, base_url, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, embeddings_base_url, embeddings_model, monthly_token_budget, reply_in_customer_language'
+  'provider, base_url, model, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_chat, auto_reply_email, auto_reply_social, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, embeddings_base_url, embeddings_model, monthly_token_budget, reply_in_customer_language'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -83,6 +86,9 @@ export async function loadAiConfig(
     systemPrompt: row.system_prompt,
     isActive: row.is_active,
     autoReplyEnabled: row.auto_reply_enabled,
+    autoReplyChat: row.auto_reply_chat,
+    autoReplyEmail: row.auto_reply_email,
+    autoReplySocial: row.auto_reply_social,
     autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
     handoffAgentId: row.handoff_agent_id,
     embeddingsApiKey,

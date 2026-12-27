@@ -1369,6 +1369,8 @@ export type ConditionSubject =
   | 'tag_presence'
   | 'message_content'
   | 'time_of_day'
+  /** The operand is a comma-separated list of channel types. */
+  | 'channel_type'
   /** Ask AI (yes/no): the operand is a plain-language question about the
    *  conversation. `unsure` and any failure go to the "No" branch. */
   | 'ai_question';

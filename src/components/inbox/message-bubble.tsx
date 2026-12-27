@@ -134,7 +134,10 @@ function EmailBodyContent({
 }) {
   const hasHtml = !!message.content_html;
   const [expanded, setExpanded] = useState(isLatestEmail || !hasHtml);
-  const [showHtml, setShowHtml] = useState(true);
+  // Outbound emails: default to plain text so only the reply body shows (not
+  // the full quoted chain). The toggle still lets the agent view the HTML.
+  const isOutbound = message.sender_type !== "customer";
+  const [showHtml, setShowHtml] = useState(!isOutbound);
 
   if (!expanded) {
     return (

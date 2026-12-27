@@ -21,7 +21,7 @@ vi.mock("@/lib/postgres/db", () => {
     new Proxy(() => undefined, {
       get: (_t, prop) => (prop === "then" ? (resolve: (v: unknown) => void) => resolve(result) : () => chain(result)),
     });
-  return { createAdminPgDb: () => ({ from: () => ({ select: () => chain({ data: [h.config], error: null }) }), storage: {}, rpc: async () => ({ error: null }) }) };
+  return { createAdminPgDb: () => ({ from: (table: string) => ({ select: () => chain({ data: table === "email_suppression_rules" ? [] : [h.config], error: null }) }), storage: {}, rpc: async () => ({ error: null }) }) };
 });
 vi.mock("@/lib/whatsapp/encryption", () => ({ decrypt: (v: string) => v.replace(/^enc:/, "") }));
 vi.mock("@/lib/ms365/token", () => ({ getValidAccessToken: async () => "tok" }));
