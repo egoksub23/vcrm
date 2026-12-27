@@ -784,6 +784,15 @@ function InboxPageInner() {
     setActiveContact((prev) => (prev && prev.id === contactId ? { ...prev, ...patch } : prev));
   }, []);
 
+  // After adding an email suppression rule from the sidebar: remove the conversation
+  // from the list (it was just soft-closed) and clear the active view.
+  const handleConversationSuppressed = useCallback((conversationId: string) => {
+    setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+    if (activeConversation?.id === conversationId) {
+      setActiveConversation(null);
+    }
+  }, [activeConversation]);
+
   // On mobile (<lg) we show a SINGLE pane — either the list or the
   // thread — rather than cramming both side-by-side. Selecting a
   // conversation slides the thread in; the thread's back button pops
@@ -938,10 +947,12 @@ function InboxPageInner() {
             <ContactSidebar
               contact={activeContact}
               conversationId={activeConversation?.id ?? null}
+              channelType={activeConversation?.last_channel_type ?? null}
               labels={activeConversation?.labels ?? []}
               onLabelsChange={handleLabelsChange}
               onContactTagsChange={handleContactTagsChange}
               onContactUpdated={handleContactUpdated}
+              onConversationSuppressed={handleConversationSuppressed}
               messages={messages}
             />
           </div>

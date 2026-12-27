@@ -1067,15 +1067,30 @@ export async function sendMessageToConversation(
       const mailCard = isLinkCard ? cardEmail(linkCard!.locale, linkCard!.url) : null;
       const text = mailCard ? mailCard.text : contentText || '';
       const html = mailCard ? mailCard.html : contentHtml;
+      // Try a threaded reply to the customer's last inbound message.
+      // If the original message is no longer accessible in the mailbox
+      // (deleted or moved after it was ingested), Graph returns
+      // ErrorAccessDenied/ErrorItemNotFound for that specific message.
+      // In that case fall through to sendNewMail so the agent's reply
+      // still reaches the customer, just not threaded.
+      let replied = false;
       if (replyToMessageId) {
-        if (html) {
-          await sendReplyHtml({ accessToken, replyToMessageId, html, attachment });
-        } else if (attachment) {
-          await sendReplyWithAttachment({ accessToken, replyToMessageId, text, attachment });
-        } else {
-          await sendReplyText({ accessToken, replyToMessageId, text });
+        try {
+          if (html) {
+            await sendReplyHtml({ accessToken, replyToMessageId, html, attachment });
+          } else if (attachment) {
+            await sendReplyWithAttachment({ accessToken, replyToMessageId, text, attachment });
+          } else {
+            await sendReplyText({ accessToken, replyToMessageId, text });
+          }
+          replied = true;
+        } catch (replyErr) {
+          if (replyErr instanceof GraphApiError && replyErr.isAuthError) throw replyErr;
+          // Non-auth error (message deleted/inaccessible) — fall back to new mail.
+          console.warn('[send-message] Reply to original message failed, sending as new mail:', replyErr instanceof Error ? replyErr.message : replyErr);
         }
-      } else {
+      }
+      if (!replied) {
         await sendNewMail({
           accessToken,
           toAddress: contact.email,
@@ -1090,7 +1105,7 @@ export async function sendMessageToConversation(
       // there's nothing to persist here. Same NULL convention as a
       // widget send (see the message_id comment below).
     } catch (err) {
-      if (err instanceof GraphApiError && (err.isAuthError || err.httpStatus === 403)) {
+      if (err instanceof GraphApiError && err.isAuthError) {
         await db.from('email_config').update({ needs_reauth: true }).eq('id', cfg.id);
       }
       const message = err instanceof Error ? err.message : 'Unknown Microsoft Graph error';

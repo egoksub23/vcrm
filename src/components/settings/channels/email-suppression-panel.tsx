@@ -32,6 +32,8 @@ interface SuppressionRule {
   pattern_type: 'email' | 'domain' | 'wildcard';
   mode: 'hard' | 'soft';
   reason: string | null;
+  added_from: 'settings' | 'inbox' | null;
+  added_from_description: string | null;
   created_at: string;
 }
 
@@ -213,8 +215,15 @@ export function EmailSuppressionPanel({ disabled = false }: { disabled?: boolean
                       {rule.mode}
                     </Badge>
                   </div>
-                  {rule.reason && (
-                    <p className="mt-0.5 text-xs text-muted-foreground truncate">{rule.reason}</p>
+                  {rule.added_from === 'inbox' && (
+                    <Badge variant="outline" className="shrink-0 text-xs text-sky-600 border-sky-400">
+                      from inbox
+                    </Badge>
+                  )}
+                  {(rule.reason || rule.added_from_description) && (
+                    <p className="mt-0.5 text-xs text-muted-foreground truncate">
+                      {rule.reason || rule.added_from_description}
+                    </p>
                   )}
                 </div>
                 {!disabled && (
