@@ -475,7 +475,7 @@ export function MembersView({ roster }: { roster: TeamRoster }) {
                             {inv.email || inv.label || t('untitledInvite')}
                           </span>
                           <RoleLozenge role={inv.role} />
-                          <Badge className="border-amber-500/40 bg-amber-500/10 text-amber-300">
+                          <Badge className="border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
                             {t('status.pendingBadge')}
                           </Badge>
                           {inv.email && inv.email_sent_at && (
