@@ -171,11 +171,9 @@ export function EmailRoutingPanel({ disabled = false }: { disabled?: boolean }) 
         </div>
         {!disabled && (
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" variant="outline">
-                <Plus className="size-4" />
-                Add rule
-              </Button>
+            <DialogTrigger render={<Button size="sm" variant="outline" />}>
+              <Plus className="size-4" />
+              Add rule
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
@@ -208,7 +206,7 @@ export function EmailRoutingPanel({ disabled = false }: { disabled?: boolean }) 
                 </div>
                 <div className="grid gap-1.5">
                   <Label>Assign to team</Label>
-                  <Select value={teamId} onValueChange={setTeamId}>
+                  <Select value={teamId} onValueChange={(v) => setTeamId(v ?? 'none')}>
                     <SelectTrigger>
                       <SelectValue placeholder="No team" />
                     </SelectTrigger>

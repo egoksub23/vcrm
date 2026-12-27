@@ -121,11 +121,9 @@ export function EmailSuppressionPanel({ disabled = false }: { disabled?: boolean
         </div>
         {!disabled && (
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" variant="outline">
-                <Plus className="size-4" />
-                Add rule
-              </Button>
+            <DialogTrigger render={<Button size="sm" variant="outline" />}>
+              <Plus className="size-4" />
+              Add rule
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>

@@ -225,7 +225,7 @@ async function processMessage(
   const contactRecord = contactOutcome.contact
 
   // Try threading by Gmail's native threadId first; fall back to contact-based
-  let convResult: { conversation: Record<string, unknown>; created: boolean } | null = null
+  let convResult: Awaited<ReturnType<typeof findOrCreateConversation>> = null
   const threadConvId = await findConversationByEmailThread(admin, accountId, { threadId: message.threadId })
   if (threadConvId) {
     const { data: threadConv } = await admin
