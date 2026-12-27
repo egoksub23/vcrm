@@ -83,10 +83,17 @@ export async function POST(
 
   if (!profileRow) {
     const displayName = session.user.name || session.user.email || "My Account";
-    await admin.rpc("bootstrap_user_profile", {
+    const { error: bootstrapErr } = await admin.rpc("bootstrap_user_profile", {
       p_user_id: session.user.id,
       p_display_name: displayName,
     });
+    if (bootstrapErr) {
+      console.error("[redeem] bootstrap_user_profile failed:", bootstrapErr);
+      return NextResponse.json(
+        { error: "Failed to initialise user profile before redeeming invitation" },
+        { status: 500 },
+      );
+    }
   }
 
   const supabase = createPgDb(session.user.id);
