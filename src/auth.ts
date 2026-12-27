@@ -246,7 +246,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // Google numeric string), NOT a UUID from our auth.users table, so we
       // must resolve the real DB UUID here where `account` is available.
       if (user && account) {
-        if (account.type === "oauth" && user.email) {
+        // Google and Microsoft are "oidc" providers, not "oauth".
+        if (account.type !== "credentials" && user.email) {
           console.log(`[auth] OAuth sign-in provider=${account.provider} email=${user.email}`);
           const dbUserId = await findOrCreateOAuthUser(
             user.email,
