@@ -72,7 +72,7 @@ const STATUS_META: Record<
     icon: CircleCheck,
   },
   handed_off: {
-    classes: "border-amber-600/40 bg-amber-500/10 text-amber-300",
+    classes: "border-amber-600/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
     icon: UserPlus,
   },
   timed_out: {
