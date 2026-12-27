@@ -39,6 +39,7 @@ import { decideIngest } from '@/lib/gmail/ingest-guard'
 import { inboxIsOff } from '@/lib/email/mailbox-types'
 import { checkEmailSuppression } from '@/lib/email/suppression'
 import { findConversationByEmailThread } from '@/lib/email/threading'
+import { applyEmailRoutingRules } from '@/lib/email/routing-rules'
 import {
   getMessage,
   listHistory,
@@ -247,6 +248,14 @@ async function processMessage(
 
   if (suppressionRule?.mode === 'soft') {
     await admin.from('conversations').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', conversation.id)
+  }
+
+  if (!suppressionRule && convResult.created) {
+    applyEmailRoutingRules(admin, accountId, conversation.id as string, {
+      subject: message.subject ?? null,
+      body: message.bodyText ?? '',
+      fromAddress,
+    }).catch((err) => console.error('[gmail webhook] routing-rules error:', err))
   }
 
   let contentType = 'text'

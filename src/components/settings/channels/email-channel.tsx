@@ -12,6 +12,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SettingsPanelHead } from '../settings-panel-head';
 import { MailboxSwitches } from './mailbox-switches';
 import { EmailSuppressionPanel } from './email-suppression-panel';
+import { EmailRoutingPanel } from './email-routing-panel';
 import type { EmailConnectionStatus } from '@/types';
 
 const BASE = '/api/account/channels/email';
@@ -178,6 +179,10 @@ export function EmailChannel() {
 
       {status?.connected ? (
         <EmailSuppressionPanel disabled={!canManageChannels} />
+      ) : null}
+
+      {status?.connected ? (
+        <EmailRoutingPanel disabled={!canManageChannels} />
       ) : null}
     </div>
   );

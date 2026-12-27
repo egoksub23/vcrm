@@ -46,6 +46,7 @@ import { inboxIsOff } from '@/lib/email/mailbox-types'
 import { getMessage, listAttachments, downloadAttachmentBytes } from '@/lib/ms365/mail-api'
 import { checkEmailSuppression } from '@/lib/email/suppression'
 import { findConversationByEmailThread, getEmailHeader, stripAngleBrackets } from '@/lib/email/threading'
+import { applyEmailRoutingRules } from '@/lib/email/routing-rules'
 
 export const maxDuration = 60
 
@@ -220,6 +221,15 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
   // in the main inbox. The message is still stored for audit purposes.
   if (suppressionRule?.mode === 'soft') {
     await admin.from('conversations').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', conversation.id)
+  }
+
+  // Apply AI routing rules to new conversations only (not threaded replies).
+  if (!suppressionRule && convResult.created) {
+    applyEmailRoutingRules(admin, accountId, conversation.id as string, {
+      subject: message.subject ?? null,
+      body: message.bodyText ?? '',
+      fromAddress,
+    }).catch((err) => console.error('[email webhook] routing-rules error:', err))
   }
 
   let contentType = 'text'
