@@ -157,6 +157,31 @@ describe('failureFromError — what gets stored', () => {
     expect(explainFailure(stored).kind).toBe('auth')
   })
 
+  it('stores a MailSendError mailbox_reconnect as 401 using the technical message as title', () => {
+    // MailSendError("mailbox_reconnect", "Access is denied. Check credentials and try again.")
+    const err = Object.assign(
+      new Error('mailbox_reconnect: Access is denied. Check credentials and try again.'),
+      { reason: 'mailbox_reconnect', technical: 'Access is denied. Check credentials and try again.' }
+    )
+    const stored = failureFromError(err)
+    expect(stored).toEqual({
+      code: 401,
+      title: 'Access is denied. Check credentials and try again.',
+      details: null,
+    })
+    expect(explainFailure(stored).kind).toBe('auth')
+  })
+
+  it('stores a MailSendError rate_limited as 613 (rate_limit kind)', () => {
+    const err = Object.assign(new Error('rate_limited: Too many requests'), {
+      reason: 'rate_limited',
+      technical: 'Too many requests',
+    })
+    const stored = failureFromError(err)
+    expect(stored.code).toBe(613)
+    expect(explainFailure(stored).kind).toBe('rate_limit')
+  })
+
   it('handles a plain error and a non-error throw', () => {
     expect(failureFromError(new Error('fetch failed'))).toEqual({
       code: null,

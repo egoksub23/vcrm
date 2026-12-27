@@ -313,6 +313,15 @@ function clip(value: string, max: number): string {
  * shapes. An auth failure from a mail provider is stored as code 401
  * so the same table maps it to "reconnect".
  */
+/** MailSendError reason → numeric code for explainFailure's kind table. */
+const MAIL_REASON_CODE: Partial<Record<string, number>> = {
+  mailbox_reconnect: 401, // → auth ("The connection has expired.")
+  rate_limited: 613,      // → rate_limit
+  daily_limit: 613,       // → rate_limit
+  service_unavailable: 1, // → temporary
+  address_rejected: 100,  // → invalid_request
+}
+
 export function failureFromError(err: unknown): StoredFailure {
   if (typeof err !== 'object' || err === null) {
     return { code: null, title: clip(String(err) || 'Unknown error', MAX_TITLE), details: null }
@@ -323,9 +332,15 @@ export function failureFromError(err: unknown): StoredFailure {
     details?: unknown
     isAuthError?: unknown
     httpStatus?: unknown
+    reason?: unknown
+    technical?: unknown
   }
   const message = typeof e.message === 'string' && e.message ? e.message : 'Unknown error'
-  const title = clip(cleanTitle(message) ?? message, MAX_TITLE)
+  // MailSendError stores the technical (service's own) text separately — prefer it as the title
+  const rawTitle = typeof e.technical === 'string' && e.technical
+    ? e.technical
+    : (cleanTitle(message) ?? message)
+  const title = clip(rawTitle, MAX_TITLE)
   const details = typeof e.details === 'string' && e.details ? clip(e.details, MAX_DETAILS) : null
 
   if (typeof e.code === 'number') {
@@ -333,6 +348,12 @@ export function failureFromError(err: unknown): StoredFailure {
   }
   if (e.isAuthError === true) {
     return { code: 401, title, details }
+  }
+  // MailSendError carries a named reason instead of a numeric code
+  const reason = typeof e.reason === 'string' ? e.reason : null
+  if (reason !== null) {
+    const mapped = MAIL_REASON_CODE[reason] ?? null
+    return { code: mapped, title, details }
   }
   return { code: null, title, details }
 }
