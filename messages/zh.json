@@ -2070,6 +2070,7 @@
           "contact_field": "联系人字段",
           "message_content": "消息内容",
           "time_of_day": "一天中的时间",
+          "channel_type": "渠道",
           "ai_question": "询问 AI（是/否）"
         },
         "operandLabel": "操作数",

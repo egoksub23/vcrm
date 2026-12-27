@@ -2070,6 +2070,7 @@
           "contact_field": "연락처 필드",
           "message_content": "메시지 내용",
           "time_of_day": "시간대",
+          "channel_type": "채널",
           "ai_question": "AI에게 묻기 (예/아니요)"
         },
         "operandLabel": "피연산자",

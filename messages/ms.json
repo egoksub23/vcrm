@@ -2070,6 +2070,7 @@
           "contact_field": "Medan kenalan",
           "message_content": "Kandungan mesej",
           "time_of_day": "Waktu dalam hari",
+          "channel_type": "Saluran",
           "ai_question": "Tanya AI (ya/tidak)"
         },
         "operandLabel": "Operan",
