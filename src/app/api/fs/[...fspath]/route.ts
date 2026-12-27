@@ -12,6 +12,7 @@ import path from 'path'
 import { ForbiddenError, UnauthorizedError, getCurrentAccount } from '@/lib/auth/account'
 import { OPEN_BUCKETS, memberMayOpen } from '@/lib/storage/file-access'
 import { isSafeObjectPath, isSignedRequest, signedSecondsLeft } from '@/lib/storage/file-link'
+import { serveFile, webmContentType } from '@/lib/storage/serve-file'
 
 /** How long a browser may keep the bytes; never longer than the link that opened them. */
 const MAX_AGE_SECONDS = 3600
@@ -26,13 +27,15 @@ const MIME: Record<string, string> = {
   mp4: 'video/mp4',
   '3gp': 'video/3gpp',
   mov: 'video/quicktime',
+  m4v: 'video/mp4',
+  wav: 'audio/wav',
+  weba: 'audio/webm',
   mp3: 'audio/mpeg',
   m4a: 'audio/mp4',
   aac: 'audio/aac',
   amr: 'audio/amr',
   opus: 'audio/ogg',
   ogg: 'audio/ogg',
-  webm: 'audio/webm',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   json: 'application/json',
@@ -84,14 +87,13 @@ export async function GET(
   }
 
   try {
-    const buf = await fsPromises.readFile(resolved)
+    const stat = await fsPromises.stat(resolved)
+    if (!stat.isFile()) return new NextResponse('Not found', { status: 404 })
     const ext = resolved.split('.').pop()?.toLowerCase() ?? ''
-    const ct = MIME[ext] ?? 'application/octet-stream'
-    return new NextResponse(buf, {
-      headers: {
-        'Content-Type': ct,
-        'Cache-Control': `private, max-age=${maxAge}`,
-      },
+    const ct = ext === 'webm' ? await webmContentType(resolved) : (MIME[ext] ?? 'application/octet-stream')
+    return serveFile(request, resolved, stat.size, {
+      'Content-Type': ct,
+      'Cache-Control': `private, max-age=${maxAge}`,
     })
   } catch {
     return new NextResponse('Not found', { status: 404 })

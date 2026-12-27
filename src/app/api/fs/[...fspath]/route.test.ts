@@ -256,6 +256,67 @@ describe('signed links', () => {
   })
 })
 
+describe('partial requests (video and audio seeking)', () => {
+  const body = `chat-media/${OWN}`
+  async function ranged(range: string, init: RequestInit = {}) {
+    signedInAs(USER_A, A)
+    const fspath = ['chat-media', ...OWN.split('/')]
+    const request = new Request(`${ORIGIN}/api/fs/x`, { ...init, headers: { range } })
+    return GET(request, { params: Promise.resolve({ fspath }) })
+  }
+
+  it.each([
+    ['bytes=0-4', 0, 4],
+    ['bytes=5-', 5, body.length - 1],
+    ['bytes=-6', body.length - 6, body.length - 1],
+    ['bytes=2-99999', 2, body.length - 1],
+  ])('sends %s as a 206', async (range, start, end) => {
+    const res = await ranged(range)
+    expect(res.status).toBe(206)
+    expect(res.headers.get('content-range')).toBe(`bytes ${start}-${end}/${body.length}`)
+    expect(res.headers.get('content-length')).toBe(String(end - start + 1))
+    expect(await res.text()).toBe(body.slice(start, end + 1))
+  })
+
+  it('answers 416 past the end, and the whole file for a form it does not support', async () => {
+    const past = await ranged(`bytes=${body.length}-`)
+    expect(past.status).toBe(416)
+    expect(past.headers.get('content-range')).toBe(`bytes */${body.length}`)
+    for (const range of ['bytes=0-1,3-4', 'bytes=4-2', 'items=0-1']) {
+      const res = await ranged(range)
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe(body)
+    }
+  })
+
+  it('says it accepts ranges, and sends no body for HEAD', async () => {
+    signedInAs(USER_A, A)
+    const res = await open(plain('chat-media', OWN))
+    expect(res.headers.get('accept-ranges')).toBe('bytes')
+    const head = await ranged('bytes=0-3', { method: 'HEAD' })
+    expect(head.body).toBeNull()
+    expect(head.headers.get('content-length')).toBe('4')
+  })
+
+  it('still refuses another workspace', async () => {
+    signedInAs(USER_B, B)
+    const res = await GET(new Request(`${ORIGIN}/api/fs/x`, { headers: { range: 'bytes=0-1' } }), {
+      params: Promise.resolve({ fspath: ['chat-media', ...OWN.split('/')] }),
+    })
+    expect(res.status).toBe(403)
+  })
+
+  it('tells a WebM video from a WebM voice note', async () => {
+    put(`chat-media/account-${A}/clip.webm`, 'header V_VP9 A_OPUS')
+    put(`chat-media/account-${A}/voice.webm`, 'header A_OPUS')
+    signedInAs(USER_A, A)
+    const type = async (name: string) =>
+      (await open(plain('chat-media', `account-${A}/${name}`))).headers.get('content-type')
+    expect(await type('clip.webm')).toBe('video/webm')
+    expect(await type('voice.webm')).toBe('audio/webm')
+  })
+})
+
 describe('path traversal', () => {
   it.each([
     ['dots', ['chat-media', `account-${A}`, '..', `account-${B}`, 'inbound', 'photo.png']],

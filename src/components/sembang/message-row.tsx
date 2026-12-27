@@ -33,6 +33,7 @@ import { EmojiPicker } from "@/components/emoji/emoji-picker";
 import { MessageBody } from "./message-body";
 import { JiraUnfurlCard } from "./jira-unfurl-card";
 import { LinkPreviewCard } from "./link-preview-card";
+import { StableMedia } from "./stable-media";
 import { cn } from "@/lib/utils";
 import type { SembangMessage, SembangReactionSummary } from "@/types";
 
@@ -285,10 +286,9 @@ export function MessageRow({
               <div className="mt-1 flex flex-col gap-1">
                 {message.attachments.map((a) =>
                   a.mimeType?.startsWith("audio/") ? (
-                    <audio key={a.id} src={a.url} controls className="h-10 max-w-72" />
+                    <StableMedia key={a.id} kind="audio" url={a.url} />
                   ) : a.mimeType?.startsWith("video/") ? (
-                    // eslint-disable-next-line jsx-a11y/media-has-caption -- inline preview; captions not required
-                    <video key={a.id} src={a.url} controls className="max-h-72 max-w-72 rounded-lg border border-border" />
+                    <StableMedia key={a.id} kind="video" url={a.url} />
                   ) : a.mimeType?.startsWith("image/") ? (
                     <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="block w-fit">
                       {/* eslint-disable-next-line @next/next/no-img-element -- a signed Storage URL, not an optimizable static asset */}

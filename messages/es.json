@@ -3541,7 +3541,12 @@
   "Sembang": {
     "thread": {
       "savedOffline": "Estás sin conexión — el mensaje se guardó y se enviará cuando te reconectes.",
-      "offlineFlushed": "{count, plural, =1 {1 mensaje en cola enviado} other {# mensajes en cola enviados}}"
+      "offlineFlushed": "{count, plural, =1 {1 mensaje en cola enviado} other {# mensajes en cola enviados}}",
+      "outboxWaiting": "Pendiente de envío",
+      "outboxNotSent": "No enviado",
+      "outboxSendNow": "Enviar ahora",
+      "outboxDiscard": "Descartar",
+      "outboxFailed": "No se pudo enviar un mensaje en cola. Abre el canal para reintentar o descartarlo."
     }
   }
 }

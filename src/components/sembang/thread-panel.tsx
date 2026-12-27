@@ -27,6 +27,9 @@ import { cn } from "@/lib/utils";
 import { useSembangChannelRealtime } from "@/hooks/use-sembang-realtime";
 import { MessageComposer, type MessageComposerHandle, type PendingSembangAttachment } from "./message-composer";
 import { MessageRow } from "./message-row";
+import { OutboxList } from "./outbox-list";
+import { useOnQueuedSent, useOutboxOwner } from "@/hooks/use-sembang-outbox";
+import { queueMessage } from "@/lib/sembang/outbox";
 import type { SembangMessage, SembangReactionSummary } from "@/types";
 
 interface ThreadPanelProps {
@@ -79,6 +82,7 @@ export function ThreadPanel({
 }: ThreadPanelProps) {
   const t = useTranslations("Sembang.threadPanel");
   const tThread = useTranslations("Sembang.thread");
+  const outboxOwner = useOutboxOwner();
 
   const [parent, setParent] = useState<SembangMessage | null>(null);
   const [replies, setReplies] = useState<SembangMessage[]>([]);
@@ -147,6 +151,12 @@ export function ThreadPanel({
     },
   });
 
+  useOnQueuedSent((sent) => {
+    if (open && sent.some((i) => i.payload.parentMessageId === parentMessageId)) {
+      void fetchReplies().catch(() => {});
+    }
+  });
+
   const handleSendReply = useCallback(
     async (
       body: string,
@@ -157,18 +167,23 @@ export function ThreadPanel({
       quotedMessageId?: string,
     ): Promise<boolean> => {
       if (!channelId || !replyToId) return false;
+      const payload = {
+        body,
+        mentions,
+        attachments: attachments.length > 0 ? attachments : undefined,
+        parentMessageId: replyToId,
+        alsoInChannel,
+        quotedMessageId,
+      };
+      if (!navigator.onLine && outboxOwner && queueMessage(outboxOwner, channelId, payload)) {
+        toast.info(tThread("savedOffline"));
+        return true;
+      }
       try {
         const res = await fetch(`/api/sembang/channels/${channelId}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            body,
-            mentions,
-            attachments: attachments.length > 0 ? attachments : undefined,
-            parentMessageId: replyToId,
-            alsoInChannel,
-            quotedMessageId,
-          }),
+          body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -186,7 +201,7 @@ export function ThreadPanel({
         return false;
       }
     },
-    [channelId, tThread, onReplyPosted],
+    [channelId, tThread, onReplyPosted, outboxOwner],
   );
 
   const handleReact = useCallback(
@@ -331,6 +346,8 @@ export function ThreadPanel({
                 )}
               </div>
             </div>
+
+            {parentMessageId && <OutboxList channelId={channelId} parentMessageId={parentMessageId} />}
 
             {parentMessageId && (
               <MessageComposer
