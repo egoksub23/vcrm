@@ -290,7 +290,9 @@ export function AiConfig() {
         setApiKey('');
         setKeyEdited(false);
         setIsActive(false);
-        setAutoReplyEnabled(false);
+        setAutoReplyChat(false);
+        setAutoReplyEmail(false);
+        setAutoReplySocial(false);
         setSystemPrompt('');
         setHandoffAgentId('');
       } else {

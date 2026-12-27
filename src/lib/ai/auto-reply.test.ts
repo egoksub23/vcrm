@@ -108,6 +108,9 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
     systemPrompt: null,
     isActive: true,
     autoReplyEnabled: true,
+    autoReplyChat: true,
+    autoReplyEmail: true,
+    autoReplySocial: true,
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     embeddingsApiKey: null,
@@ -216,9 +219,26 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
   })
 
   it('skips when auto-reply is disabled for the account', async () => {
-    h.loadAiConfig.mockResolvedValue(aiConfig({ autoReplyEnabled: false }))
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoReplyEnabled: false, autoReplyChat: false, autoReplyEmail: false, autoReplySocial: false }))
     await dispatchInboundToAiReply(ARGS)
     expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['chat', 'autoReplyChat'],
+    ['email', 'autoReplyEmail'],
+    ['social', 'autoReplySocial'],
+  ] as const)('a %s message follows only its own switch', async (channelCategory, own) => {
+    const allOff = { autoReplyChat: false, autoReplyEmail: false, autoReplySocial: false }
+    const allOn = { autoReplyChat: true, autoReplyEmail: true, autoReplySocial: true }
+
+    h.loadAiConfig.mockResolvedValue(aiConfig({ ...allOn, [own]: false }))
+    await dispatchInboundToAiReply({ ...ARGS, channelCategory })
+    expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+
+    h.loadAiConfig.mockResolvedValue(aiConfig({ ...allOff, [own]: true }))
+    await dispatchInboundToAiReply({ ...ARGS, channelCategory })
+    expect(h.sendMessageToConversation).toHaveBeenCalledTimes(1)
   })
 
   it('skips when a human agent is assigned', async () => {
@@ -321,7 +341,7 @@ describe('dispatchInboundToAiReply — typing indicator (#527)', () => {
   })
 
   it('does not fire when a gate short-circuits before the LLM', async () => {
-    h.loadAiConfig.mockResolvedValue(aiConfig({ autoReplyEnabled: false }))
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoReplyEnabled: false, autoReplyChat: false, autoReplyEmail: false, autoReplySocial: false }))
     await dispatchInboundToAiReply(ARGS)
     expect(h.sendTypingIndicator).not.toHaveBeenCalled()
     expect(h.loadAccountMetaCredentials).not.toHaveBeenCalled()
