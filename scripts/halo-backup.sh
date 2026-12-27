@@ -86,7 +86,9 @@ run() {
   size="$(wc -c < "$WORK/halo.dump")"
   # Read back whole, so a cut-off dump is never kept.
   in_db pg_restore -f /dev/null < "$WORK/halo.dump" || die "the database dump cannot be read back"
-  in_db pg_restore --list < "$WORK/halo.dump" | grep -q 'TABLE DATA public messages ' || die "the dump has no messages table"
+  # Through a file, not a pipe: grep -q stops at the first match, and pipefail then reports the cut-off writer as a failure.
+  in_db pg_restore --list < "$WORK/halo.dump" > "$WORK/contents.txt" || die "the database dump cannot be listed"
+  grep -q 'TABLE DATA public messages ' "$WORK/contents.txt" || die "the dump has no messages table"
 
   restic backup --quiet --host halo --tag "$TAG" "$WORK/halo.dump" "$WORK/roles.sql" "$APP_DIR/.env.local" "$files" || die "restic could not store the backup"
 
@@ -107,7 +109,7 @@ unpack() { # <id> <new folder>: leaves halo.dump, roles.sql and env.local in it,
   mkdir -p "$to"
   restic restore "$id" --host halo --tag "$TAG" --target "$to/raw" --quiet > /dev/null || die "backup $id could not be unpacked"
   local found
-  found="$(find "$to/raw" -type f -name halo.dump -path '*/work/*' | head -1)"; [ -n "$found" ] || die "backup $id has no database in it"
+  found="$(find "$to/raw" -type f -name halo.dump -path '*/work/*' -print -quit)"; [ -n "$found" ] || die "backup $id has no database in it"
   mv "$found" "$to/halo.dump"
   mv "$(dirname "$found")/roles.sql" "$to/roles.sql"
 }
