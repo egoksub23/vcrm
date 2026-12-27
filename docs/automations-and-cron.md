@@ -35,6 +35,7 @@ curl -fsS -H "x-cron-secret: $AUTOMATION_CRON_SECRET" https://YOUR-APP/api/autom
 | `/api/email/subscription-renew` | Renews each Microsoft 365 mailbox's change-notification subscription (a mailbox switched off as the Customer care inbox has none, and is skipped). | daily | Inbound mail stops after about 3 days. |
 | `/api/gmail/watch-renew` | Renews each Gmail push registration (a mailbox switched off as the Customer care inbox has none, and is skipped). | daily | Inbound Gmail stops after about 7 days. |
 | `/api/platform/deletion-cron` | Deletes workspaces whose 30-day deletion request has fallen due, and finishes any that stopped half way. | hourly | A requested deletion never happens. |
+| `/api/platform/backup-cron` | Emails the platform operators when a Halo backup or restore check failed, or none was made for a day. Called by `scripts/halo-backup.sh alert`, see `docs/halo-backup.md`. | hourly | A failing backup shows only in Settings > Backups. |
 | `/api/usage/snapshot-cron` | Records each workspace's contacts, members, messages, stored files and AI tokens for the day. | daily | The operator console shows no usage against plan limits. Limits themselves are still enforced live. |
 
 Example crontab (replace `YOUR-APP`):

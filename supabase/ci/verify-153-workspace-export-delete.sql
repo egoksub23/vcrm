@@ -406,6 +406,8 @@ BEGIN
      AND c.relname NOT IN (SELECT child FROM public.workspace_export_children())
      AND c.relname NOT IN ('accounts', 'capability_catalogue', 'comment_webhook_events', 'cron_heartbeats', 'platform_admins',
                            'platform_settings', 'rate_limit_buckets', 'role_capability_defaults',
+                           -- the operator's backup screen (260): names no workspace but by id, holds no customer data
+                           'backup_settings', 'backup_requests', 'backup_snapshots',
                            -- a person's logins and one-time codes, not a workspace's data: they go with the login
                            'oauth_accounts', 'verification_tokens', 'mfa_otp_codes');
   IF v_res IS NOT NULL THEN

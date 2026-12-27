@@ -32,6 +32,7 @@ import { SlaPanel } from '@/components/settings/sla/sla-panel';
 import { IncidentsSettingsPanel } from '@/components/settings/incidents/incidents-settings-panel';
 import { SignSettingsPanel } from '@/components/settings/sign/sign-settings-panel';
 import { ComplianceSettingsPanel } from '@/components/compliance/settings';
+import { BackupsPanel } from '@/components/settings/backups/backups-panel';
 import { useApprovalsCount } from '@/hooks/use-approvals-count';
 import { badgeLabel } from '@/lib/approvals/rules';
 import { NoAccess } from '@/components/auth/no-access';
@@ -60,7 +61,7 @@ export default function SettingsPage() {
 function SettingsPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { defaultCurrency, slaResponseMinutes, capabilities } = useAuth();
+  const { defaultCurrency, slaResponseMinutes, capabilities, isPlatformAdmin } = useAuth();
   const { count: approvalsCount } = useApprovalsCount();
   const { mode } = useTheme();
   const t = useTranslations('Settings');
@@ -127,12 +128,13 @@ function SettingsPageInner() {
     audit: <AuditLogPanel />,
     integrations: <IntegrationsPanel />,
     api: <ApiKeysSettings />,
+    backups: <BackupsPanel />,
   };
 
   // A section behind a capability (?tab=roles, ?tab=api) the person does
   // not hold shows the friendly no-access state inside the panel, not an
   // empty panel. The page itself is guarded by menu.settings.
-  const allowed = canSeeSection(section, (cap) => capabilities.has(cap));
+  const allowed = canSeeSection(section, (cap) => capabilities.has(cap), isPlatformAdmin);
 
   return (
     <div>

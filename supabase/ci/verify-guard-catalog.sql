@@ -21,7 +21,7 @@ DECLARE
     'mark_sembang_channel_read', 'next_incident_number', 'next_ticket_number', 'onboarding_dismiss', 'onboarding_status', 'peek_invitation',
     'platform_cron_status', 'platform_list_accounts', 'platform_reseed_account',
     'platform_deletion_overview', 'platform_set_account_status', 'platform_support_grants', 'platform_support_view', 'platform_set_open_signup', 'platform_update_account',
-    'platform_usage_overview',
+    'platform_usage_overview', 'platform_backup_overview', 'platform_backup_configure', 'platform_backup_request',
     'propose_snippet', 'propose_snippet_edit', 'propose_tag', 'propose_tag_edit',
     'redeem_invitation', 'remove_account_member', 'reopen_conversation', 'restore_contact',
     'restore_removed_item', 'set_account_role_capabilities', 'set_member_custom_role',

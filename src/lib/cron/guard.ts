@@ -128,4 +128,5 @@ export const CRON_INTERVALS = {
   'gmail-watch-renew': 86_400,
   'usage-snapshot': 86_400,
   'workspace-deletion': 3600,
+  'backup-alerts': 3600,
 } as const

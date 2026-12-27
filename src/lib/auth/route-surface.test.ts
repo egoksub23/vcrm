@@ -120,6 +120,7 @@ const SYSTEM_ROUTES: Record<string, { why: string; mustContain: string }> = {
   'messages/sweep-cron': { why: 'system-wide job', mustContain: 'cronRoute' },
   'usage/snapshot-cron': { why: 'system-wide job', mustContain: 'cronRoute' },
   'platform/deletion-cron': { why: 'system-wide job', mustContain: 'cronRoute' },
+  'platform/backup-cron': { why: 'system-wide job (emails the platform operators about a failed or missing backup of the whole server)', mustContain: 'cronRoute' },
   'sla/tickets-cron': { why: 'system-wide job', mustContain: 'cronRoute' },
   'compliance/clock-cron': { why: 'system-wide job (clock alerts of Compliance requests across workspaces; the database function reads only workspaces with the flag on)', mustContain: 'cronRoute' },
   'sign/jobs-cron': { why: 'system-wide job (seal, expire, remind, across workspaces)', mustContain: 'cronRoute' },

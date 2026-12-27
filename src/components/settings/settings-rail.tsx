@@ -36,7 +36,7 @@ export function SettingsRail({
   const t = useTranslations('Settings');
   // the Doc Sign tab's name lives with the rest of Doc Sign's words
   const tSign = useTranslations('Sign.admin');
-  const { capabilities } = useAuth();
+  const { capabilities, isPlatformAdmin } = useAuth();
   const activeRef = useRef<HTMLButtonElement>(null);
 
   // When horizontal (mobile), keep the active chip in view. On desktop
@@ -66,7 +66,7 @@ export function SettingsRail({
         const items = SETTINGS_SECTIONS.filter(
           (s) =>
             SECTION_META[s].group === group &&
-            canSeeSection(s, (cap) => capabilities.has(cap)),
+            canSeeSection(s, (cap) => capabilities.has(cap), isPlatformAdmin),
         );
         if (items.length === 0) return null;
         return (

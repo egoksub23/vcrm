@@ -13,6 +13,15 @@ import {
 const holds = (...caps: string[]) => (c: string) => caps.includes(c);
 
 describe("settings sections and capabilities", () => {
+  it("shows Backups to platform operators only, whatever a workspace role holds", () => {
+    expect(resolveSection("backups")).toBe("backups");
+    const everything = () => true;
+    expect(canSeeSection("backups", everything)).toBe(false);
+    expect(canSeeSection("backups", holds(), true)).toBe(true);
+    expect(visibleSections(everything)).not.toContain("backups");
+    expect(visibleSections(everything, true)).toContain("backups");
+  });
+
   it("registers Roles & permissions in the workspace group after Team", () => {
     expect(SECTION_META.roles.group).toBe("workspace");
     expect(SECTION_META.roles.label).toBe("Roles & permissions");
@@ -97,16 +106,18 @@ describe("settings sections and capabilities", () => {
         s !== "sign" &&
         s !== "compliance" &&
         s !== "workspace" &&
-        s !== "ai",
+        s !== "ai" &&
+        s !== "backups",
     );
     for (const s of rest) expect(canSeeSection(s, holds())).toBe(true);
     expect(visibleSections(holds())).toEqual(rest);
   });
 
-  it("shows everything to someone who holds all the gating capabilities", () => {
+  it("shows everything to a platform operator who holds all the gating capabilities", () => {
     expect(
       visibleSections(
         holds("roles.manage", "api.manage", "audit.view", "approvals.review", "jira.connect", "sla.configure", "incidents.manage", "sign.settings", "compliance.manage", "settings.workspace", "ai.configure"),
+        true,
       ),
     ).toEqual([
       ...SETTINGS_SECTIONS,

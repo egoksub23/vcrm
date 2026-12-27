@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Coins,
   ClipboardSignature,
+  DatabaseBackup,
   FileSignature,
   History,
   KeyRound,
@@ -55,6 +56,7 @@ export const SETTINGS_SECTIONS = [
   'audit',
   'integrations',
   'api',
+  'backups',
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
@@ -66,13 +68,18 @@ export interface SectionMeta {
   id: SettingsSection;
   label: string;
   icon: LucideIcon;
-  group: 'top' | 'account' | 'workspace';
+  group: 'top' | 'account' | 'workspace' | 'platform';
   /**
    * Capability needed to see this section in the rail (and to open it by
    * URL). Sections without one stay visible to everyone who can open
    * Settings at all (menu.settings guards the whole page).
    */
   capability?: string;
+  /**
+   * For platform operators only (migration 132): a separate population from
+   * the account roles, so no role of a workspace can open it.
+   */
+  platformOnly?: boolean;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
@@ -106,19 +113,24 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   // Migration 085: Settings > Integrations > Jira (jira.connect).
   integrations: { id: 'integrations', label: 'Integrations', icon: Plug, group: 'workspace', capability: 'jira.connect' },
   api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace', capability: 'api.manage' },
+  // Migration 260: the backups of the whole server, every workspace together.
+  backups: { id: 'backups', label: 'Backups', icon: DatabaseBackup, group: 'platform', platformOnly: true },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [
   { label: null, group: 'top' },
   { label: 'Account', group: 'account' },
   { label: 'Workspace', group: 'workspace' },
+  { label: 'Platform', group: 'platform' },
 ];
 
-/** May the caller see / open `section`? (Pure: pass a capability check.) */
+/** May the caller see / open `section`? (Pure: pass a capability check, and whether they are a platform operator.) */
 export function canSeeSection(
   section: SettingsSection,
   has: (cap: string) => boolean,
+  isPlatformAdmin = false,
 ): boolean {
+  if (SECTION_META[section].platformOnly) return isPlatformAdmin;
   const cap = SECTION_META[section].capability;
   return !cap || has(cap);
 }
@@ -126,8 +138,9 @@ export function canSeeSection(
 /** The sections the caller may see, in rail order. */
 export function visibleSections(
   has: (cap: string) => boolean,
+  isPlatformAdmin = false,
 ): SettingsSection[] {
-  return SETTINGS_SECTIONS.filter((s) => canSeeSection(s, has));
+  return SETTINGS_SECTIONS.filter((s) => canSeeSection(s, has, isPlatformAdmin));
 }
 
 function isSection(value: string | null): value is SettingsSection {
