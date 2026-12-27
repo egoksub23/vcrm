@@ -2070,6 +2070,7 @@
           "contact_field": "Contact field",
           "message_content": "Message content",
           "time_of_day": "Time of day",
+          "channel_type": "Channel",
           "ai_question": "Ask AI (yes/no)"
         },
         "operandLabel": "Operand",

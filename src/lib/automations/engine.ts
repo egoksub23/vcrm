@@ -1232,6 +1232,20 @@ async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): P
       const t = parse(to)
       return f <= t ? mins >= f && mins < t : mins >= f || mins < t
     }
+    case 'channel_type': {
+      if (!cfg.operand) return false
+      const allowed = new Set(String(cfg.operand).split(',').map((s) => s.trim()).filter(Boolean))
+      if (allowed.size === 0) return false
+      const conversationId = args.context.conversation_id
+      if (!conversationId) return false
+      const { data } = await db
+        .from('conversations')
+        .select('channel_type')
+        .eq('id', conversationId)
+        .eq('account_id', args.automation.account_id)
+        .maybeSingle()
+      return data?.channel_type != null && allowed.has(data.channel_type)
+    }
     default:
       return false
   }

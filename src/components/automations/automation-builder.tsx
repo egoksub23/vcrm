@@ -1848,11 +1848,58 @@ function StepEditor({
               <option value="contact_field">{t("config.subjects.contact_field")}</option>
               <option value="message_content">{t("config.subjects.message_content")}</option>
               <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
+              <option value="channel_type">{t("config.subjects.channel_type")}</option>
               <option value="ai_question">{t("config.subjects.ai_question")}</option>
             </select>
           </FieldBlock>
           {cfg.subject === "ai_question" && <AskAiFields {...aiProps} />}
-          {cfg.subject !== "ai_question" && (
+          {cfg.subject === "channel_type" && (() => {
+            const CHANNELS: { value: string; label: string }[] = [
+              { value: "whatsapp", label: "WhatsApp" },
+              { value: "email", label: "Email" },
+              { value: "gmail", label: "Gmail" },
+              { value: "line", label: "LINE" },
+              { value: "telegram", label: "Telegram" },
+              { value: "instagram", label: "Instagram" },
+              { value: "messenger", label: "Messenger" },
+              { value: "web_widget", label: "Web Chat" },
+              { value: "vircle_chat", label: "Vircle Chat" },
+            ]
+            const selected = new Set(
+              ((cfg.operand as string) ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+            )
+            const toggle = (val: string) => {
+              const next = new Set(selected)
+              if (next.has(val)) next.delete(val)
+              else next.add(val)
+              set({ operand: Array.from(next).join(",") })
+            }
+            return (
+              <FieldBlock label={t("config.operandLabel")}>
+                <div className="flex flex-wrap gap-2">
+                  {CHANNELS.map((ch) => (
+                    <label
+                      key={ch.value}
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                        selected.has(ch.value)
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border bg-muted text-muted-foreground hover:border-primary/50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected.has(ch.value)}
+                        onChange={() => toggle(ch.value)}
+                        className="hidden"
+                      />
+                      {ch.label}
+                    </label>
+                  ))}
+                </div>
+              </FieldBlock>
+            )
+          })()}
+          {cfg.subject !== "ai_question" && cfg.subject !== "channel_type" && (
           <FieldBlock label={t("config.operandLabel")}>
             <Input
               placeholder={
