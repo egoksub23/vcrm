@@ -44,6 +44,14 @@ export async function DELETE(
   try {
     const ctx = await getCurrentAccount()
     const { id } = await params
+
+    // Reopen any conversations that were soft-closed by this rule.
+    await ctx.supabase
+      .from('conversations')
+      .update({ status: 'open', suppressed_by_rule_id: null })
+      .eq('account_id', ctx.accountId)
+      .eq('suppressed_by_rule_id', id)
+
     const { error } = await ctx.supabase
       .from('email_suppression_rules')
       .delete()

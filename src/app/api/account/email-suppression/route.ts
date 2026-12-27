@@ -16,13 +16,24 @@ export async function GET() {
   }
 }
 
+/** Convert a suppression pattern to a SQL ILIKE expression for the contacts.email column. */
+function patternToContactFilter(patternType: string, pattern: string): string | null {
+  if (patternType === 'email') return pattern.toLowerCase()
+  if (patternType === 'domain') return `%@${pattern.toLowerCase()}`
+  if (patternType === 'wildcard') {
+    // *.example.com → %@%.example.com (approximate — uses % instead of [^@.]+)
+    return `%@${pattern.toLowerCase().replace(/\*/g, '%')}`
+  }
+  return null
+}
+
 export async function POST(request: Request) {
   try {
     const ctx = await getCurrentAccount()
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     if (!body) return NextResponse.json({ error: 'body required' }, { status: 400 })
 
-    const { pattern, pattern_type, mode, reason } = body
+    const { pattern, pattern_type, mode, reason, added_from, added_from_description } = body
     if (!pattern || !pattern_type || !mode) {
       return NextResponse.json({ error: 'pattern, pattern_type and mode are required' }, { status: 400 })
     }
@@ -42,6 +53,8 @@ export async function POST(request: Request) {
         mode,
         reason: reason || null,
         created_by: ctx.userId,
+        added_from: added_from || 'settings',
+        added_from_description: added_from_description || null,
       })
       .select()
       .single()
@@ -52,7 +65,42 @@ export async function POST(request: Request) {
       }
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
-    return NextResponse.json({ rule: data }, { status: 201 })
+
+    // Close existing open email conversations that match the new rule.
+    let suppressedCount = 0
+    const likeFilter = patternToContactFilter(pattern_type as string, (pattern as string).trim())
+    if (likeFilter) {
+      const emailFilter = pattern_type === 'email'
+        ? { column: 'email', value: likeFilter, operator: 'eq' as const }
+        : { column: 'email', value: likeFilter, operator: 'ilike' as const }
+
+      const contactQuery = ctx.supabase
+        .from('contacts')
+        .select('id')
+        .eq('account_id', ctx.accountId)
+      const { data: contacts } = emailFilter.operator === 'eq'
+        ? await contactQuery.eq('email', emailFilter.value)
+        : await contactQuery.ilike('email', emailFilter.value)
+
+      if (contacts && contacts.length > 0) {
+        const contactIds = contacts.map((c: { id: string }) => c.id)
+        const { count } = await ctx.supabase
+          .from('conversations')
+          .update({
+            status: 'closed',
+            closed_at: new Date().toISOString(),
+            suppressed_by_rule_id: data.id,
+          })
+          .eq('account_id', ctx.accountId)
+          .in('contact_id', contactIds)
+          .eq('last_channel_type', 'email')
+          .neq('status', 'closed')
+          .select('id', { count: 'exact', head: true })
+        suppressedCount = count ?? 0
+      }
+    }
+
+    return NextResponse.json({ rule: data, suppressed_count: suppressedCount }, { status: 201 })
   } catch (err) {
     return toErrorResponse(err)
   }

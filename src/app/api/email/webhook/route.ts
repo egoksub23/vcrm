@@ -220,7 +220,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
   // Soft-suppress: close the conversation immediately so it doesn't surface
   // in the main inbox. The message is still stored for audit purposes.
   if (suppressionRule?.mode === 'soft') {
-    await admin.from('conversations').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', conversation.id)
+    await admin.from('conversations').update({ status: 'closed', closed_at: new Date().toISOString(), suppressed_by_rule_id: suppressionRule.id }).eq('id', conversation.id)
   }
 
   // Apply AI routing rules to new conversations only (not threaded replies).

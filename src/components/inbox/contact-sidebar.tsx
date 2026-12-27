@@ -7,7 +7,7 @@ import { useTags } from "@/hooks/use-tags";
 import { toast } from "sonner";
 import { addContactTag, deleteContactTag } from "@/lib/contacts/tag-api";
 import { addConversationLabel, deleteConversationLabel } from "@/lib/conversations/label-api";
-import type { Contact, Deal, Message, Tag } from "@/types";
+import type { ChannelType, Contact, Deal, Message, Tag } from "@/types";
 import {
   Copy,
   Check,
@@ -15,6 +15,8 @@ import {
   Tag as TagIcon,
   Bookmark,
   DollarSign,
+  EyeOff,
+  Loader2,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { readOnlyTitle } from "@/components/ui/gated-button";
@@ -26,11 +28,30 @@ import { ConversationSummaryCard } from "./conversation-summary-card";
 import { KnowledgeTab } from "./knowledge-tab";
 import { TagChip } from "./tag-chip";
 import { TagPicker } from "./tag-picker";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 interface ContactSidebarProps {
   contact: Contact | null;
   /** Active conversation, for the session-log section (migration 065). */
   conversationId?: string | null;
+  /** Channel type of the active conversation — used to show email-specific actions. */
+  channelType?: ChannelType | null;
   /** The conversation's labels (migration 044), owned by the inbox page. */
   labels?: Tag[];
   /** Called after a label is added/removed here so the list and thread header stay in step. */
@@ -39,6 +60,8 @@ interface ContactSidebarProps {
   onContactTagsChange?: (contactId: string, tags: Tag[]) => void;
   /** Called after an inline edit of a contact field saves. */
   onContactUpdated?: (contactId: string, patch: Partial<Contact>) => void;
+  /** Called after a suppression rule is added, so the inbox can remove the conversation. */
+  onConversationSuppressed?: (conversationId: string) => void;
   /** The open conversation's messages: the Knowledge tab suggests articles
    *  from what the customer just wrote. */
   messages?: Message[];
@@ -47,10 +70,12 @@ interface ContactSidebarProps {
 export function ContactSidebar({
   contact,
   conversationId = null,
+  channelType = null,
   labels = [],
   onLabelsChange,
   onContactTagsChange,
   onContactUpdated,
+  onConversationSuppressed,
   messages = [],
 }: ContactSidebarProps) {
   const tSidebar = useTranslations("Inbox.sidebar");
@@ -71,6 +96,12 @@ export function ContactSidebar({
   const canOpenSettings = useCapability("menu.settings");
   const canManageFields = useCapability("settings.workspace") && canOpenSettings;
   const { contactTags: tagOptions, conversationLabels: labelOptions } = useTags();
+
+  // Email suppression quick-add state
+  const [suppressOpen, setSuppressOpen] = useState(false);
+  const [suppressPattern, setSuppressPattern] = useState<'email' | 'domain'>('domain');
+  const [suppressMode, setSuppressMode] = useState<'hard' | 'soft'>('soft');
+  const [suppressSaving, setSuppressSaving] = useState(false);
 
   const contactId = contact?.id ?? null;
   const fetchContactData = useCallback(async () => {
@@ -152,6 +183,46 @@ export function ContactSidebar({
     // fixes the `preserve-manual-memoization` lint error.
   }, [contact]);
 
+  const handleAddSuppression = useCallback(async () => {
+    if (!contact?.email) return;
+    setSuppressSaving(true);
+    const domain = contact.email.split('@')[1] ?? '';
+    const pattern = suppressPattern === 'domain' ? domain : contact.email;
+    const description = suppressPattern === 'domain'
+      ? `All mail from @${domain}`
+      : `From ${contact.email}`;
+    try {
+      const res = await fetch('/api/account/email-suppression', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pattern,
+          pattern_type: suppressPattern,
+          mode: suppressMode,
+          reason: description,
+          added_from: 'inbox',
+          added_from_description: `Added from inbox conversation with ${contact.email}`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error ?? 'Failed to add rule');
+        return;
+      }
+      const count: number = data.suppressed_count ?? 0;
+      toast.success(count > 0
+        ? `Suppression rule added — ${count} conversation${count !== 1 ? 's' : ''} closed`
+        : 'Suppression rule added'
+      );
+      setSuppressOpen(false);
+      if (conversationId) onConversationSuppressed?.(conversationId);
+    } catch {
+      toast.error('Failed to add suppression rule');
+    } finally {
+      setSuppressSaving(false);
+    }
+  }, [contact, suppressPattern, suppressMode, conversationId, onConversationSuppressed]);
+
   if (!contact) {
     return (
       <div className="flex h-full w-full items-center justify-center border-l border-border bg-card">
@@ -214,7 +285,67 @@ export function ContactSidebar({
             {contact.company && (
               <p className="text-xs text-muted-foreground">{contact.company}</p>
             )}
+            {/* Exclude from inbox — email channel only */}
+            {channelType === 'email' && contact.email && (
+              <button
+                type="button"
+                onClick={() => setSuppressOpen(true)}
+                className="mt-2 flex items-center gap-1 rounded px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                title="Exclude this sender from your inbox"
+              >
+                <EyeOff className="h-3 w-3" />
+                Exclude from inbox
+              </button>
+            )}
           </div>
+
+          {/* Suppress-email dialog */}
+          {channelType === 'email' && contact.email && (
+            <Dialog open={suppressOpen} onOpenChange={setSuppressOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Exclude from inbox</DialogTitle>
+                  <DialogDescription>
+                    Add a suppression rule so future emails from this sender don&apos;t appear in your inbox.
+                    Existing open conversations matching the rule will be closed automatically.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-2">
+                  <div className="grid gap-1.5">
+                    <Label>Suppress</Label>
+                    <Select value={suppressPattern} onValueChange={(v) => setSuppressPattern(v as 'email' | 'domain')}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="domain">All mail from @{contact.email.split('@')[1] ?? ''}</SelectItem>
+                        <SelectItem value="email">Only {contact.email}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>Mode</Label>
+                    <Select value={suppressMode} onValueChange={(v) => setSuppressMode(v as 'hard' | 'soft')}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="soft">Soft — close conversation immediately</SelectItem>
+                        <SelectItem value="hard">Hard — never create a conversation</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setSuppressOpen(false)}>Cancel</Button>
+                  <Button onClick={handleAddSuppression} disabled={suppressSaving}>
+                    {suppressSaving && <Loader2 className="size-4 animate-spin" />}
+                    Add rule
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
 
           {/* AI summary of this conversation, on demand. */}
           {conversationId ? <ConversationSummaryCard key={conversationId} conversationId={conversationId} /> : null}
