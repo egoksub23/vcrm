@@ -365,6 +365,7 @@ async function processMessage(config: Record<string, unknown>, graphMessageId: s
       conversationId: conversation.id,
       contactId: contactRecord.id as string,
       configOwnerUserId,
+      channelCategory: 'email',
       inboundMessageId: message.id,
     })
   }

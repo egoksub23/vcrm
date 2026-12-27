@@ -32,6 +32,9 @@ interface DispatchArgs {
    *  a typing indicator (which also marks it read) is shown while the
    *  reply is generated. Optional so older callers keep working. */
   inboundMessageId?: string
+  /** Which channel category this message came from, used to check the
+   *  per-channel auto-reply toggle. Defaults to 'chat' for back-compat. */
+  channelCategory?: 'chat' | 'email' | 'social'
 }
 
 /**
@@ -70,7 +73,13 @@ export async function dispatchInboundToAiReply(
     if (!(await isAccountActive(db, accountId))) return
 
     const config = await loadAiConfig(db, accountId, { task: 'auto_reply' })
-    if (!config || !config.autoReplyEnabled) return
+    if (!config) return
+    const category = args.channelCategory ?? 'chat'
+    const channelEnabled =
+      category === 'chat' ? config.autoReplyChat :
+      category === 'email' ? config.autoReplyEmail :
+      config.autoReplySocial
+    if (!channelEnabled) return
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level

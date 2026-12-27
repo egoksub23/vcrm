@@ -162,6 +162,7 @@ export async function runWidgetInboundFanout(admin: PgDb, args: FanoutArgs): Pro
       conversationId,
       contactId,
       configOwnerUserId: ownerUserId,
+      channelCategory: 'chat',
       inboundMessageId: messageId,
     })
   }

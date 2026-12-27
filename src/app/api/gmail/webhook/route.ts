@@ -385,6 +385,7 @@ async function processMessage(
       conversationId: conversation.id,
       contactId: contactRecord.id as string,
       configOwnerUserId,
+      channelCategory: 'email',
       inboundMessageId: message.id,
     })
   }
