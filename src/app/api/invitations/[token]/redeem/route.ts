@@ -19,6 +19,7 @@
 
 import { NextResponse } from "next/server";
 
+import { ensureProfile } from "@/lib/auth/ensure-profile";
 import { hashInviteToken } from "@/lib/auth/invitations";
 import {
   checkRateLimit,
@@ -26,7 +27,7 @@ import {
   RATE_LIMITS,
 } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/net/client-ip";
-import { createPgDb, createAdminPgDb } from "@/lib/postgres/db";
+import { createPgDb } from "@/lib/postgres/db";
 import { auth } from "@/auth";
 
 function rpcErrorToResponse(err: { message: string; code?: string | null }): NextResponse {
@@ -70,30 +71,15 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Guard: if the user signed up via password but never confirmed their email,
-  // the handle_new_user trigger skips profile creation. Bootstrap it here so
-  // redeem_invitation's "Caller has no profile" check never fails for a valid
-  // authenticated user. This is a no-op when the profile already exists.
-  const admin = createAdminPgDb();
-  const { data: profileRow } = await admin
-    .from("profiles")
-    .select("user_id")
-    .eq("user_id", session.user.id)
-    .maybeSingle();
-
-  if (!profileRow) {
-    const displayName = session.user.name || session.user.email || "My Account";
-    const { error: bootstrapErr } = await admin.rpc("bootstrap_user_profile", {
-      p_user_id: session.user.id,
-      p_display_name: displayName,
-    });
-    if (bootstrapErr) {
-      console.error("[redeem] bootstrap_user_profile failed:", bootstrapErr);
-      return NextResponse.json(
-        { error: "Failed to initialise user profile before redeeming invitation" },
-        { status: 500 },
-      );
-    }
+  // A login can lack a profile when sign-up could not create it (migration 261), and redeem_invitation needs one.
+  try {
+    await ensureProfile(session.user.id, session.user.name);
+  } catch (err) {
+    console.error("[redeem] no profile for the caller:", err);
+    return NextResponse.json(
+      { error: "Failed to initialise user profile before redeeming invitation" },
+      { status: 500 },
+    );
   }
 
   const supabase = createPgDb(session.user.id);
