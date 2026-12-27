@@ -158,7 +158,8 @@ BEGIN
     ('avatars',    uB || '/avatar-b.png');
 
   v_res := pg_temp.run(NULL, $q$SELECT count(*)::text FROM storage.objects WHERE bucket_id IN ('chat-media','flow-media','avatars')$q$, 'anon');
-  IF v_res <> '0' THEN
+  -- no rows, or refused outright: production gives the signed-out role no table grants, and the policies read profiles
+  IF v_res <> '0' AND v_res NOT LIKE 'ERR 42501%' THEN
     RAISE EXCEPTION 'FAIL anon can list tenant storage objects, saw %', v_res;
   END IF;
   v_res := pg_temp.run(uA, format($q$SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'chat-media' AND name LIKE 'account-%%/verify-%%'$q$));

@@ -109,7 +109,15 @@ BEGIN
     RAISE EXCEPTION 'FAIL fixtures: signup trigger did not create accounts';
   END IF;
   UPDATE profiles SET account_id = a, account_role = 'agent' WHERE user_id IN (agent_a, agent2_a);
-  DELETE FROM accounts WHERE owner_user_id IN (agent_a, agent2_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (agent_a, agent2_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   INSERT INTO contacts (id, user_id, account_id, phone, name) VALUES (contact_a, owner_a, a, '+10000000096', 'Casey');
 
@@ -393,13 +401,27 @@ BEGIN
   IF (SELECT count(*) FROM ticket_resolutions WHERE account_id = b) <> 8 THEN
     RAISE EXCEPTION 'FAIL 7a the second account was not seeded';
   END IF;
-  DELETE FROM accounts WHERE id = b;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = b LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF EXISTS (SELECT 1 FROM ticket_resolutions WHERE account_id = b) THEN
     RAISE EXCEPTION 'FAIL 7b the catalogue survived its account';
   END IF;
 
   -- deleting an account that has tickets carrying resolutions is not blocked by the foreign key
-  DELETE FROM accounts WHERE id = a;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = a LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF EXISTS (SELECT 1 FROM tickets WHERE account_id = a) OR EXISTS (SELECT 1 FROM ticket_resolutions WHERE account_id = a) THEN
     RAISE EXCEPTION 'FAIL 7c deleting the account left tickets or resolutions';
   END IF;

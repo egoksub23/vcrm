@@ -245,7 +245,15 @@ BEGIN
   UPDATE profiles SET account_id = a, account_role = 'admin'  WHERE user_id = admin_a;
   UPDATE profiles SET account_id = a, account_role = 'agent'  WHERE user_id IN (agent_a, agent2_a);
   UPDATE profiles SET account_id = a, account_role = 'viewer' WHERE user_id = viewer_a;
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, agent_a, agent2_a, viewer_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, agent_a, agent2_a, viewer_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   INSERT INTO actors VALUES (owner_a, 'owner', 1), (admin_a, 'admin', 2), (agent_a, 'agent', 3), (viewer_a, 'viewer', 4);
 
@@ -435,7 +443,7 @@ BEGIN
   INSERT INTO old_floors VALUES
     ('menu.dashboard','viewer'),('menu.inbox','viewer'),('menu.notifications','viewer'),('menu.contacts','viewer'),
     ('menu.pipelines','viewer'),('menu.broadcasts','viewer'),('menu.tickets','viewer'),('menu.automations','viewer'),
-    ('menu.flows','viewer'),('menu.knowledge','viewer'),('menu.agents','viewer'),('menu.reports','viewer'),
+    ('menu.flows','viewer'),('menu.knowledge','viewer'),('menu.agents','admin'),('menu.reports','viewer'),
     ('menu.settings','viewer'),('reports.view','viewer'),
     ('messages.send','agent'),('conversations.manage','agent'),('comments.moderate','agent'),
     ('comments.delete','admin'),('inbox.shared-views','admin'),
@@ -452,7 +460,17 @@ BEGIN
     -- added after this script was written, with the default role each shipped with:
     -- Sembang (098, 111: owner and admin), incidents (116: everyone may report, owner and admin manage)
     ('menu.sembang','admin'),('sembang.manage','admin'),
-    ('menu.incidents','viewer'),('incidents.raise','viewer'),('incidents.manage','admin');
+    ('menu.incidents','viewer'),('incidents.raise','viewer'),('incidents.manage','admin'),
+    ('incidents.configure','admin'),('incidents.medical','admin'),('incidents.export','admin'),
+    -- Doc Sign (157, 168): everyone but a viewer sends; owner and admin void, set up, sign for the company and see sensitive answers
+    ('menu.sign','agent'),('sign.send','agent'),('sign.void','admin'),('sign.templates','admin'),('sign.settings','admin'),
+    ('sign.sign','admin'),('sign.reveal-sensitive','admin'),
+    -- KYC (182, 188) and Compliance (183, 184): owner and admin
+    ('menu.kyc','admin'),('kyc.view','admin'),('kyc.reveal','admin'),('kyc.decide','admin'),
+    ('menu.compliance','admin'),('compliance.review','admin'),('compliance.approve','admin'),('compliance.reveal','admin'),
+    ('compliance.execute','admin'),('compliance.manage','admin'),('compliance.raise','admin'),
+    -- Secure Share (251). menu.agents, above, was a viewer's until 251 made it owner and admin.
+    ('menu.share','agent'),('share.send','agent');
 
   IF EXISTS (SELECT 1 FROM capability_catalogue c WHERE NOT EXISTS (SELECT 1 FROM old_floors f WHERE f.capability = c.capability)) THEN
     RAISE EXCEPTION 'FAIL a capability exists that this script does not know the old floor of: %',
@@ -1026,21 +1044,28 @@ BEGIN
          ('contact_notes', 'contact_notes_delete'),
          ('ticket_attachments', 'ticket_attachments_delete'),
          -- deleting an incident is owner-only on purpose (migration 116)
-         ('incidents', 'incidents_delete')) THEN
+         ('incidents', 'incidents_delete'),
+         -- sign.send, and for a PRIVATE draft its author or an admin (migration 176)
+         ('sign_documents', 'sign_documents_update'),
+         ('sign_documents', 'sign_documents_delete')) THEN
       RAISE EXCEPTION 'FAIL write policy %.% still tests a role floor and is not on the allow-list', rec.tablename, rec.policyname;
     END IF;
   END LOOP;
   IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'public'
        AND (tablename, policyname) IN (('contact_notes', 'contact_notes_update'), ('contact_notes', 'contact_notes_delete'),
-                                       ('ticket_attachments', 'ticket_attachments_delete'), ('incidents', 'incidents_delete'))) <> 4 THEN
+                                       ('ticket_attachments', 'ticket_attachments_delete'), ('incidents', 'incidents_delete'),
+                                       ('sign_documents', 'sign_documents_update'), ('sign_documents', 'sign_documents_delete'))) <> 6 THEN
     RAISE EXCEPTION 'FAIL the allow-list names a policy that no longer exists';
   END IF;
-  -- policies that gate an admin-only READ (token hashes) also use the capability
+  -- policies that gate an admin-only READ (token hashes) also use the capability. Reviewed since: a PRIVATE document or envelope (176) is
+  -- read with menu.sign by its author, the people named on it and admins; the KYC access log (182) is the admins' record of who looked
   IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND cmd = 'SELECT'
+              AND policyname NOT IN ('sign_documents_select', 'sign_envelopes_select', 'kyc_access_log_select')
               AND COALESCE(qual, '') ~ 'is_account_member\([^)]*''(agent|admin|owner)''') THEN
     RAISE EXCEPTION 'FAIL a SELECT policy still tests a role floor: %',
       (SELECT string_agg(tablename || '.' || policyname, ', ') FROM pg_policies
-        WHERE schemaname = 'public' AND cmd = 'SELECT' AND COALESCE(qual, '') ~ 'is_account_member\([^)]*''(agent|admin|owner)''');
+        WHERE schemaname = 'public' AND cmd = 'SELECT' AND COALESCE(qual, '') ~ 'is_account_member\([^)]*''(agent|admin|owner)'''
+          AND policyname NOT IN ('sign_documents_select', 'sign_envelopes_select', 'kyc_access_log_select'));
   END IF;
   -- 086 (ticket SLA) and 087 (Jira depth) tables, when they exist
   IF to_regclass('public.ticket_sla_policies') IS NOT NULL THEN

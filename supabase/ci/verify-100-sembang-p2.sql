@@ -77,7 +77,15 @@ BEGIN
   IF a IS NULL THEN RAISE EXCEPTION 'FAIL fixtures: signup trigger did not create an account'; END IF;
   UPDATE profiles SET account_id = a, account_role = 'admin' WHERE user_id = admin_a;
   UPDATE profiles SET account_id = a, account_role = 'agent' WHERE user_id IN (dm_a, dm_b, out_a);
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, dm_a, dm_b, out_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, dm_a, dm_b, out_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   INSERT INTO role_capabilities (account_id, role, capability, granted, changed_by)
   VALUES (a, 'agent', 'menu.sembang', true, admin_a);

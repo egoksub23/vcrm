@@ -24,9 +24,10 @@ ALTER TABLE user_account_memberships ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "uam_own_select" ON user_account_memberships
   FOR SELECT USING (user_id = auth.uid());
 
--- Platform admins have full access.
+-- Platform admins have full access. (is_platform_admin() takes no argument, it answers for auth.uid(). This line first passed one and was
+-- refused; 257 adds the policy to a database where that happened.)
 CREATE POLICY "uam_platform_admin" ON user_account_memberships
-  FOR ALL USING (is_platform_admin(auth.uid()));
+  FOR ALL USING (is_platform_admin());
 
 -- Workspace owners/admins can INSERT/DELETE memberships for their workspace.
 CREATE POLICY "uam_workspace_admin_write" ON user_account_memberships

@@ -126,7 +126,15 @@ BEGIN
   UPDATE profiles SET account_id = a, account_role = 'admin'  WHERE user_id = admin_a;
   UPDATE profiles SET account_id = a, account_role = 'agent'  WHERE user_id IN (agent_a, agent2_a);
   UPDATE profiles SET account_id = a, account_role = 'viewer' WHERE user_id = viewer_a;
-  DELETE FROM accounts WHERE owner_user_id IN (admin_a, agent_a, agent2_a, viewer_a);
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE owner_user_id IN (admin_a, agent_a, agent2_a, viewer_a) LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   INSERT INTO contacts (id, user_id, account_id, phone, name) VALUES (contact1, owner_a, a, '+10000000084', 'Casey');
   INSERT INTO conversations (id, user_id, account_id, contact_id) VALUES (conv1, owner_a, a, contact1);
 
@@ -629,7 +637,14 @@ BEGIN
   -- ---------------------------------------------------------
   -- 13. Cascades still delete for real
   -- ---------------------------------------------------------
-  DELETE FROM accounts WHERE id = b;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = b LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF EXISTS (SELECT 1 FROM tags WHERE account_id = b) THEN
     RAISE EXCEPTION 'FAIL account deletion must hard-delete its tags';
   END IF;

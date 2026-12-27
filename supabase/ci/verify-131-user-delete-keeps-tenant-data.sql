@@ -27,7 +27,15 @@ BEGIN
 
   -- The leaver joins the owner's account as an agent; their own personal account goes away.
   UPDATE profiles SET account_id = acct, account_role = 'agent' WHERE user_id = uLeaver;
-  DELETE FROM accounts WHERE id = acctOld;
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = acctOld LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   -- Things the leaver created for the company.
   INSERT INTO contacts (account_id, user_id, phone) VALUES (acct, uLeaver, '+60100009999') RETURNING id INTO v_contact;

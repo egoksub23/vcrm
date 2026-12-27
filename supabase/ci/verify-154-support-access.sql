@@ -68,7 +68,15 @@ BEGIN
   INSERT INTO platform_admins (user_id, note) VALUES (uOp, 'verify-154'), (uOp2, 'verify-154');
   SELECT account_id INTO mAcct FROM profiles WHERE user_id = uM;
   UPDATE profiles SET account_id = a, account_role = 'agent' WHERE user_id = uM;
-  DELETE FROM accounts WHERE id = mAcct;
+  -- one at a time and named in the purge setting, as delete_workspace_data() does: a workspace holds Compliance types (183) that nothing else may delete
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = mAcct LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
 
   -- the customer's private things, which no support view may ever show
   INSERT INTO contacts (account_id, user_id, phone, name, email) VALUES (a, uA, '+60100001541', 'CUSTOMER-NAME-ABC', 'customer-abc@example.invalid') RETURNING id INTO ctA;
@@ -203,7 +211,14 @@ BEGIN
   -- ------------------------------------------------------------
   -- 6. A workspace can still be deleted with its grants and log
   -- ------------------------------------------------------------
-  DELETE FROM accounts WHERE id = a;
+  DECLARE purge_id UUID;
+  BEGIN
+    FOR purge_id IN SELECT id FROM accounts WHERE id = a LOOP
+      PERFORM set_config('vircle.purge_account', purge_id::text, true);
+      DELETE FROM accounts WHERE id = purge_id;
+    END LOOP;
+    PERFORM set_config('vircle.purge_account', '', true);
+  END;
   IF EXISTS (SELECT 1 FROM support_access_grants WHERE account_id = a) OR EXISTS (SELECT 1 FROM support_access_log WHERE account_id = a) THEN
     RAISE EXCEPTION 'FAIL the grants or the log outlived the workspace';
   END IF;

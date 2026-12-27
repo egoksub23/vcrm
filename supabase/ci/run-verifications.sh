@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Run every supabase/ci/verify-*.sql and require each to end in "ROLLBACK-OK".
 #
-#   supabase/ci/run-verifications.sh --local    # the CI database (supabase db start)
-#   supabase/ci/run-verifications.sh --linked   # the linked project (production, rolled back)
+#   PGHOST=... PGUSER=... PGPASSWORD=... PGDATABASE=... bash supabase/ci/run-verifications.sh
+#
+# It runs against whatever database the PG* variables name. To run one script against a server where Postgres is in a container:
+#
+#   docker exec -i CONTAINER psql -X -1 -v ON_ERROR_STOP=1 -U USER -d DATABASE < supabase/ci/verify-NNN-name.sql
+#
+# Each script is one transaction that ends in an error on purpose, so nothing it does is kept.
 #
 # Scripts are discovered, not listed, so a new verify script cannot be forgotten.
 # The ones in stale-verifications.txt are skipped, each with the reason recorded
@@ -10,7 +15,6 @@
 # list stays honest.
 set -u
 
-target="${1:---local}"
 dir="$(cd "$(dirname "$0")" && pwd)"
 stale_file="$dir/stale-verifications.txt"
 
@@ -40,7 +44,7 @@ for f in "$dir"/verify-*.sql; do
     echo "skip  $base (stale, see stale-verifications.txt)"
     continue
   fi
-  out="$(supabase db query "$target" --file "$f" 2>&1 || true)"
+  out="$(psql -X -q -1 -v ON_ERROR_STOP=1 -f "$f" 2>&1 || true)"
   ran=$((ran + 1))
   if echo "$out" | grep -q "ROLLBACK-OK"; then
     echo "ok    $base"

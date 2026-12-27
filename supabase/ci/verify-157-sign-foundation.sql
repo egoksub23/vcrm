@@ -371,13 +371,12 @@ BEGIN
     RAISE EXCEPTION 'FAIL a workspace with sent documents was deleted without a purge';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-  PERFORM set_config('vircle.hard_delete', 'on', true);
-  PERFORM set_config('vircle.purge_account', acctA::text, true);
-  -- the things that RESTRICT what they point at go first, as delete_workspace_data() (153) does
-  DELETE FROM ticket_sla_policies WHERE account_id = acctA;
-  DELETE FROM incident_escalation_policies WHERE account_id = acctA;
-  DELETE FROM deals WHERE account_id = acctA;
-  DELETE FROM accounts WHERE id = acctA;
+  -- the real deletion (153): since 165 a sent or completed document goes only while delete_workspace_data() itself is running
+  v_res := pg_temp.run(uA, format($q$SELECT public.workspace_deletion_request(%L)::text$q$, acctA));
+  IF v_res LIKE 'ERR %' THEN RAISE EXCEPTION 'FAIL the owner could not ask for the deletion: %', v_res; END IF;
+  UPDATE account_platform SET deletion_due_at = now() - interval '1 minute' WHERE account_id = acctA;
+  PERFORM public.workspace_deletion_begin(acctA);
+  PERFORM public.delete_workspace_data(acctA);
   SELECT count(*) INTO v_n FROM sign_documents WHERE account_id = acctA;
   IF v_n <> 0 THEN RAISE EXCEPTION 'FAIL documents survived the purge'; END IF;
   SELECT count(*) INTO v_n FROM sign_events WHERE account_id = acctA;
