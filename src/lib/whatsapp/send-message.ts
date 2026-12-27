@@ -1090,7 +1090,7 @@ export async function sendMessageToConversation(
       // there's nothing to persist here. Same NULL convention as a
       // widget send (see the message_id comment below).
     } catch (err) {
-      if (err instanceof GraphApiError && err.isAuthError) {
+      if (err instanceof GraphApiError && (err.isAuthError || err.httpStatus === 403)) {
         await db.from('email_config').update({ needs_reauth: true }).eq('id', cfg.id);
       }
       const message = err instanceof Error ? err.message : 'Unknown Microsoft Graph error';
