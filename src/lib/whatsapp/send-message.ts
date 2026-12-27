@@ -357,6 +357,17 @@ const KNOWN_CHANNELS: ReadonlySet<string> = new Set([
   'line',
 ]);
 
+function deriveReplySubject(contentText: string | null | undefined): string {
+  if (!contentText) return 'New message';
+  // When an inbound email has no body, content_text is stored as [Subject text]
+  const bracketMatch = contentText.match(/^\[(.+)\]$/s);
+  if (bracketMatch) return `Re: ${bracketMatch[1]}`;
+  // Otherwise use the first line of the body, truncated
+  const firstLine = contentText.split('\n')[0].trim();
+  if (!firstLine) return 'New message';
+  return `Re: ${firstLine.slice(0, 80)}${firstLine.length > 80 ? '...' : ''}`;
+}
+
 export async function sendMessageToConversation(
   db: PgDb,
   accountId: string,
@@ -1043,7 +1054,7 @@ export async function sendMessageToConversation(
 
       const { data: lastInbound } = await db
         .from('messages')
-        .select('message_id')
+        .select('message_id, content_text')
         .eq('conversation_id', conversationId)
         .eq('sender_type', 'customer')
         .eq('channel_type', 'email')
@@ -1052,6 +1063,7 @@ export async function sendMessageToConversation(
         .limit(1)
         .maybeSingle();
       const replyToMessageId = lastInbound?.message_id as string | undefined;
+      const inboundSubject = deriveReplySubject(lastInbound?.content_text as string | null | undefined);
 
       let attachment: { name: string; contentType: string; contentBytesBase64: string } | undefined;
       if (isMediaKind) {
@@ -1094,7 +1106,7 @@ export async function sendMessageToConversation(
         await sendNewMail({
           accessToken,
           toAddress: contact.email,
-          subject: mailCard ? mailCard.subject : 'New message',
+          subject: mailCard ? mailCard.subject : inboundSubject,
           text,
           html: html || undefined,
           attachment,
@@ -1155,7 +1167,7 @@ export async function sendMessageToConversation(
 
       const { data: lastInbound } = await db
         .from('messages')
-        .select('message_id')
+        .select('message_id, content_text')
         .eq('conversation_id', conversationId)
         .eq('sender_type', 'customer')
         .eq('channel_type', 'gmail')
@@ -1164,6 +1176,7 @@ export async function sendMessageToConversation(
         .limit(1)
         .maybeSingle();
       const replyToMessageId = lastInbound?.message_id as string | undefined;
+      const inboundSubject = deriveReplySubject(lastInbound?.content_text as string | null | undefined);
 
       let attachment: { name: string; contentType: string; contentBytesBase64: string } | undefined;
       if (isMediaKind) {
@@ -1199,7 +1212,7 @@ export async function sendMessageToConversation(
         await sendNewGmail({
           accessToken,
           toAddress: contact.email,
-          subject: mailCard ? mailCard.subject : 'New message',
+          subject: mailCard ? mailCard.subject : inboundSubject,
           text,
           html: html || undefined,
           attachment,

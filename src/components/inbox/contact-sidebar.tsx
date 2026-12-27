@@ -37,13 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
 interface ContactSidebarProps {
@@ -311,29 +304,50 @@ export function ContactSidebar({
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-2">
-                  <div className="grid gap-1.5">
+                  <div className="grid gap-2">
                     <Label>Suppress</Label>
-                    <Select value={suppressPattern} onValueChange={(v) => setSuppressPattern(v as 'email' | 'domain')}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="domain">All mail from @{contact.email.split('@')[1] ?? ''}</SelectItem>
-                        <SelectItem value="email">Only {contact.email}</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="grid gap-1.5">
+                      {[
+                        { value: 'domain' as const, label: `All mail from @${contact.email.split('@')[1] ?? ''}` },
+                        { value: 'email' as const, label: `Only this address (${contact.email})` },
+                      ].map(opt => (
+                        <label key={opt.value} className="flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                          <input
+                            type="radio"
+                            name="suppressPattern"
+                            value={opt.value}
+                            checked={suppressPattern === opt.value}
+                            onChange={() => setSuppressPattern(opt.value)}
+                            className="mt-0.5 accent-primary"
+                          />
+                          <span className="min-w-0 break-all">{opt.label}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid gap-1.5">
+                  <div className="grid gap-2">
                     <Label>Mode</Label>
-                    <Select value={suppressMode} onValueChange={(v) => setSuppressMode(v as 'hard' | 'soft')}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="soft">Soft — close conversation immediately</SelectItem>
-                        <SelectItem value="hard">Hard — never create a conversation</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="grid gap-1.5">
+                      {[
+                        { value: 'soft' as const, label: 'Soft', description: 'Close existing conversations, but allow new ones' },
+                        { value: 'hard' as const, label: 'Hard', description: 'Never create a conversation from this sender' },
+                      ].map(opt => (
+                        <label key={opt.value} className="flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm transition-colors hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                          <input
+                            type="radio"
+                            name="suppressMode"
+                            value={opt.value}
+                            checked={suppressMode === opt.value}
+                            onChange={() => setSuppressMode(opt.value)}
+                            className="mt-0.5 accent-primary"
+                          />
+                          <div className="min-w-0">
+                            <span className="font-medium">{opt.label}</span>
+                            <span className="text-muted-foreground"> — {opt.description}</span>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                 </div>
                 <DialogFooter>

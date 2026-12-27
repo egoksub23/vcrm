@@ -132,7 +132,8 @@ function EmailBodyContent({
   t: ReturnType<typeof useTranslations>;
   isLatestEmail: boolean;
 }) {
-  const [expanded, setExpanded] = useState(isLatestEmail);
+  const hasHtml = !!message.content_html;
+  const [expanded, setExpanded] = useState(isLatestEmail || !hasHtml);
   const [showHtml, setShowHtml] = useState(true);
 
   if (!expanded) {
@@ -152,14 +153,16 @@ function EmailBodyContent({
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => setShowHtml((v) => !v)}
-        className="mb-1 text-[10px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-      >
-        {showHtml ? t("viewPlainText") : t("viewFormatted")}
-      </button>
-      {showHtml ? (
+      {hasHtml && (
+        <button
+          type="button"
+          onClick={() => setShowHtml((v) => !v)}
+          className="mb-1 text-[10px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+        >
+          {showHtml ? t("viewPlainText") : t("viewFormatted")}
+        </button>
+      )}
+      {hasHtml && showHtml ? (
         <EmailHtmlView html={message.content_html!} />
       ) : (
         <p className="whitespace-pre-wrap break-words text-sm text-foreground">
@@ -505,7 +508,15 @@ export function MessageBubble({
   // bar (blue for the customer, the app's primary color for you)
   // instead of a filled background, since the card itself stays a
   // neutral surface so the HTML body renders with its own true colors.
-  if (message.content_type === "text" && message.content_html) {
+  // Also render the email card for outbound (agent) messages on email/gmail
+  // channels even when content_html is null — sent plain-text replies should
+  // look like proper email cards, not plain chat bubbles.
+  const isEmailCard =
+    message.content_type === "text" &&
+    (message.content_html ||
+      (isAgent &&
+        (message.channel_type === "email" || message.channel_type === "gmail")));
+  if (isEmailCard) {
     const accentColor = isAgent ? "var(--primary)" : "#2f6fed";
     return (
       <div

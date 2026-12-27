@@ -1507,8 +1507,14 @@ export function MessageThread({
   // older ones in the same thread default collapsed to a one-line
   // preview (EmailBodyContent in message-bubble.tsx), the way a real
   // email client's history stays out of the way until you open it.
+  // The "latest email" is the most recent message that is either an HTML
+  // email (incoming) or an outbound message on an email/gmail channel.
+  // Incoming HTML emails before it collapse; outbound emails always expand.
   const latestEmailMessageId =
-    [...visibleMessages].reverse().find((m) => !!m.content_html)?.id ?? null;
+    [...visibleMessages].reverse().find((m) =>
+      m.content_html ||
+      (m.sender_type !== 'customer' && (m.channel_type === 'email' || m.channel_type === 'gmail'))
+    )?.id ?? null;
   const currentStatus = STATUS_OPTIONS.find(
     (s) => s.value === conversation.status
   );
