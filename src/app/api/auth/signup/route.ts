@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     }
 
     const encryptedPassword = await bcrypt.hash(password, 10);
-    const metaJson = JSON.stringify({
+    const meta = {
       full_name: fullName ?? "",
       ...(inviteToken ? { invite_token: inviteToken } : {}),
-    });
+    };
 
     await sql`
       INSERT INTO auth.users (
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated',
         ${email}, ${encryptedPassword},
-        NOW(), ${metaJson}::jsonb, '{}'::jsonb,
+        NOW(), ${sql.json(meta)}, '{}'::jsonb,
         NOW(), NOW(), false, false
       )
     `;

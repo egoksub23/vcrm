@@ -99,7 +99,7 @@ describe.skipIf(!url)("a login without a profile: real database", () => {
     const invitation = await invite("fresh");
     const token = await signIn("fresh", "microsoft-entra-id");
     const id = token.sub as string;
-    expect(await profileOf(id)).toMatchObject({ account_id: workspace, account_role: "agent" });
+    expect(await profileOf(id)).toMatchObject({ account_id: workspace, account_role: "agent", full_name: "Pat" });
     expect(token.active_account_id).toBe(workspace);
     // What the join page then sees: it sends the person to the dashboard.
     const [{ peek }] = await sql`SELECT peek_invitation(${hashInviteToken(invitation)}) AS peek`;

@@ -104,7 +104,7 @@ async function findOrCreateOAuthUser(
 
   // New OAuth user — INSERT directly so handle_new_user trigger fires and
   // builds the profile + account exactly as it did via GoTrue.
-  const metaJson = JSON.stringify({ full_name: name });
+  // sql.json: a JSON.stringify'd value cast to jsonb is stored as one string, and the trigger then reads no name.
   const created = await sql`
     INSERT INTO auth.users (
       id, instance_id, aud, role, email,
@@ -114,7 +114,7 @@ async function findOrCreateOAuthUser(
       gen_random_uuid(),
       '00000000-0000-0000-0000-000000000000',
       'authenticated', 'authenticated', ${email},
-      NOW(), ${metaJson}::jsonb, '{}'::jsonb,
+      NOW(), ${sql.json({ full_name: name })}, '{}'::jsonb,
       NOW(), NOW(), false, false
     )
     RETURNING id

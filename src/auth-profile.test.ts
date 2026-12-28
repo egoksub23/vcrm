@@ -16,7 +16,7 @@ vi.mock("next-auth", () => ({
   default: (config: typeof h.config) => { h.config = config; return { handlers: {}, auth: h.session, signIn: vi.fn(), signOut: vi.fn() }; },
 }));
 vi.mock("@/lib/postgres/client", () => ({
-  getPool: () => async (parts: TemplateStringsArray) => (parts.join("").includes("INSERT INTO auth.users") ? [{ id: "new-login" }] : h.logins),
+  getPool: () => Object.assign(async (parts: TemplateStringsArray) => (parts.join("").includes("INSERT INTO auth.users") ? [{ id: "new-login" }] : h.logins), { json: (v: unknown) => v }),
 }));
 vi.mock("@/lib/postgres/db", () => {
   const query = { select: () => query, eq: () => query, maybeSingle: async () => h.profile, then: (ok: (v: unknown) => void) => ok({ data: [], error: null }) };
