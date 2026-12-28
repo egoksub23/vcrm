@@ -1683,6 +1683,7 @@
     },
     "builder": {
       "steps": {
+        "move_email_to_folder": "이메일을 폴더로 이동",
         "send_message": "메시지 보내기",
         "send_buttons": "버튼 보내기",
         "send_list": "목록 보내기",

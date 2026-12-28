@@ -1683,6 +1683,7 @@
     },
     "builder": {
       "steps": {
+        "move_email_to_folder": "将邮件移至文件夹",
         "send_message": "发送消息",
         "send_buttons": "发送按钮",
         "send_list": "发送列表",
