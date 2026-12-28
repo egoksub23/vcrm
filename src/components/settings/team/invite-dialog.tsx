@@ -171,6 +171,14 @@ export function InviteDialog({
     setSubmitting(false);
   }
 
+  // Every way of closing goes through here. A button that only told the parent
+  // left the last invite's result on screen for the next one.
+  // The plaintext URL is intentionally NOT preserved across opens.
+  function close() {
+    reset();
+    onOpenChange(false);
+  }
+
   async function handleCreate() {
     const trimmedLabel = label.trim();
     if (trimmedLabel.length > MAX_LABEL_LEN) {
@@ -257,11 +265,7 @@ export function InviteDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        // The plaintext URL is intentionally NOT preserved across opens.
-        if (!next) reset();
-        onOpenChange(next);
-      }}
+      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
     >
       <DialogContent className="border-border bg-popover sm:max-w-md">
         {result ? (
@@ -318,7 +322,7 @@ export function InviteDialog({
               )}
 
               {result.email && result.emailSent && (
-                <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+                <div className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
                   {t.rich('emailSentHint', {
                     email: result.email,
                     bold: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
@@ -380,7 +384,7 @@ export function InviteDialog({
 
             <DialogFooter className="border-border bg-popover">
               <Button
-                onClick={() => onOpenChange(false)}
+                onClick={close}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {t('done')}
@@ -588,7 +592,7 @@ export function InviteDialog({
             <DialogFooter className="border-border bg-popover">
               <Button
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={close}
                 className="border-border text-muted-foreground hover:bg-muted"
               >
                 {t('cancel')}
