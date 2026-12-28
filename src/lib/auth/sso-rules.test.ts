@@ -1,4 +1,4 @@
-// Which Google and Microsoft sign-ins may go on. sign-up-confirm.db.test.ts checks the workspace rule against a real database.
+// The workspace's sign-in rule for Google and Microsoft (sso-email.test.ts covers which addresses are trusted). sign-up-confirm.db.test.ts checks the workspace rule against a real database.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ policy: "any", config: null as null | { callbacks: { signIn: unknown } } }));
@@ -7,35 +7,17 @@ vi.mock("next-auth", () => ({
 }));
 vi.mock("@/lib/postgres/client", () => ({ getPool: () => async () => [{ policy: h.policy }] }));
 await import("@/auth");
-const { microsoftTenant, ssoRefusal } = await import("./sso-rules");
+const { ssoRefusal } = await import("./sso-rules");
 
 const MS = "microsoft-entra-id";
+const OURS = "11111111-2222-3333-4444-555555555555";
 beforeEach(() => {
   h.policy = "any";
-  vi.stubEnv("AUTH_AZURE_AD_TENANT_ID", "11111111-2222-3333-4444-555555555555");
+  vi.stubEnv("AUTH_AZURE_AD_TENANT_ID", "common");
+  vi.stubEnv("AUTH_AZURE_AD_ALLOWED_TENANTS", OURS);
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => vi.unstubAllEnvs());
-
-describe("who vouches for the email", () => {
-  it.each(["", "  ", "common", "Common", "organizations", "consumers"])("Microsoft is refused when the directory is %j", async (tenant) => {
-    vi.stubEnv("AUTH_AZURE_AD_TENANT_ID", tenant);
-    expect(microsoftTenant()).toBeNull();
-    expect(await ssoRefusal(MS, "p@x.test", undefined)).toBe("oauth_failed");
-  });
-
-  it("Microsoft is taken from our own directory", async () => {
-    expect(await ssoRefusal(MS, "p@x.test", undefined)).toBeNull();
-  });
-
-  it.each([false, undefined, "true"])("Google is refused when it says verified = %j", async (verified) => {
-    expect(await ssoRefusal("google", "p@x.test", verified)).toBe("oauth_failed");
-  });
-
-  it("a sign-in without an email is refused", async () => {
-    expect(await ssoRefusal("google", null, true)).toBe("oauth_failed");
-  });
-});
 
 describe("the workspace's sign-in rule", () => {
   it.each([
@@ -45,20 +27,25 @@ describe("the workspace's sign-in rule", () => {
     ["microsoft_only", "google", "use_microsoft"], ["microsoft_only", MS, null],
   ])("%s with %s gives %j", async (policy, provider, expected) => {
     h.policy = policy;
-    expect(await ssoRefusal(provider, "p@x.test", true)).toBe(expected);
+    expect(await ssoRefusal(provider, "p@x.test")).toBe(expected);
   });
 });
 
 describe("the sign-in callback", () => {
-  const signIn = (type: string, provider: string) =>
+  const signIn = (type: string, provider: string, profile: Record<string, unknown> = { email_verified: true, tid: OURS }) =>
     (h.config!.callbacks.signIn as (a: unknown) => Promise<unknown>)({
-      user: { email: "p@x.test" }, account: { type, provider }, profile: { email_verified: true },
+      user: { email: "p@x.test" }, account: { type, provider }, profile,
     });
 
   it("sends a refused person back to the sign-in page with the reason", async () => {
     h.policy = "google_only";
     expect(await signIn("oidc", MS)).toBe("/login?error=use_google");
     expect(await signIn("oidc", "google")).toBe(true);
+  });
+
+  it("refuses an address it cannot trust", async () => {
+    expect(await signIn("oidc", MS, { tid: "99999999-9999-9999-9999-999999999999" })).toBe("/login?error=oauth_failed");
+    expect(await signIn("oidc", "google", { email_verified: false })).toBe("/login?error=oauth_failed");
   });
 
   it("leaves password sign-ins to their own check", async () => {

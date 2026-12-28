@@ -3,23 +3,13 @@ import { getPool } from "@/lib/postgres/client";
 /** What the sign-in page is told (`/login?error=`) when a Google or Microsoft sign-in is refused. */
 export type SsoRefusal = "oauth_failed" | "use_google" | "use_microsoft";
 
-/** Microsoft's shared tenants: anyone's directory, or anyone's personal account. */
-const SHARED_TENANTS = new Set(["common", "organizations", "consumers"]);
-
-/** The one Microsoft directory sign-ins may come from, or null when none is set. */
-export function microsoftTenant(raw = process.env.AUTH_AZURE_AD_TENANT_ID): string | null {
-  const tenant = raw?.trim();
-  return tenant && !SHARED_TENANTS.has(tenant.toLowerCase()) ? tenant : null;
-}
-
 /**
- * Whether a Google or Microsoft sign-in may go on, decided before any login is looked up or made. Logins are matched by email, so the provider has
- * to vouch for the address: Google says so per sign-in, Microsoft only for its own directory. Then the workspace's sign-in rule (accounts.auth_policy)
- * applies: the person's own workspace, or for someone new the one that invited them. Null means go on. Throws when the rule cannot be read.
+ * Whether a Google or Microsoft sign-in may go on under the workspace's sign-in rule (accounts.auth_policy): the person's own workspace, or for
+ * someone new the one that invited them. `email` is what ssoEmail() returned: null, an address not to be trusted, is refused. Null means go on.
+ * Throws when the rule cannot be read.
  */
-export async function ssoRefusal(provider: string, email: string | null | undefined, emailVerified: unknown): Promise<SsoRefusal | null> {
+export async function ssoRefusal(provider: string, email: string | null): Promise<SsoRefusal | null> {
   if (!email) return "oauth_failed";
-  if (provider === "google" ? emailVerified !== true : !microsoftTenant()) return "oauth_failed";
 
   const sql = getPool();
   const rows = await sql`

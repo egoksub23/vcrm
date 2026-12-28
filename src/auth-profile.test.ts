@@ -16,11 +16,7 @@ vi.mock("next-auth", () => ({
   default: (config: typeof h.config) => { h.config = config; return { handlers: {}, auth: h.session, signIn: vi.fn(), signOut: vi.fn() }; },
 }));
 vi.mock("@/lib/postgres/client", () => ({
-  getPool: () =>
-    Object.assign(
-      async (parts: TemplateStringsArray) => (parts.join("").includes("INSERT INTO auth.users") ? [{ id: "new-login" }] : h.logins),
-      { json: (value: unknown) => value },
-    ),
+  getPool: () => Object.assign(async (parts: TemplateStringsArray) => (parts.join("").includes("INSERT INTO auth.users") ? [{ id: "new-login" }] : h.logins), { json: (v: unknown) => v }),
 }));
 vi.mock("@/lib/postgres/db", () => {
   const query = { select: () => query, eq: () => query, maybeSingle: async () => h.profile, then: (ok: (v: unknown) => void) => ok({ data: [], error: null }) };
@@ -34,12 +30,14 @@ const signIn = (provider: string) =>
     token: { sub: "random-id-from-auth-js" },
     user: { id: "random-id-from-auth-js", email: "p@x.test", name: "Pat" },
     account: { provider, type: h.config!.providers.find((p) => p.id === provider)!.type },
+    profile: { tid: "11111111-2222-3333-4444-555555555555" },
   });
 const redeem = () =>
   POST(new Request("http://localhost/api/invitations/t/redeem", { method: "POST" }), { params: Promise.resolve({ token: "t" }) });
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("AUTH_AZURE_AD_TENANT_ID", "11111111-2222-3333-4444-555555555555");
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.logins = [{ id: "login-1", confirmed: true }];
@@ -72,6 +70,24 @@ describe.each(["google", "microsoft-entra-id"])("signing in with %s", (provider)
     await expect(signIn(provider)).rejects.toThrow("refused");
     h.profile = { data: null, error: { message: "database down" } };
     await expect(signIn(provider)).rejects.toThrow("database down");
+  });
+});
+
+describe("a session read after sign-in", () => {
+  const read = () => (h.config!.callbacks.jwt as Jwt)({ token: { sub: "login-1" } });
+
+  it("is kept while its login exists", async () => {
+    expect(await read()).toEqual({ sub: "login-1" });
+  });
+
+  it("is ended when there is no such login", async () => {
+    h.logins = [];
+    expect(await read()).toBeNull();
+  });
+
+  it("is kept when the database cannot be asked", async () => {
+    h.logins = { then: (_ok: unknown, fail: (e: Error) => void) => fail(new Error("database down")) } as never;
+    expect(await read()).toEqual({ sub: "login-1" });
   });
 });
 

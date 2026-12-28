@@ -21,6 +21,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import type { AccountSummary } from "@/types/next-auth";
+import { ssoEmail } from "@/lib/auth/sso-email";
 
 // ── Credentials: bcrypt against auth.users.encrypted_password ───────────────
 
@@ -125,7 +126,7 @@ async function findOrCreateOAuthUser(
 
   // New OAuth user — INSERT directly so handle_new_user trigger fires and
   // builds the profile + account exactly as it did via GoTrue.
-  // sql.json, not JSON.stringify + ::jsonb: that stores a JSON string and the trigger finds no name in it.
+  // sql.json: a JSON.stringify'd value cast to jsonb is stored as one string, and the trigger then reads no name.
   const created = await sql`
     INSERT INTO auth.users (
       id, instance_id, aud, role, email,
@@ -142,6 +143,22 @@ async function findOrCreateOAuthUser(
   ` as unknown as Array<{ id: string }>;
   if (created.length === 0) throw new Error("OAuth user creation failed");
   return created[0].id;
+}
+
+// ── Sessions: the login they name must exist ─────────────────────────────────
+// Sign-ins made before Google and Microsoft used our own logins carry an id Auth.js made up. They stay valid for weeks and fail on every page
+// ("no profile"), so end them. A database error keeps the session: an outage must not sign everyone out.
+async function loginIsGone(userId: string): Promise<boolean> {
+  try {
+    const { getPool } = await import("@/lib/postgres/client");
+    const rows = await getPool()`
+      SELECT id FROM auth.users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1
+    ` as unknown as Array<{ id: string }>;
+    return rows.length === 0;
+  } catch (err) {
+    console.error("[auth] could not check the session's login:", err);
+    return false;
+  }
 }
 
 // ── Multi-account: resolve which workspaces a user belongs to ────────────────
@@ -230,28 +247,32 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
 
   callbacks: {
+    // Refused here, before any login is looked up or made, a person is sent back to the sign-in page with the reason.
     async signIn({ user, account, profile }) {
       if (!account || account.type === "credentials") return true;
       const { ssoRefusal } = await import("@/lib/auth/sso-rules");
-      const refusal = await ssoRefusal(account.provider, user.email, profile?.email_verified);
+      const refusal = await ssoRefusal(account.provider, ssoEmail(account.provider, user.email, profile));
       if (!refusal) return true;
-      console.warn(`[auth] ${account.provider} sign-in refused: ${refusal}`);
+      // For Microsoft, an organisation missing from AUTH_AZURE_AD_ALLOWED_TENANTS is refused as oauth_failed.
+      console.warn(`[auth] ${account.provider} sign-in refused: ${refusal}, organisation=${String(profile?.tid ?? "none")}`);
       return `/login?error=${refusal}`;
     },
 
-    async jwt({ token, user, account, trigger, session }) {
+    async jwt({ token, user, account, profile, trigger, session }) {
       // On initial sign-in: persist user id and resolve workspace memberships.
-      // For OAuth providers the `user.id` is the provider's own ID (e.g. a
-      // Google numeric string), NOT a UUID from our auth.users table, so we
-      // must resolve the real DB UUID here where `account` is available.
+      // For Google and Microsoft, `user.id` is an id Auth.js makes up, NOT one of
+      // our logins, so the login is looked up by email here.
       if (user && account) {
-        // Google and Microsoft are "oidc" providers, not "oauth".
-        if (account.type !== "credentials" && user.email) {
-          console.log(`[auth] OAuth sign-in provider=${account.provider} email=${user.email}`);
-          const dbUserId = await findOrCreateOAuthUser(
-            user.email,
-            user.name ?? user.email,
-          );
+        // Both are "oidc" providers: test for the password sign-in, never for "oauth".
+        if (account.type !== "credentials") {
+          const email = ssoEmail(account.provider, user.email, profile);
+          if (!email) {
+            // For Microsoft, an organisation missing from AUTH_AZURE_AD_ALLOWED_TENANTS lands here.
+            console.error(`[auth] ${account.provider} sign-in stopped: no email address we can trust, organisation=${String(profile?.tid ?? "none")}`);
+            throw new Error("sso_no_email");
+          }
+          console.log(`[auth] OAuth sign-in provider=${account.provider} email=${email}`);
+          const dbUserId = await findOrCreateOAuthUser(email, user.name ?? email);
           console.log(`[auth] OAuth user resolved dbUserId=${dbUserId}`);
           // handle_new_user keeps the login even when it could not create the profile, so check for new and existing logins alike.
           // Without a profile no page works: stop the sign-in instead.
@@ -263,17 +284,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             throw err;
           }
           token.sub = dbUserId;
+          token.email = email;
           // OAuth users skip MFA for now — they are verified by the IdP.
           token.mfaPending = false;
         } else {
           // Credentials sign-in: user.id is already our DB UUID.
           token.sub = user.id;
+          token.email = user.email ?? undefined;
           // If the workspace requires MFA, mark the session as pending.
           const mfaRequired = (user as { mfaRequired?: boolean }).mfaRequired ?? false;
           token.mfaPending = mfaRequired;
           token.mfaChallenge = mfaRequired ? crypto.randomUUID() : undefined;
         }
-        token.email = user.email ?? undefined;
 
         const { profileAccountId, memberships } = await resolveUserAccounts(token.sub!);
 
@@ -309,6 +331,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.accounts = undefined;
         }
       }
+
+      // Every later read of the session: returning null signs the person out.
+      if (!user && token.sub && (await loginIsGone(token.sub))) return null;
 
       // Session update triggered by the account-picker or MFA completion.
       if (trigger === "update" && session && typeof session === "object") {

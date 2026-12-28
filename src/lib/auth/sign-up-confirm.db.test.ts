@@ -168,9 +168,9 @@ describe.skipIf(!url)("signing up with a password: real database", () => {
     await invite("asked", mail("asked"));
     await sql`UPDATE accounts SET auth_policy = 'microsoft_only' WHERE id = ${workspace}`;
     try {
-      expect(await ssoRefusal("google", mail("OWNER"), true)).toBe("use_microsoft");
-      expect(await ssoRefusal("google", mail("asked"), true)).toBe("use_microsoft");
-      expect(await ssoRefusal("google", mail("nobody"), true)).toBeNull();
+      expect(await ssoRefusal("google", mail("OWNER"))).toBe("use_microsoft");
+      expect(await ssoRefusal("google", mail("asked"))).toBe("use_microsoft");
+      expect(await ssoRefusal("google", mail("nobody"))).toBeNull();
     } finally {
       await sql`UPDATE accounts SET auth_policy = 'any' WHERE id = ${workspace}`;
     }

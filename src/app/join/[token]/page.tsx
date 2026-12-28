@@ -232,6 +232,13 @@ export default function JoinPage() {
     }
   }, [autoAccept, authedUserId, peek, emailMismatch, accepting, handleAccept]);
 
+  // A new Google / Microsoft invitee is joined as the login is created, so
+  // the invitation is already used by the time they land back here.
+  const joinedAtSignIn = Boolean(autoAccept && authedUserId && peek && !peek.ok && peek.reason === 'used');
+  useEffect(() => {
+    if (joinedAtSignIn) window.location.href = '/dashboard';
+  }, [joinedAtSignIn]);
+
   const handleSignOutAndRetry = useCallback(async () => {
     setSigningOut(true);
     try {
@@ -248,7 +255,7 @@ export default function JoinPage() {
   }, [t]);
 
   // ----- Loading state (peek pending OR auth not yet resolved) -----
-  if (peek === null || authedUserId === undefined) {
+  if (peek === null || authedUserId === undefined || joinedAtSignIn) {
     return (
       <Card className="w-full max-w-md border-border bg-card">
         <CardContent className="flex flex-col items-center gap-3 py-12">

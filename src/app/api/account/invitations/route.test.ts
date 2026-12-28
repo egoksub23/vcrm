@@ -5,7 +5,16 @@ const h = vi.hoisted(() => ({
   insert: vi.fn(),
   update: vi.fn(),
   sendInvitationEmail: vi.fn(),
+  cleared: [] as unknown[][],
 }))
+
+// delete().eq().is().lte() on account_invitations: records each filter.
+function deleteChain() {
+  const chain: Record<string, unknown> = {}
+  for (const m of ['eq', 'is', 'lte']) chain[m] = (...args: unknown[]) => (h.cleared.push([m, ...args]), chain)
+  chain.then = (resolve: (v: unknown) => unknown) => resolve({ error: null })
+  return chain
+}
 
 vi.mock('@/lib/auth/account', () => ({
   requireCapability: h.requireCapability,
@@ -52,6 +61,7 @@ function ctx(role: string, seats?: { limit: number; members: number; pending: nu
       from: (table: string) => ({
         insert: h.insert,
         update: h.update,
+        delete: deleteChain,
         select: () => counted(table),
       }),
     },
@@ -82,6 +92,7 @@ beforeEach(() => {
   h.insert.mockReset()
   h.update.mockReset()
   h.sendInvitationEmail.mockReset()
+  h.cleared.length = 0
 })
 
 describe('POST /api/account/invitations', () => {
@@ -196,7 +207,7 @@ function ctxWithEmail(email: string | null) {
   const eq = vi.fn(async () => ({ error: null }))
   h.update.mockReturnValue({ eq })
   return {
-    supabase: { from: () => ({ insert: h.insert, update: h.update }) },
+    supabase: { from: () => ({ insert: h.insert, update: h.update, delete: deleteChain }) },
     account: { id: 'a1', name: 'Acme' },
     userId: 'u1',
     accountId: 'a1',
@@ -205,6 +216,17 @@ function ctxWithEmail(email: string | null) {
 }
 
 describe('POST /api/account/invitations — email delivery', () => {
+  it('clears an expired invitation for the same address first, and only that', async () => {
+    h.requireCapability.mockResolvedValue(ctxWithEmail('teammate@example.com'))
+    expect((await post('agent', { email: 'Teammate@example.com' })).status).toBe(201)
+    expect(h.cleared).toEqual([
+      ['eq', 'account_id', 'a1'],
+      ['eq', 'email', 'teammate@example.com'],
+      ['is', 'accepted_at', null],
+      ['lte', 'expires_at', expect.any(String)],
+    ])
+  })
+
   it('never calls sendInvitationEmail for a plain link invite (no email set)', async () => {
     h.requireCapability.mockResolvedValue(ctxWithEmail(null))
     const res = await post('agent')
