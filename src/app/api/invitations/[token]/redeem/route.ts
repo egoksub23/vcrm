@@ -83,12 +83,41 @@ export async function POST(
 
   if (!profileRow) {
     const displayName = session.user.name || session.user.email || "My Account";
-    const { error: bootstrapErr } = await admin.rpc("bootstrap_user_profile", {
-      p_user_id: session.user.id,
-      p_display_name: displayName,
-    });
-    if (bootstrapErr) {
-      console.error("[redeem] bootstrap_user_profile failed:", bootstrapErr);
+
+    // Find or create a personal account for this user (idempotent, no UPDATE auth.users).
+    let accountId: string | null = null;
+    const { data: existingAcct } = await admin
+      .from("accounts")
+      .select("id")
+      .eq("owner_user_id", session.user.id)
+      .maybeSingle();
+
+    if (existingAcct) {
+      accountId = existingAcct.id as string;
+    } else {
+      const { data: newAcct, error: acctErr } = await admin
+        .from("accounts")
+        .insert({ name: displayName, owner_user_id: session.user.id })
+        .select("id")
+        .single();
+      if (acctErr || !newAcct) {
+        console.error("[redeem] create personal account failed:", acctErr);
+        return NextResponse.json(
+          { error: "Failed to initialise user profile before redeeming invitation" },
+          { status: 500 },
+        );
+      }
+      accountId = (newAcct as { id: string }).id;
+    }
+
+    const { error: profileErr } = await admin
+      .from("profiles")
+      .upsert(
+        { user_id: session.user.id, account_id: accountId, account_role: "owner" },
+        { onConflict: "user_id", ignoreDuplicates: true },
+      );
+    if (profileErr) {
+      console.error("[redeem] create profile failed:", profileErr);
       return NextResponse.json(
         { error: "Failed to initialise user profile before redeeming invitation" },
         { status: 500 },

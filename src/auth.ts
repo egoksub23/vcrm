@@ -111,23 +111,19 @@ async function findOrCreateOAuthUser(
     // signup, failed trigger, etc.), bootstrap a personal account + profile now
     // so that subsequent operations like invite acceptance succeed.
     if (!has_profile) {
-      const metaJson = JSON.stringify({ full_name: name });
-      await sql`
-        UPDATE auth.users
-           SET email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
-               raw_user_meta_data  = COALESCE(NULLIF(raw_user_meta_data, '{}'::jsonb), ${metaJson}::jsonb),
-               updated_at          = NOW()
-         WHERE id = ${userId}
-      `;
       // Create personal account + profile (mirror what handle_new_user does).
+      // Idempotent: ON CONFLICT DO NOTHING on both inserts.
       await sql`
-        WITH new_account AS (
-          INSERT INTO public.accounts (name, owner_user_id)
-          VALUES (${name || 'My Account'}, ${userId})
-          RETURNING id
-        )
+        INSERT INTO public.accounts (name, owner_user_id)
+        VALUES (${name || 'My Account'}, ${userId})
+        ON CONFLICT DO NOTHING
+      `;
+      await sql`
         INSERT INTO public.profiles (user_id, account_id, account_role)
-        SELECT ${userId}, id, 'owner' FROM new_account
+        SELECT ${userId}, id, 'owner'
+        FROM public.accounts
+        WHERE owner_user_id = ${userId}
+        LIMIT 1
         ON CONFLICT (user_id) DO NOTHING
       `;
     }
