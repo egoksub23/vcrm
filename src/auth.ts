@@ -21,6 +21,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import type { AccountSummary } from "@/types/next-auth";
+import { ssoEmail } from "@/lib/auth/sso-email";
 
 // ── Credentials: bcrypt against auth.users.encrypted_password ───────────────
 
@@ -93,43 +94,13 @@ async function findOrCreateOAuthUser(
   const sql = getPool();
 
   // Find by exact email (case-insensitive via citext or LOWER).
-  // Also join profiles so we can detect and repair orphaned auth.users rows
-  // that have no profile (e.g. a password signup whose email was never confirmed).
   const existing = await sql`
-    SELECT u.id, p.account_id IS NOT NULL AS has_profile
-      FROM auth.users u
-      LEFT JOIN public.profiles p ON p.user_id = u.id
-     WHERE LOWER(u.email) = LOWER(${email})
-       AND u.deleted_at IS NULL
+    SELECT id FROM auth.users
+     WHERE LOWER(email) = LOWER(${email})
+       AND deleted_at IS NULL
      LIMIT 1
-  ` as unknown as Array<{ id: string; has_profile: boolean }>;
-
-  if (existing.length > 0) {
-    const { id: userId, has_profile } = existing[0];
-
-    // If the user exists in auth.users but has no profile (unconfirmed password
-    // signup, failed trigger, etc.), bootstrap a personal account + profile now
-    // so that subsequent operations like invite acceptance succeed.
-    if (!has_profile) {
-      // Create personal account + profile (mirror what handle_new_user does).
-      // Idempotent: ON CONFLICT DO NOTHING on both inserts.
-      await sql`
-        INSERT INTO public.accounts (name, owner_user_id)
-        VALUES (${name || 'My Account'}, ${userId})
-        ON CONFLICT DO NOTHING
-      `;
-      await sql`
-        INSERT INTO public.profiles (user_id, full_name, email, account_id, account_role)
-        SELECT ${userId}, ${name || ''}, ${email}, id, 'owner'
-        FROM public.accounts
-        WHERE owner_user_id = ${userId}
-        LIMIT 1
-        ON CONFLICT (user_id) DO NOTHING
-      `;
-    }
-
-    return userId;
-  }
+  ` as unknown as Array<{ id: string }>;
+  if (existing.length > 0) return existing[0].id;
 
   // New OAuth user — INSERT directly so handle_new_user trigger fires and
   // builds the profile + account exactly as it did via GoTrue.
@@ -236,31 +207,43 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
 
   callbacks: {
-    async jwt({ token, user, account, trigger, session }) {
+    async jwt({ token, user, account, profile, trigger, session }) {
       // On initial sign-in: persist user id and resolve workspace memberships.
-      // For OAuth providers the `user.id` is the provider's own ID (e.g. a
-      // Google numeric string), NOT a UUID from our auth.users table, so we
-      // must resolve the real DB UUID here where `account` is available.
+      // For Google and Microsoft, `user.id` is an id Auth.js makes up, NOT one of
+      // our logins, so the login is looked up by email here.
       if (user && account) {
-        if (account.type === "oauth" && user.email) {
-          console.log(`[auth] OAuth sign-in provider=${account.provider} email=${user.email}`);
-          const dbUserId = await findOrCreateOAuthUser(
-            user.email,
-            user.name ?? user.email,
-          );
+        // Both are "oidc" providers: test for the password sign-in, never for "oauth".
+        if (account.type !== "credentials") {
+          const email = ssoEmail(account.provider, user.email, profile);
+          if (!email) {
+            console.error(`[auth] ${account.provider} sign-in stopped: no email address we can trust`);
+            throw new Error("sso_no_email");
+          }
+          console.log(`[auth] OAuth sign-in provider=${account.provider} email=${email}`);
+          const dbUserId = await findOrCreateOAuthUser(email, user.name ?? email);
           console.log(`[auth] OAuth user resolved dbUserId=${dbUserId}`);
+          // handle_new_user keeps the login even when it could not create the profile, so check for new and existing logins alike.
+          // Without a profile no page works: stop the sign-in instead.
+          try {
+            const { ensureProfile } = await import("@/lib/auth/ensure-profile");
+            await ensureProfile(dbUserId, user.name);
+          } catch (err) {
+            console.error(`[auth] OAuth sign-in stopped, no profile for dbUserId=${dbUserId}:`, err);
+            throw err;
+          }
           token.sub = dbUserId;
+          token.email = email;
           // OAuth users skip MFA for now — they are verified by the IdP.
           token.mfaPending = false;
         } else {
           // Credentials sign-in: user.id is already our DB UUID.
           token.sub = user.id;
+          token.email = user.email ?? undefined;
           // If the workspace requires MFA, mark the session as pending.
           const mfaRequired = (user as { mfaRequired?: boolean }).mfaRequired ?? false;
           token.mfaPending = mfaRequired;
           token.mfaChallenge = mfaRequired ? crypto.randomUUID() : undefined;
         }
-        token.email = user.email ?? undefined;
 
         const { profileAccountId, memberships } = await resolveUserAccounts(token.sub!);
 

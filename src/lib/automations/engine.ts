@@ -911,7 +911,7 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<StepOut
         .eq('channel_type', 'email')
         .not('message_id', 'is', null)
 
-      const ids = (msgs ?? []).map((m) => m.message_id as string).filter(Boolean)
+      const ids = (msgs ?? []).map((m: { message_id: string | null }) => m.message_id as string).filter(Boolean)
       if (ids.length === 0) return { status: 'skipped', outcome: 'skipped', detail: 'no email messages to move' }
 
       let moved = 0
