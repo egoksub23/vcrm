@@ -166,7 +166,7 @@ function EmailBodyContent({
         </button>
       )}
       {hasHtml && showHtml ? (
-        <EmailHtmlView html={message.content_html!} />
+        <EmailHtmlView html={message.content_html!} reveal={isLatestEmail} />
       ) : (
         <p className="whitespace-pre-wrap break-words text-sm text-foreground">
           {message.content_text}
@@ -523,6 +523,7 @@ export function MessageBubble({
     const accentColor = isAgent ? "var(--primary)" : "#2f6fed";
     return (
       <div
+        data-email-card
         className={cn(
           "w-full overflow-hidden rounded-lg border bg-card",
           notSent ? "border-red-500/50" : "border-border",

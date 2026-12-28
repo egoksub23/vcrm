@@ -572,12 +572,14 @@ export function MessageThread({
   }, [conversationId, hasUnread, isVircleChat]);
 
   // Auto-scroll to bottom on new messages
+  const lastMessageId = messages[messages.length - 1]?.id;
   useEffect(() => {
     if (scrollRef.current) {
       const el = scrollRef.current;
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages]);
+    // Only a new last message: a status or reaction change must not pull the reader away from the middle of a long email.
+  }, [lastMessageId]);
 
   // Every channel this conversation has actually seen a message on —
   // a merged conversation (migration 048) can span several, and the
