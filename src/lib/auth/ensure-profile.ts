@@ -1,7 +1,7 @@
 import { createAdminPgDb } from "@/lib/postgres/db";
 
 /**
- * Give a login that has no profile its own workspace and profile (migration 263). Does nothing when it has one.
+ * Give a login that has no profile its own workspace and profile (migration 264). Does nothing when it has one.
  * Throws when the profile cannot be read or created: the caller must not carry on without it.
  */
 export async function ensureProfile(userId: string, name?: string | null): Promise<void> {

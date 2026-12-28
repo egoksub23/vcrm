@@ -1,5 +1,5 @@
 -- ============================================================
--- 263_repair_missing_profile.sql
+-- 264_repair_missing_profile.sql
 --
 -- bootstrap_user_profile (256, 257_fix_bootstrap_profile) gives a login that has no profile its own workspace and profile. It never
 -- could: profiles.full_name and profiles.email are NOT NULL and the insert left both out, so every call failed with 23502. The Google /
