@@ -71,7 +71,7 @@ export async function POST(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // A login can lack a profile when sign-up could not create it (migration 262), and redeem_invitation needs one.
+  // A login can lack a profile when sign-up could not create it (migration 263), and redeem_invitation needs one.
   try {
     await ensureProfile(session.user.id, session.user.name);
   } catch (err) {

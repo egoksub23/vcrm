@@ -39,6 +39,7 @@ import {
   Sparkles,
   TicketPlus,
   FileSignature,
+  FolderInput,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -152,6 +153,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   set_lifecycle_stage: { label: "set_lifecycle_stage", icon: Milestone, border: "border-l-primary" },
   create_ticket: { label: "create_ticket", icon: TicketPlus, border: "border-l-primary" },
   send_sign_document: { label: "send_sign_document", icon: FileSignature, border: "border-l-primary" },
+  move_email_to_folder: { label: "move_email_to_folder", icon: FolderInput, border: "border-l-primary" },
   // AI steps: a sparkle icon and a violet accent so they read as one family.
   ai_reply: { label: "ai_reply", icon: Sparkles, border: "border-l-violet-500" },
   ai_extract: { label: "ai_extract", icon: Sparkles, border: "border-l-violet-500" },
@@ -181,6 +183,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "condition",
   "send_webhook",
   "close_conversation",
+  "move_email_to_folder",
   "set_priority",
   "set_lifecycle_stage",
 ]
@@ -1952,6 +1955,20 @@ function StepEditor({
         <p className="text-xs text-muted-foreground">
           {t("config.closeConversationHint", { defaultValue: "Sets the conversation status to \"closed\". No configuration needed." })}
         </p>
+      )
+    case "move_email_to_folder":
+      return (
+        <FieldBlock label={t("config.moveEmailFolderLabel", { defaultValue: "Destination folder name" })}>
+          <Input
+            value={(cfg.folder_name as string) ?? ""}
+            onChange={(e) => set({ folder_name: e.target.value })}
+            placeholder={t("config.moveEmailFolderPlaceholder", { defaultValue: "e.g. Closed emails" })}
+            className="bg-muted text-foreground"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("config.moveEmailFolderHint", { defaultValue: "The exact name of a top-level folder in your email server (case-insensitive). Email channel only." })}
+          </p>
+        </FieldBlock>
       )
     case "set_priority":
       return (

@@ -75,11 +75,10 @@ export async function dispatchInboundToAiReply(
     const config = await loadAiConfig(db, accountId, { task: 'auto_reply' })
     if (!config) return
     const category = args.channelCategory ?? 'chat'
-    const channelEnabled =
-      category === 'chat' ? config.autoReplyChat :
-      category === 'email' ? config.autoReplyEmail :
-      config.autoReplySocial
-    if (!channelEnabled) return
+    // Hard rule: AI may never auto-send on email or social channels.
+    // Those channels are draft-only — a human must always hit Send.
+    if (category !== 'chat') return
+    if (!config.autoReplyChat) return
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level

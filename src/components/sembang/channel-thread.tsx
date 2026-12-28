@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { playChime } from "@/lib/sounds/chime";
+import { useOnQueuedSent, useOutboxOwner } from "@/hooks/use-sembang-outbox";
+import { queueMessage } from "@/lib/sembang/outbox";
+import { OutboxList } from "./outbox-list";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -116,6 +119,7 @@ interface ChannelThreadProps {
 export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchived }: ChannelThreadProps) {
   const t = useTranslations("Sembang.thread");
   const tTasksPanel = useTranslations("Sembang.tasksPanel");
+  const outboxOwner = useOutboxOwner();
   const { user, profile, accountRole } = useAuth();
   const { members: accountMembers } = useAccountMembers();
 
@@ -481,44 +485,12 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channelId, channel?.memberRole, messages.length]);
 
-  // ---- Offline queue flush: retry queued messages when network returns ------
-  useEffect(() => {
-    const flushQueue = async () => {
-      let queued: Array<{ channelId: string; payload: object; queuedAt: number }>;
-      try {
-        queued = JSON.parse(localStorage.getItem("sembang_outbox") ?? "[]");
-      } catch {
-        return;
-      }
-      if (queued.length === 0) return;
-      localStorage.removeItem("sembang_outbox");
-      let sent = 0;
-      for (const item of queued) {
-        try {
-          const res = await fetch(`/api/sembang/channels/${item.channelId}/messages`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item.payload),
-          });
-          if (res.ok) sent++;
-        } catch {
-          // Requeue on failure
-          try {
-            const remaining = JSON.parse(localStorage.getItem("sembang_outbox") ?? "[]") as object[];
-            remaining.push(item);
-            localStorage.setItem("sembang_outbox", JSON.stringify(remaining));
-          } catch { /* ignore */ }
-        }
-      }
-      if (sent > 0) {
-        void fetchMessages().then(mergeMessages).catch(() => {});
-        toast.success(t("offlineFlushed", { count: sent }));
-      }
-    };
-
-    window.addEventListener("online", flushQueue);
-    return () => window.removeEventListener("online", flushQueue);
-  }, [t, fetchMessages, mergeMessages]);
+  // Messages queued offline reach the list by refetching (realtime skips our own inserts).
+  useOnQueuedSent((sent) => {
+    if (sent.some((i) => i.channelId === channelId)) {
+      void fetchMessages().then(mergeMessages).catch(() => {});
+    }
+  });
 
   // ---- Join (public channel, not yet a member) --------------------------
   const handleJoin = useCallback(async () => {
@@ -579,16 +551,8 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
         quotedMessageId,
       };
 
-      // Offline queue: if the browser reports no network, stash in localStorage
-      // and retry on reconnect rather than showing an error immediately.
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        try {
-          const queued = JSON.parse(localStorage.getItem("sembang_outbox") ?? "[]") as object[];
-          queued.push({ channelId, payload, queuedAt: Date.now() });
-          localStorage.setItem("sembang_outbox", JSON.stringify(queued));
-        } catch {
-          // localStorage unavailable — fall through to the fetch which will fail visibly
-        }
+      // Offline: keep it to send later. If it can't be stored, the fetch below fails visibly.
+      if (!navigator.onLine && outboxOwner && queueMessage(outboxOwner, channelId, payload)) {
         toast.info(t("savedOffline"));
         return true;
       }
@@ -616,7 +580,7 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
         return false;
       }
     },
-    [channelId, t, fetchMessages, mergeMessages],
+    [channelId, t, fetchMessages, mergeMessages, outboxOwner],
   );
 
   /** action: 'edit' — author-only, PATCH .../messages/[id]. Resolves to the
@@ -1413,6 +1377,7 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
               : t("typingSeveral")}
           </div>
         )}
+        {channel && activeTab === "messages" && <OutboxList channelId={channel.id} />}
         {channel && activeTab !== "messages" ? null : channel && isMember ? (
           <MessageComposer ref={composerRef} channelId={channel.id} channelName={channelDisplayName} onSend={handleSendMessage} onTyping={notifyTyping} />
         ) : channel && !channel.isPrivate && !channel.isDm ? (

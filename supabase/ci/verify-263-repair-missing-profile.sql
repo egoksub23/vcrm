@@ -1,4 +1,4 @@
--- Verify migration 262. Self-contained; run against an empty database or production. Ends in a deliberate error so nothing is kept:
+-- Verify migration 263. Self-contained; run against an empty database or production. Ends in a deliberate error so nothing is kept:
 -- "ROLLBACK-OK: ..." means every check passed.
 --
 -- Proves: a login whose profile could not be created gets a workspace it owns and a profile with its name and email; a second call changes
@@ -21,19 +21,19 @@ BEGIN
     UPDATE public.platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup';
   END IF;
   INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, email_confirmed_at)
-  VALUES (uOwner, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v262-o-' || uOwner || '@example.invalid', '{"full_name":"Inviter"}', now());
+  VALUES (uOwner, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v263-o-' || uOwner || '@example.invalid', '{"full_name":"Inviter"}', now());
   SELECT account_id INTO acctO FROM profiles WHERE user_id = uOwner;
 
   -- Make handle_new_user fail the way it can in real life: something under it raises, and only the login is kept.
-  CREATE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION 'verify-262'; END $f$;
-  CREATE TRIGGER verify_262_refuse BEFORE INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse();
+  CREATE FUNCTION pg_temp.refuse() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION 'verify-263'; END $f$;
+  CREATE TRIGGER verify_263_refuse BEFORE INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION pg_temp.refuse();
   INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, email_confirmed_at, deleted_at, is_anonymous)
   VALUES
-    (uLost,  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v262-l-' || uLost  || '@example.invalid', '{"full_name":"Lost Person"}', now(), NULL, false),
-    (uNoNam, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v262-n-' || uNoNam || '@example.invalid', '{}', NULL, NULL, false),
+    (uLost,  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v263-l-' || uLost  || '@example.invalid', '{"full_name":"Lost Person"}', now(), NULL, false),
+    (uNoNam, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v263-n-' || uNoNam || '@example.invalid', '{}', NULL, NULL, false),
     (uVisit, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', NULL, '{}', NULL, NULL, true),
-    (uGone,  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v262-g-' || uGone  || '@example.invalid', '{}', now(), now(), false);
-  DROP TRIGGER verify_262_refuse ON public.profiles;
+    (uGone,  '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'v263-g-' || uGone  || '@example.invalid', '{}', now(), now(), false);
+  DROP TRIGGER verify_263_refuse ON public.profiles;
   IF EXISTS (SELECT 1 FROM profiles WHERE user_id IN (uLost, uNoNam, uVisit, uGone)) THEN
     RAISE EXCEPTION 'FAIL a login has a profile already, so this test would prove nothing';
   END IF;
@@ -41,7 +41,7 @@ BEGIN
   -- 1. The profile and workspace are created; the login's own name wins; a second call changes nothing
   PERFORM public.bootstrap_user_profile(uLost, 'Name from the caller');
   SELECT * INTO p FROM profiles WHERE user_id = uLost;
-  IF p.full_name IS DISTINCT FROM 'Lost Person' OR p.email IS DISTINCT FROM 'v262-l-' || uLost || '@example.invalid' OR p.account_role <> 'owner' THEN
+  IF p.full_name IS DISTINCT FROM 'Lost Person' OR p.email IS DISTINCT FROM 'v263-l-' || uLost || '@example.invalid' OR p.account_role <> 'owner' THEN
     RAISE EXCEPTION 'FAIL the repaired profile is wrong: %', to_jsonb(p);
   END IF;
   acctL := p.account_id;
@@ -56,9 +56,9 @@ BEGIN
 
   -- 2. That person accepts an invitation
   INSERT INTO account_invitations (account_id, token_hash, role, created_by_user_id, expires_at, email)
-  VALUES (acctO, 'verify-262', 'agent', uOwner, now() + interval '7 days', 'v262-l-' || uLost || '@example.invalid');
+  VALUES (acctO, 'verify-263', 'agent', uOwner, now() + interval '7 days', 'v263-l-' || uLost || '@example.invalid');
   PERFORM set_config('request.jwt.claims', json_build_object('sub', uLost, 'role', 'authenticated')::text, true);
-  v_res := public.redeem_invitation('verify-262');
+  v_res := public.redeem_invitation('verify-263');
   PERFORM set_config('request.jwt.claims', '', true);
   IF v_res IS DISTINCT FROM acctO OR NOT EXISTS (SELECT 1 FROM profiles WHERE user_id = uLost AND account_id = acctO AND account_role = 'agent') THEN
     RAISE EXCEPTION 'FAIL the repaired login could not join the workspace that invited it';
@@ -71,7 +71,7 @@ BEGIN
 
   -- 3. No name, email passed as the name, workspace left behind: that workspace is used, and the name stays empty
   INSERT INTO accounts (name, owner_user_id) VALUES ('Left behind', uNoNam) RETURNING id INTO acctL;
-  PERFORM public.bootstrap_user_profile(uNoNam, 'V262-n-' || uNoNam || '@example.invalid');
+  PERFORM public.bootstrap_user_profile(uNoNam, 'V263-n-' || uNoNam || '@example.invalid');
   IF NOT EXISTS (SELECT 1 FROM profiles WHERE user_id = uNoNam AND account_id = acctL AND full_name = '') THEN
     RAISE EXCEPTION 'FAIL the workspace the login owns was not used, or the email became its name';
   END IF;

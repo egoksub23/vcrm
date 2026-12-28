@@ -31,6 +31,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Video/audio seeking: let the browser handle partial requests itself.
+  if (e.request.headers.has('range')) return;
   const url = e.request.url;
   if (!url.startsWith('http')) return;
   if (isApi(url)) e.respondWith(networkFirst(e.request));

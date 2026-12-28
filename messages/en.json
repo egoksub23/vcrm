@@ -1707,7 +1707,8 @@
         "ai_summarize": "AI summarise",
         "ai_translate": "AI translate",
         "ai_question": "Ask AI (yes/no)",
-        "send_sign_document": "Send document for signing"
+        "send_sign_document": "Send document for signing",
+        "move_email_to_folder": "Move email to folder"
       },
       "triggers": {
         "new_message_received": {
@@ -8681,6 +8682,11 @@
       "pushDisable": "Disable push notifications",
       "savedOffline": "You're offline — message saved and will send when you reconnect.",
       "offlineFlushed": "{count, plural, =1 {1 queued message sent} other {# queued messages sent}}",
+      "outboxWaiting": "Waiting to send",
+      "outboxNotSent": "Not sent",
+      "outboxSendNow": "Send now",
+      "outboxDiscard": "Discard",
+      "outboxFailed": "A queued message could not be sent. Open the channel to retry or discard it.",
       "repliedToThread": "replied to a thread: {author}: {snippet}",
       "voiceMessage": "Voice message",
       "meetingMenuAriaLabel": "Meeting options",
