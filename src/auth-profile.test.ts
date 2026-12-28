@@ -73,6 +73,24 @@ describe.each(["google", "microsoft-entra-id"])("signing in with %s", (provider)
   });
 });
 
+describe("a session read after sign-in", () => {
+  const read = () => (h.config!.callbacks.jwt as Jwt)({ token: { sub: "login-1" } });
+
+  it("is kept while its login exists", async () => {
+    expect(await read()).toEqual({ sub: "login-1" });
+  });
+
+  it("is ended when there is no such login", async () => {
+    h.logins = [];
+    expect(await read()).toBeNull();
+  });
+
+  it("is kept when the database cannot be asked", async () => {
+    h.logins = { then: (_ok: unknown, fail: (e: Error) => void) => fail(new Error("database down")) } as never;
+    expect(await read()).toEqual({ sub: "login-1" });
+  });
+});
+
 describe("accepting an invitation", () => {
   it("repairs a missing profile first", async () => {
     const res = await redeem();

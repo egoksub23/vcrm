@@ -123,6 +123,22 @@ async function findOrCreateOAuthUser(
   return created[0].id;
 }
 
+// ── Sessions: the login they name must exist ─────────────────────────────────
+// Sign-ins made before Google and Microsoft used our own logins carry an id Auth.js made up. They stay valid for weeks and fail on every page
+// ("no profile"), so end them. A database error keeps the session: an outage must not sign everyone out.
+async function loginIsGone(userId: string): Promise<boolean> {
+  try {
+    const { getPool } = await import("@/lib/postgres/client");
+    const rows = await getPool()`
+      SELECT id FROM auth.users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1
+    ` as unknown as Array<{ id: string }>;
+    return rows.length === 0;
+  } catch (err) {
+    console.error("[auth] could not check the session's login:", err);
+    return false;
+  }
+}
+
 // ── Multi-account: resolve which workspaces a user belongs to ────────────────
 // Returns the list of additional workspace memberships from
 // user_account_memberships. The user's primary workspace (from profiles) is
@@ -280,6 +296,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.accounts = undefined;
         }
       }
+
+      // Every later read of the session: returning null signs the person out.
+      if (!user && token.sub && (await loginIsGone(token.sub))) return null;
 
       // Session update triggered by the account-picker or MFA completion.
       if (trigger === "update" && session && typeof session === "object") {
