@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
   profile: { data: null as unknown, error: null as null | { message: string } },
   adminRpc: vi.fn(),
   userRpc: vi.fn(),
-  logins: [] as Array<{ id: string }>,
+  logins: [] as Array<{ id: string; confirmed: boolean }>,
 }));
 // The providers are the real ones: their type decides which way the callback goes.
 vi.mock("next-auth", () => ({
@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.stubEnv("AUTH_AZURE_AD_TENANT_ID", "11111111-2222-3333-4444-555555555555");
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  h.logins = [{ id: "login-1" }];
+  h.logins = [{ id: "login-1", confirmed: true }];
   h.profile = { data: null, error: null };
   h.adminRpc.mockResolvedValue({ data: null, error: null });
   h.userRpc.mockResolvedValue({ data: "workspace-1", error: null });

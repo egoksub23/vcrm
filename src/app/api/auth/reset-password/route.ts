@@ -38,6 +38,8 @@ export async function POST(request: Request) {
     const updated = await sql`
       UPDATE auth.users
          SET encrypted_password = ${encryptedPassword},
+             -- the reset link reached this address, so it is theirs
+             email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
              updated_at         = NOW()
        WHERE id         = ${userId}
          AND deleted_at IS NULL

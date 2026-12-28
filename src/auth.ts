@@ -28,6 +28,7 @@ import { ssoEmail } from "@/lib/auth/sso-email";
 async function verifyCredentials(
   email: string,
   password: string,
+  confirmToken?: string,
 ): Promise<{ id: string; email: string; name: string; mfaRequired: boolean } | "sso_required" | null> {
   try {
     const [{ default: bcrypt }, { getPool }] = await Promise.all([
@@ -37,6 +38,7 @@ async function verifyCredentials(
     const sql = getPool();
     const rows = await sql`
       SELECT u.id, u.email, u.encrypted_password, u.raw_user_meta_data,
+             u.email_confirmed_at IS NOT NULL AS confirmed,
              COALESCE(a.auth_policy, 'any') AS auth_policy,
              pr.account_id
         FROM auth.users u
@@ -44,13 +46,13 @@ async function verifyCredentials(
         LEFT JOIN public.accounts  a  ON a.id = pr.account_id
        WHERE u.email              = ${email}
          AND u.deleted_at         IS NULL
-         AND u.email_confirmed_at IS NOT NULL
          AND u.is_sso_user        = false
     ` as unknown as Array<{
       id: string;
       email: string;
       encrypted_password: string | null;
       raw_user_meta_data: Record<string, unknown> | null;
+      confirmed: boolean;
       auth_policy: string;
       account_id: string | null;
     }>;
@@ -59,6 +61,15 @@ async function verifyCredentials(
     if (!user.encrypted_password) return null; // OAuth-only account
     const match = await bcrypt.compare(password, user.encrypted_password);
     if (!match) return null;
+    // Nobody signs in with an address they have not shown to be theirs. The link we mailed proves that, and only together with the password:
+    // opening the link alone would let the address's owner approve a password someone else chose.
+    if (!user.confirmed) {
+      if (!confirmToken) return null;
+      const { consumeConfirmationToken } = await import("@/lib/auth/tokens");
+      if (!(await consumeConfirmationToken(user.id, confirmToken))) return null;
+      // Confirming can join the workspace that invited them, so its rules are read afresh.
+      return verifyCredentials(email, password);
+    }
     // Policy check: if the workspace requires SSO, reject password login.
     if (user.auth_policy !== "any") return "sso_required";
 
@@ -95,12 +106,23 @@ async function findOrCreateOAuthUser(
 
   // Find by exact email (case-insensitive via citext or LOWER).
   const existing = await sql`
-    SELECT id FROM auth.users
+    SELECT id, email_confirmed_at IS NOT NULL AS confirmed FROM auth.users
      WHERE LOWER(email) = LOWER(${email})
        AND deleted_at IS NULL
      LIMIT 1
-  ` as unknown as Array<{ id: string }>;
-  if (existing.length > 0) return existing[0].id;
+  ` as unknown as Array<{ id: string; confirmed: boolean }>;
+  if (existing.length > 0) {
+    // The provider vouches for the address. A password set before anyone did may be a stranger's, so it goes.
+    if (!existing[0].confirmed) {
+      await sql`
+        UPDATE auth.users
+           SET email_confirmed_at = NOW(), encrypted_password = NULL, updated_at = NOW()
+         WHERE id = ${existing[0].id}
+           AND email_confirmed_at IS NULL
+      `;
+    }
+    return existing[0].id;
+  }
 
   // New OAuth user — INSERT directly so handle_new_user trigger fires and
   // builds the profile + account exactly as it did via GoTrue.
@@ -188,12 +210,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        confirmToken: { type: "hidden" },
       },
       async authorize(credentials) {
         const email = credentials?.email as string | undefined;
         const password = credentials?.password as string | undefined;
         if (!email || !password) return null;
-        const result = await verifyCredentials(email, password);
+        const confirmToken = (credentials?.confirmToken as string | undefined) || undefined;
+        const result = await verifyCredentials(email, password, confirmToken);
         if (result === "sso_required") {
           // Throw so NextAuth surfaces a specific error code the login page can read.
           throw new Error("sso_required");
@@ -223,6 +247,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
 
   callbacks: {
+    // Refused here, before any login is looked up or made, a person is sent back to the sign-in page with the reason.
+    async signIn({ user, account, profile }) {
+      if (!account || account.type === "credentials") return true;
+      const { ssoRefusal } = await import("@/lib/auth/sso-rules");
+      const refusal = await ssoRefusal(account.provider, ssoEmail(account.provider, user.email, profile));
+      if (!refusal) return true;
+      // For Microsoft, an organisation missing from AUTH_AZURE_AD_ALLOWED_TENANTS is refused as oauth_failed.
+      console.warn(`[auth] ${account.provider} sign-in refused: ${refusal}, organisation=${String(profile?.tid ?? "none")}`);
+      return `/login?error=${refusal}`;
+    },
+
     async jwt({ token, user, account, profile, trigger, session }) {
       // On initial sign-in: persist user id and resolve workspace memberships.
       // For Google and Microsoft, `user.id` is an id Auth.js makes up, NOT one of

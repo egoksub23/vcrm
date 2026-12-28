@@ -1,5 +1,7 @@
 {
   "LoginPage": {
+    "confirmNotice": "Masukkan e-mel dan kata laluan anda untuk mengesahkan e-mel dan log masuk.",
+    "confirmFailed": "Tidak berjaya. Semak e-mel dan kata laluan anda. Jika pautan sudah melebihi 24 jam, daftar semula untuk mendapatkan yang baharu.",
     "titleAccept": "Log masuk untuk menerima",
     "titleWelcome": "Selamat kembali",
     "descAccept": "Log masuk dan kami akan membawa anda ke jemputan.",
@@ -1683,6 +1685,7 @@
     },
     "builder": {
       "steps": {
+        "move_email_to_folder": "Pindahkan e-mel ke folder",
         "send_message": "Hantar Mesej",
         "send_buttons": "Hantar Butang",
         "send_list": "Hantar Senarai",
@@ -4634,6 +4637,7 @@
     }
   },
   "SignupPage": {
+    "emailNotSent": "Kami tidak dapat menghantar e-mel pengesahan. Cuba lagi kemudian, atau hubungi pentadbir anda.",
     "inviteOnlyNotice": "Pendaftaran adalah melalui jemputan sahaja. Gunakan jemputan yang dihantar oleh pentadbir anda ke e-mel anda.",
     "inviteOnlyBlocked": "Pendaftaran adalah melalui jemputan sahaja. Minta pentadbir anda menjemput anda, kemudian gunakan pautan dalam e-mel tersebut.",
     "passwordsMismatch": "Kata laluan tidak sepadan",
@@ -7560,6 +7564,8 @@
     }
   },
   "AuthOAuth": {
+    "useGoogle": "Ruang kerja anda log masuk dengan Google. Gunakan \"Teruskan dengan Google\".",
+    "useMicrosoft": "Ruang kerja anda log masuk dengan Microsoft. Gunakan \"Teruskan dengan Microsoft\".",
     "continueWithGoogle": "Teruskan dengan Google",
     "continueWithMicrosoft": "Teruskan dengan Microsoft",
     "orDivider": "atau",

@@ -59,6 +59,8 @@ export default function LoginPage() {
 function LoginPageInner() {
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("invite");
+  // From the link mailed at sign-up: signing in with it confirms the email.
+  const confirmToken = searchParams.get("confirm");
   const t = useTranslations("LoginPage");
   const tOAuth = useTranslations("AuthOAuth");
 
@@ -69,7 +71,11 @@ function LoginPageInner() {
       ? tOAuth("callbackFailed")
       : searchParams.get("error") === "link_expired"
         ? t("linkExpired")
-        : null,
+        : searchParams.get("error") === "use_google"
+          ? tOAuth("useGoogle")
+          : searchParams.get("error") === "use_microsoft"
+            ? tOAuth("useMicrosoft")
+            : null,
   );
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<OAuthProvider | null>(null);
@@ -96,11 +102,12 @@ function LoginPageInner() {
     const result = await signIn("credentials", {
       email,
       password,
+      ...(confirmToken ? { confirmToken } : {}),
       redirect: false,
     });
 
     if (result?.error) {
-      setError(t("invalidCredentials"));
+      setError(confirmToken ? t("confirmFailed") : t("invalidCredentials"));
       setLoading(false);
       return;
     }
@@ -126,6 +133,12 @@ function LoginPageInner() {
           {error && (
             <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-700">
               {error}
+            </div>
+          )}
+
+          {confirmToken && !error && (
+            <div role="status" className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
+              {t("confirmNotice")}
             </div>
           )}
 

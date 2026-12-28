@@ -1,5 +1,7 @@
 {
   "LoginPage": {
+    "confirmNotice": "Enter your email and password to confirm your email and sign in.",
+    "confirmFailed": "That did not work. Check your email and password. If the link is more than 24 hours old, sign up again to get a new one.",
     "titleAccept": "Sign in to accept",
     "titleWelcome": "Welcome back",
     "descAccept": "Sign in and we'll take you to the invitation.",
@@ -5402,6 +5404,7 @@
     }
   },
   "SignupPage": {
+    "emailNotSent": "We could not send the confirmation email. Try again later, or ask your administrator.",
     "inviteOnlyNotice": "Sign-up is by invitation only. Use the invitation your administrator sent to your email.",
     "inviteOnlyBlocked": "Sign-up is by invitation only. Ask your administrator to invite you, then use the link in that email.",
     "passwordsMismatch": "Passwords do not match",
@@ -8966,6 +8969,8 @@
     }
   },
   "AuthOAuth": {
+    "useGoogle": "Your workspace signs in with Google. Use \"Continue with Google\".",
+    "useMicrosoft": "Your workspace signs in with Microsoft. Use \"Continue with Microsoft\".",
     "continueWithGoogle": "Continue with Google",
     "continueWithMicrosoft": "Continue with Microsoft",
     "orDivider": "or",

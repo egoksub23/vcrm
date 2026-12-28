@@ -224,21 +224,20 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.sendMessageToConversation).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['chat', 'autoReplyChat'],
-    ['email', 'autoReplyEmail'],
-    ['social', 'autoReplySocial'],
-  ] as const)('a %s message follows only its own switch', async (channelCategory, own) => {
-    const allOff = { autoReplyChat: false, autoReplyEmail: false, autoReplySocial: false }
-    const allOn = { autoReplyChat: true, autoReplyEmail: true, autoReplySocial: true }
-
-    h.loadAiConfig.mockResolvedValue(aiConfig({ ...allOn, [own]: false }))
-    await dispatchInboundToAiReply({ ...ARGS, channelCategory })
+  it('a chat message follows only the chat switch', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoReplyChat: false }))
+    await dispatchInboundToAiReply({ ...ARGS, channelCategory: 'chat' })
     expect(h.sendMessageToConversation).not.toHaveBeenCalled()
 
-    h.loadAiConfig.mockResolvedValue(aiConfig({ ...allOff, [own]: true }))
-    await dispatchInboundToAiReply({ ...ARGS, channelCategory })
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoReplyEmail: false, autoReplySocial: false }))
+    await dispatchInboundToAiReply({ ...ARGS, channelCategory: 'chat' })
     expect(h.sendMessageToConversation).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['email', 'social'] as const)('never sends to %s by itself, even with every switch on', async (channelCategory) => {
+    await dispatchInboundToAiReply({ ...ARGS, channelCategory })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.sendMessageToConversation).not.toHaveBeenCalled()
   })
 
   it('skips when a human agent is assigned', async () => {

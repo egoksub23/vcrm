@@ -9,31 +9,47 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-export function buildPasswordResetEmail(url: string): {
+interface LinkEmail {
   subject: string;
   html: string;
   text: string;
-} {
-  const subject = "Reset your password";
-  const text = [
-    "You requested a password reset.",
-    "",
-    url,
-    "",
-    "This link can be used once and expires after 1 hour. If you did not request this, you can safely ignore it.",
-  ].join("\n");
+}
 
+function linkEmail(m: { subject: string; intro: string; action: string; button: string; note: string; url: string }): LinkEmail {
+  const text = [m.intro, "", m.url, "", m.note].join("\n");
   const html = `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:480px;margin:0 auto;color:#1a1a1a;">
-      <p style="font-size:15px;line-height:1.5;">You requested a password reset. Click below to choose a new password:</p>
+      <p style="font-size:15px;line-height:1.5;">${escapeHtml(m.intro)} ${escapeHtml(m.action)}</p>
       <p style="margin:24px 0;">
-        <a href="${escapeHtml(url)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600;">Reset password</a>
+        <a href="${escapeHtml(m.url)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:600;">${escapeHtml(m.button)}</a>
       </p>
-      <p style="font-size:13px;color:#666;line-height:1.5;">This link can be used once and expires after 1 hour. If you did not request this, you can safely ignore it.</p>
+      <p style="font-size:13px;color:#666;line-height:1.5;">${escapeHtml(m.note)}</p>
     </div>
   `.trim();
+  return { subject: m.subject, html, text };
+}
 
-  return { subject, html, text };
+export function buildPasswordResetEmail(url: string): LinkEmail {
+  return linkEmail({
+    subject: "Reset your password",
+    intro: "You requested a password reset.",
+    action: "Click below to choose a new password:",
+    button: "Reset password",
+    note: "This link can be used once and expires after 1 hour. If you did not request this, you can safely ignore it.",
+    url,
+  });
+}
+
+/** Sign-up: the link opens the sign-in page, where the password finishes it. */
+export function buildConfirmEmail(url: string): LinkEmail {
+  return linkEmail({
+    subject: "Confirm your email",
+    intro: "An account was created on Halo with this email address.",
+    action: "To confirm it is yours, open the link and sign in with the password you chose:",
+    button: "Confirm and sign in",
+    note: "This link can be used once and expires after 24 hours. If you did not create an account, you can safely ignore it.",
+    url,
+  });
 }
 
 /** Returns true when the email was handed to the provider. Never throws. */

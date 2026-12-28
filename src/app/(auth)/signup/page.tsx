@@ -32,9 +32,8 @@ function SignupPageInner() {
   const searchParams = useSearchParams();
   // When the user lands here from `/join/<token>` we carry the
   // invite token in the query so it survives the signup → email
-  // verification → redirect round-trip. `emailRedirectTo` below
-  // points back at /join/<token> so the user lands on the redeem
-  // step after verifying instead of being dropped on /dashboard.
+  // verification → sign-in round-trip: the link in the mail carries
+  // it to /login, which goes on to /join/<token>.
   const inviteToken = searchParams.get("invite");
   const t = useTranslations("SignupPage");
 
@@ -86,24 +85,20 @@ function SignupPageInner() {
 
     setLoading(true);
 
-    const emailRedirectTo = inviteToken
-      ? `${window.location.origin}/join/${encodeURIComponent(inviteToken)}`
-      : undefined;
-
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, fullName, inviteToken: inviteToken ?? null, emailRedirectTo }),
+      body: JSON.stringify({ email, password, fullName, inviteToken: inviteToken ?? null }),
     });
-    const json = await res.json() as { error?: string };
+    const json = await res.json() as { error?: string; code?: string };
 
     if (!res.ok) {
-      // Supabase reports a database-side refusal (the invite-only gate) as
-      // a generic "Database error saving new user".
       setError(
-        signupOpen === false && /database error saving new user/i.test(json.error ?? "")
+        json.code === "invite_only"
           ? t("inviteOnlyBlocked")
-          : (json.error ?? "Account creation failed"),
+          : json.code === "email_not_sent"
+            ? t("emailNotSent")
+            : (json.error ?? "Account creation failed"),
       );
       setLoading(false);
       return;

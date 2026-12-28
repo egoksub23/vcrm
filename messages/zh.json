@@ -1,5 +1,7 @@
 {
   "LoginPage": {
+    "confirmNotice": "输入你的邮箱和密码，即可确认邮箱并登录。",
+    "confirmFailed": "未能登录。请检查邮箱和密码。如果链接已超过 24 小时，请重新注册以获取新链接。",
     "titleAccept": "登录以接受邀请",
     "titleWelcome": "欢迎回来",
     "descAccept": "登录后，我们会带你前往邀请页面。",
@@ -1683,6 +1685,7 @@
     },
     "builder": {
       "steps": {
+        "move_email_to_folder": "将邮件移至文件夹",
         "send_message": "发送消息",
         "send_buttons": "发送按钮",
         "send_list": "发送列表",
@@ -4634,6 +4637,7 @@
     }
   },
   "SignupPage": {
+    "emailNotSent": "我们无法发送确认邮件。请稍后重试，或联系你的管理员。",
     "inviteOnlyNotice": "仅限受邀注册。请使用管理员发送到你邮箱的邀请。",
     "inviteOnlyBlocked": "仅限受邀注册。请联系管理员邀请你，然后使用该邮件中的链接。",
     "passwordsMismatch": "两次输入的密码不一致",
@@ -7560,6 +7564,8 @@
     }
   },
   "AuthOAuth": {
+    "useGoogle": "你的工作区使用 Google 登录。请使用“使用 Google 继续”。",
+    "useMicrosoft": "你的工作区使用 Microsoft 登录。请使用“使用 Microsoft 继续”。",
     "continueWithGoogle": "使用 Google 继续",
     "continueWithMicrosoft": "使用 Microsoft 继续",
     "orDivider": "或",

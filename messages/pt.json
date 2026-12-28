@@ -1,5 +1,7 @@
 {
   "LoginPage": {
+    "confirmNotice": "Digite seu e-mail e senha para confirmar seu e-mail e entrar.",
+    "confirmFailed": "Não funcionou. Verifique seu e-mail e senha. Se o link tiver mais de 24 horas, cadastre-se novamente para receber outro.",
     "titleAccept": "Entre para aceitar",
     "titleWelcome": "Bem-vindo de volta",
     "descAccept": "Entre e levaremos você até o convite.",
@@ -2836,6 +2838,7 @@
     }
   },
   "SignupPage": {
+    "emailNotSent": "Não foi possível enviar o e-mail de confirmação. Tente mais tarde ou fale com seu administrador.",
     "passwordsMismatch": "As senhas não coincidem",
     "passwordTooShort": "A senha deve ter pelo menos 6 caracteres",
     "checkEmailTitle": "Verifique seu e-mail",
