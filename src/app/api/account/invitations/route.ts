@@ -337,6 +337,22 @@ export async function POST(request: Request) {
       }
     }
 
+    // The one-pending-invite-per-email index (migration 108) has no expiry
+    // condition, and the pending list hides expired rows, so a dead invite
+    // would block a new one with nothing on screen to revoke. Clear it first.
+    if (email) {
+      const { error: staleError } = await ctx.supabase
+        .from("account_invitations")
+        .delete()
+        .eq("account_id", ctx.accountId)
+        .eq("email", email)
+        .is("accepted_at", null)
+        .lte("expires_at", new Date().toISOString());
+      if (staleError) {
+        console.error("[POST /api/account/invitations] expired invite cleanup error:", staleError);
+      }
+    }
+
     const { token, hash } = generateInviteToken();
 
     const { data, error } = await ctx.supabase
