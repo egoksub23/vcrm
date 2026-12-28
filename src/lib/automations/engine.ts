@@ -872,6 +872,58 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<StepOut
       return 'conversation closed'
     }
 
+    case 'move_email_to_folder': {
+      const folderName = String((step.step_config as Record<string, unknown>).folder_name ?? '').trim()
+      if (!folderName) return { status: 'skipped', outcome: 'skipped', detail: 'no folder name configured' }
+      const conversationId = args.context.conversation_id
+      if (!conversationId) return { status: 'skipped', outcome: 'skipped', detail: 'no conversation' }
+
+      // Load the account's MS365 email config to get an access token.
+      const { data: emailCfg } = await db
+        .from('email_config')
+        .select('*')
+        .eq('account_id', args.automation.account_id)
+        .maybeSingle()
+      if (!emailCfg) return { status: 'skipped', outcome: 'skipped', detail: 'no MS365 email channel connected' }
+
+      const { getValidAccessToken } = await import('@/lib/ms365/token')
+      const { listMailFolders, moveMessage } = await import('@/lib/ms365/mail-api')
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const accessToken = await getValidAccessToken(emailCfg as any)
+
+      // Resolve the folder by display name (case-insensitive).
+      const folders = await listMailFolders({ accessToken })
+      const folder = folders.find(
+        (f) => f.displayName.toLowerCase() === folderName.toLowerCase(),
+      )
+      if (!folder) {
+        console.warn(`[automation] move_email_to_folder: folder "${folderName}" not found in mailbox`)
+        return { status: 'skipped', outcome: 'skipped', detail: `folder "${folderName}" not found` }
+      }
+
+      // Move every inbound email message in this conversation.
+      const { data: msgs } = await db
+        .from('messages')
+        .select('message_id')
+        .eq('conversation_id', conversationId)
+        .eq('sender_type', 'customer')
+        .eq('channel_type', 'email')
+        .not('message_id', 'is', null)
+
+      const ids = (msgs ?? []).map((m) => m.message_id as string).filter(Boolean)
+      if (ids.length === 0) return { status: 'skipped', outcome: 'skipped', detail: 'no email messages to move' }
+
+      let moved = 0
+      for (const messageId of ids) {
+        await moveMessage({ accessToken, messageId, destinationId: folder.id }).catch((err) => {
+          console.warn('[automation] move_email_to_folder: failed to move', messageId, err)
+        })
+        moved++
+      }
+      return `moved ${moved} message(s) to "${folderName}"`
+    }
+
     case 'create_ticket': {
       const cfg = step.step_config as unknown as CreateTicketStepConfig
       if (!cfg.subject?.trim() && !cfg.ai_write) throw new Error('create_ticket needs a subject')

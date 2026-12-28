@@ -1707,7 +1707,8 @@
         "ai_summarize": "AI summarise",
         "ai_translate": "AI translate",
         "ai_question": "Ask AI (yes/no)",
-        "send_sign_document": "Send document for signing"
+        "send_sign_document": "Send document for signing",
+        "move_email_to_folder": "Move email to folder"
       },
       "triggers": {
         "new_message_received": {

@@ -547,3 +547,44 @@ export async function deleteSubscription(args: {
     return false
   }
 }
+
+// ── Folder management ──────────────────────────────────────────────────────
+
+export interface MailFolder {
+  id: string
+  displayName: string
+}
+
+/** List the mailbox's top-level mail folders (inbox, sent items, and any
+ *  custom folders the user created). Returns an empty array on any error. */
+export async function listMailFolders(args: {
+  accessToken: string
+}): Promise<MailFolder[]> {
+  const response = await fetch(
+    `${GRAPH_BASE}/me/mailFolders?$select=id,displayName&$top=100`,
+    { headers: { Authorization: `Bearer ${args.accessToken}` } },
+  )
+  if (!response.ok) return []
+  const data = (await response.json()) as { value?: MailFolder[] }
+  return data.value ?? []
+}
+
+/** Move a single message to the folder identified by `destinationId`.
+ *  Throws `GraphApiError` on failure (the caller decides whether to swallow). */
+export async function moveMessage(args: {
+  accessToken: string
+  messageId: string
+  destinationId: string
+}): Promise<void> {
+  const response = await fetch(
+    `${GRAPH_BASE}/me/messages/${encodeURIComponent(args.messageId)}/move`,
+    {
+      method: 'POST',
+      headers: authHeaders(args.accessToken),
+      body: JSON.stringify({ destinationId: args.destinationId }),
+    },
+  )
+  if (!response.ok) {
+    await throwGraphError(response, `moveMessage failed: ${response.status}`)
+  }
+}

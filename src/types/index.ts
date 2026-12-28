@@ -1245,7 +1245,9 @@ export type AutomationStepType =
   | 'ai_translate'
   | 'create_ticket'
   /** Prepare and send a Doc Sign document from a template (docs/automations-and-cron.md). */
-  | 'send_sign_document';
+  | 'send_sign_document'
+  /** Move the conversation's inbound email messages to an Exchange/Gmail folder (email channel only). */
+  | 'move_email_to_folder';
 
 export type AutomationLogStatus = 'success' | 'partial' | 'failed';
 
