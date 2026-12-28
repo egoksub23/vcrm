@@ -2090,6 +2090,9 @@
         "matchWord": "Perkataan penuh",
         "matchWordHint": "Memadankan kata kunci hanya sebagai perkataan berdiri sendiri, jadi “k” tidak lagi tercetus pada “thanks”. Terbaik untuk kata kunci pendek dalam bahasa yang dipisahkan ruang; gunakan Mengandungi untuk bahasa yang ditulis tanpa ruang.",
         "matchExact": "Tepat",
+        "moveEmailFolderLabel": "Nama folder destinasi",
+        "moveEmailFolderPlaceholder": "cth. E-mel ditutup",
+        "moveEmailFolderHint": "Nama tepat folder peringkat teratas di pelayan e-mel anda (tidak peka huruf besar/kecil). Saluran e-mel sahaja.",
         "closeConversationHint": "Menetapkan status perbualan kepada “ditutup”. Tiada konfigurasi diperlukan.",
         "priorityLabel": "Keutamaan",
         "priorities": {
