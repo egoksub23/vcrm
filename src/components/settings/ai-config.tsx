@@ -670,28 +670,6 @@ export function AiConfig() {
                   disabled={disabled || !isActive}
                 />
               </div>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm text-foreground">{t('autoReplyEmail')}</p>
-                  <p className="text-xs text-muted-foreground">{t('autoReplyEmailDesc')}</p>
-                </div>
-                <Switch
-                  checked={autoReplyEmail}
-                  onCheckedChange={setAutoReplyEmail}
-                  disabled={disabled || !isActive}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm text-foreground">{t('autoReplySocial')}</p>
-                  <p className="text-xs text-muted-foreground">{t('autoReplySocialDesc')}</p>
-                </div>
-                <Switch
-                  checked={autoReplySocial}
-                  onCheckedChange={setAutoReplySocial}
-                  disabled={disabled || !isActive}
-                />
-              </div>
             </div>
 
             <div className="flex items-center justify-between gap-4">
@@ -712,7 +690,7 @@ export function AiConfig() {
                     Math.min(20, Math.max(1, Number(e.target.value) || 1)),
                   )
                 }
-                disabled={disabled || !(autoReplyChat || autoReplyEmail || autoReplySocial)}
+                disabled={disabled || !autoReplyChat}
                 className="w-20"
               />
             </div>
@@ -727,7 +705,7 @@ export function AiConfig() {
                 onValueChange={(v) =>
                   setHandoffAgentId(!v || v === HANDOFF_QUEUE ? '' : v)
                 }
-                disabled={disabled || !(autoReplyChat || autoReplyEmail || autoReplySocial)}
+                disabled={disabled || !autoReplyChat}
               >
                 <SelectTrigger id="ai-handoff">
                   <SelectValue />
