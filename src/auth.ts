@@ -119,8 +119,8 @@ async function findOrCreateOAuthUser(
         ON CONFLICT DO NOTHING
       `;
       await sql`
-        INSERT INTO public.profiles (user_id, account_id, account_role)
-        SELECT ${userId}, id, 'owner'
+        INSERT INTO public.profiles (user_id, full_name, email, account_id, account_role)
+        SELECT ${userId}, ${name || ''}, ${email}, id, 'owner'
         FROM public.accounts
         WHERE owner_user_id = ${userId}
         LIMIT 1

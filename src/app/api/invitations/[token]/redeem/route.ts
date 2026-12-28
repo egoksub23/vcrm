@@ -113,7 +113,13 @@ export async function POST(
     const { error: profileErr } = await admin
       .from("profiles")
       .upsert(
-        { user_id: session.user.id, account_id: accountId, account_role: "owner" },
+        {
+          user_id: session.user.id,
+          account_id: accountId,
+          account_role: "owner",
+          full_name: session.user.name || session.user.email || "",
+          email: session.user.email || "",
+        },
         { onConflict: "user_id", ignoreDuplicates: true },
       );
     if (profileErr) {
