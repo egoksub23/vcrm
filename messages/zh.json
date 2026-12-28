@@ -2090,6 +2090,9 @@
         "matchWord": "完整单词",
         "matchWordHint": "仅在关键词作为独立单词出现时匹配，因此“k”不会再在“thanks”中触发。最适合以空格分隔的语言中的短关键词；对不使用空格书写的语言请使用“包含”。",
         "matchExact": "完全匹配",
+        "moveEmailFolderLabel": "目标文件夹名称",
+        "moveEmailFolderPlaceholder": "例如：已关闭邮件",
+        "moveEmailFolderHint": "邮件服务器上某个顶层文件夹的确切名称（不区分大小写）。仅适用于邮件渠道。",
         "closeConversationHint": "将对话状态设置为“已关闭”。无需任何配置。",
         "priorityLabel": "优先级",
         "priorities": {
