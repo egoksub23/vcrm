@@ -30,6 +30,7 @@ const signIn = (provider: string) =>
     token: { sub: "random-id-from-auth-js" },
     user: { id: "random-id-from-auth-js", email: "p@x.test", name: "Pat" },
     account: { provider, type: h.config!.providers.find((p) => p.id === provider)!.type },
+    profile: { tid: "11111111-2222-3333-4444-555555555555" },
   });
 const redeem = () =>
   POST(new Request("http://localhost/api/invitations/t/redeem", { method: "POST" }), { params: Promise.resolve({ token: "t" }) });

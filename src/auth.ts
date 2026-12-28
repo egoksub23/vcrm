@@ -216,7 +216,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (account.type !== "credentials") {
           const email = ssoEmail(account.provider, user.email, profile);
           if (!email) {
-            console.error(`[auth] ${account.provider} sign-in stopped: no email address we can trust`);
+            // For Microsoft, an organisation missing from AUTH_AZURE_AD_ALLOWED_TENANTS lands here.
+            console.error(`[auth] ${account.provider} sign-in stopped: no email address we can trust, organisation=${String(profile?.tid ?? "none")}`);
             throw new Error("sso_no_email");
           }
           console.log(`[auth] OAuth sign-in provider=${account.provider} email=${email}`);

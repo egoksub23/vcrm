@@ -43,7 +43,7 @@ describe.skipIf(!url)("a login without a profile: real database", () => {
       token: {},
       user: { id: randomUUID(), email: mail(name), name: "Pat" },
       account: { provider, type: "oidc" },
-      profile: {},
+      profile: { tid: "11111111-2222-3333-4444-555555555555" },
     });
   /** The workspace owner removes a member, as Settings does. */
   async function remove(id: string) {
