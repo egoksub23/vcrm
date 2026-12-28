@@ -1,6 +1,6 @@
 // /auth/confirm
 //
-//   GET ?token_hash=...&type=recovery|signup&next=/path
+//   GET ?token_hash=...&type=recovery&next=/path
 //
 // Replaces GoTrue's OTP verification (supabase.auth.verifyOtp) with our own
 // token mechanism that stores hashes directly in auth.users:
@@ -10,20 +10,18 @@
 //                      Verifies the one-time hash, then sets sb-access-token
 //                      to a signed JWT so /reset-password can identify the user.
 //
-//   • type=signup    — email confirmation for self-signed-up users.
-//                      Verifies the confirmation token and marks
-//                      email_confirmed_at, then redirects to `next`.
+// A sign-up's email is not confirmed here: its link opens /login, which asks for
+// the password as well (/api/auth/signup).
 //
 // `next` is restricted to a same-origin relative path to prevent open redirects.
 
 import { NextResponse } from "next/server";
 import {
   verifyAndConsumeRecoveryToken,
-  verifyAndConsumeConfirmationToken,
   signRecoveryCookie,
 } from "@/lib/auth/tokens";
 
-const SUPPORTED_TYPES = new Set(["recovery", "signup"]);
+const SUPPORTED_TYPES = new Set(["recovery"]);
 
 function safeNextPath(raw: string | null): string {
   if (raw && /^\/(?!\/)/.test(raw)) return raw;
@@ -82,14 +80,6 @@ export async function GET(request: Request) {
       path: "/",
     });
     return response;
-  }
-
-  if (type === "signup") {
-    const userId = await verifyAndConsumeConfirmationToken(tokenHash);
-    if (!userId) {
-      return NextResponse.redirect(`${base}/login?error=link_expired`);
-    }
-    return NextResponse.redirect(`${base}${next}`);
   }
 
   return NextResponse.redirect(`${base}/login?error=link_expired`);

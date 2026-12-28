@@ -1,5 +1,7 @@
 {
   "LoginPage": {
+    "confirmNotice": "Introduce tu correo y contraseña para confirmar tu correo e iniciar sesión.",
+    "confirmFailed": "No ha funcionado. Revisa tu correo y contraseña. Si el enlace tiene más de 24 horas, regístrate de nuevo para recibir otro.",
     "titleAccept": "Inicia sesión para aceptar",
     "titleWelcome": "Bienvenido de nuevo",
     "descAccept": "Inicia sesión y te llevaremos a la invitación.",
@@ -2836,6 +2838,7 @@
     }
   },
   "SignupPage": {
+    "emailNotSent": "No pudimos enviar el correo de confirmación. Inténtalo más tarde o consulta a tu administrador.",
     "passwordsMismatch": "Las contraseñas no coinciden",
     "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
     "checkEmailTitle": "Revisa tu correo",

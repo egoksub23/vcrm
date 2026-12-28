@@ -79,28 +79,28 @@ export async function storeConfirmationToken(userId: string): Promise<string> {
   return raw;
 }
 
-/** Verify a confirmation token. On success, marks email_confirmed_at, deletes
- *  the token, and returns the user's id. Expires after 24 h. */
-export async function verifyAndConsumeConfirmationToken(
+/** Confirm the email of this user with the token mailed to them. True when it was theirs, unused and under 24 h old; it works once. The caller has
+ *  checked the password first (src/auth.ts). */
+export async function consumeConfirmationToken(
+  userId: string,
   rawToken: string,
-): Promise<string | null> {
+): Promise<boolean> {
   const hash = createHash("sha256").update(rawToken).digest("hex");
   const sql = getPool();
   const rows = await sql`
     DELETE FROM public.verification_tokens
      WHERE token      = ${hash}
-       AND identifier LIKE 'confirm:%'
+       AND identifier = ${"confirm:" + userId}
        AND expires    > NOW()
     RETURNING identifier
   ` as unknown as Array<{ identifier: string }>;
-  if (rows.length === 0) return null;
+  if (rows.length === 0) return false;
 
-  const userId = rows[0].identifier.replace(/^confirm:/, "");
   await sql`
     UPDATE auth.users SET email_confirmed_at = NOW(), updated_at = NOW()
      WHERE id = ${userId}
   `;
-  return userId;
+  return true;
 }
 
 /** Sign a short-lived JWT that represents a "password reset in progress"

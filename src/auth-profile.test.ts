@@ -9,14 +9,18 @@ const h = vi.hoisted(() => ({
   profile: { data: null as unknown, error: null as null | { message: string } },
   adminRpc: vi.fn(),
   userRpc: vi.fn(),
-  logins: [] as Array<{ id: string }>,
+  logins: [] as Array<{ id: string; confirmed: boolean }>,
 }));
 // The providers are the real ones: their type decides which way the callback goes.
 vi.mock("next-auth", () => ({
   default: (config: typeof h.config) => { h.config = config; return { handlers: {}, auth: h.session, signIn: vi.fn(), signOut: vi.fn() }; },
 }));
 vi.mock("@/lib/postgres/client", () => ({
-  getPool: () => async (parts: TemplateStringsArray) => (parts.join("").includes("INSERT INTO auth.users") ? [{ id: "new-login" }] : h.logins),
+  getPool: () =>
+    Object.assign(
+      async (parts: TemplateStringsArray) => (parts.join("").includes("INSERT INTO auth.users") ? [{ id: "new-login" }] : h.logins),
+      { json: (value: unknown) => value },
+    ),
 }));
 vi.mock("@/lib/postgres/db", () => {
   const query = { select: () => query, eq: () => query, maybeSingle: async () => h.profile, then: (ok: (v: unknown) => void) => ok({ data: [], error: null }) };
@@ -38,7 +42,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  h.logins = [{ id: "login-1" }];
+  h.logins = [{ id: "login-1", confirmed: true }];
   h.profile = { data: null, error: null };
   h.adminRpc.mockResolvedValue({ data: null, error: null });
   h.userRpc.mockResolvedValue({ data: "workspace-1", error: null });
