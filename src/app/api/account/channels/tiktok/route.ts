@@ -8,13 +8,13 @@
 // ============================================================
 import { NextResponse } from 'next/server'
 
-import { getCurrentAccount, requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 import { getOAuthBaseUrl } from '@/lib/meta/oauth'
 import { tiktokConfigured } from '@/lib/comments/tiktok/api'
 
 export async function GET(request: Request) {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const { data, error } = await ctx.supabase
       .from('tiktok_config')
       .select('display_name, username, connected_at, needs_reauth, status, webhook_registered_at, last_synced_at, refresh_expires_at, enabled')
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
 
 export async function DELETE() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const { error } = await ctx.supabase.from('tiktok_config').delete().eq('account_id', ctx.accountId)
     if (error) {
       console.error('[DELETE /api/account/channels/tiktok] delete error:', error)
@@ -61,7 +61,7 @@ export async function DELETE() {
 
 export async function PATCH(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null
     if (typeof body?.enabled !== 'boolean') {
       return NextResponse.json({ error: 'enabled must be a boolean' }, { status: 400 })

@@ -14,7 +14,7 @@ import { rotateConnectionSecret } from '@/lib/vircle-chat/rotate'
 
 export async function POST() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const refused = await vircleChatGate(admin, ctx, 'vircleChatSecret')
     if (refused) return refused

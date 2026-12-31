@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const { id } = await params
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     if (!body) return NextResponse.json({ error: 'body required' }, { status: 400 })
@@ -42,7 +42,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const { id } = await params
 
     // Reopen any conversations that were soft-closed by this rule.

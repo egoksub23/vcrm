@@ -28,7 +28,7 @@ import {
 
 export async function POST(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const limit = checkRateLimit(`admin:webWidgetToken:${ctx.userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

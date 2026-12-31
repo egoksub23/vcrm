@@ -11,7 +11,7 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 
-import { getCurrentAccount, requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 import { canSendWorkspaceEmail } from '@/lib/email/workspace-mail'
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit'
 import type { WebWidgetConfig } from '@/types'
@@ -36,7 +36,7 @@ function generateWidgetToken(): string {
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
 
     const { data, error } = await ctx.supabase
       .from('web_widget_config')
@@ -59,7 +59,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const limit = checkRateLimit(`admin:webWidgetConfig:${ctx.userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

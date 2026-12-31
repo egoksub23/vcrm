@@ -391,13 +391,13 @@ function capabilityDenied(cap: string): ForbiddenError {
  * Throws `UnauthorizedError` / `ForbiddenError` as documented on
  * `getCurrentAccount`, plus `ForbiddenError("This action requires the
  * '<capability>' permission")`. An unknown capability key is always
- * denied (deny by default).
+ * denied (deny by default). With more than one key, all of them are needed.
  */
-export async function requireCapability(cap: string): Promise<CapabilityContext> {
+export async function requireCapability(cap: string, ...alsoNeeded: string[]): Promise<CapabilityContext> {
   const ctx = await getCurrentAccount();
   const capabilities = await loadCapabilities(ctx);
-  if (!getCapability(cap) || !capabilities.has(cap)) {
-    throw capabilityDenied(cap);
+  for (const c of [cap, ...alsoNeeded]) {
+    if (!getCapability(c) || !capabilities.has(c)) throw capabilityDenied(c);
   }
   return Object.assign(ctx, { capabilities });
 }

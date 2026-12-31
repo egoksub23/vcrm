@@ -10,6 +10,7 @@
 // Field visibility
 //   Email is returned only to admin+ callers (the function nulls it for
 //   everyone else), mirroring "agent/viewer sees names only".
+//   Without members.view the answer holds only the caller's own row.
 //
 // Also returns how many capabilities each role holds right now (default
 // plus this account's overrides) for the member panel's access summary.
@@ -17,7 +18,7 @@
 
 import { NextResponse } from "next/server";
 
-import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { getCurrentAccount, loadCapabilities, toErrorResponse } from "@/lib/auth/account";
 import {
   CAPABILITIES,
   overridesFromRows,
@@ -46,6 +47,7 @@ interface RosterRow {
 export async function GET() {
   try {
     const ctx = await getCurrentAccount();
+    const seesOthers = (await loadCapabilities(ctx)).has("members.view");
 
     const [rosterRes, overridesRes, customRolesRes, addonsRes] = await Promise.all([
       ctx.supabase.rpc("list_team_members"),
@@ -95,6 +97,7 @@ export async function GET() {
         // through, but if a migration ever broadens the enum without
         // updating TS, skip the row rather than crash the page.
         if (!isAccountRole(row.role)) return [];
+        if (!seesOthers && row.user_id !== ctx.userId) return [];
         return [
           {
             user_id: row.user_id,

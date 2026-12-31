@@ -15,7 +15,7 @@ import { createPendingConnection } from '@/lib/meta/oauth-connect'
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const { state } = await createPendingConnection(createAdminPgDb(), {
       accountId: ctx.accountId,

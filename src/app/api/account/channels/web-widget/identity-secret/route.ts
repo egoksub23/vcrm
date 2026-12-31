@@ -22,7 +22,7 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export async function POST() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const limit = checkRateLimit(`admin:webWidgetSecret:${ctx.userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)
@@ -67,7 +67,7 @@ export async function POST() {
 
 export async function DELETE() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const limit = checkRateLimit(`admin:webWidgetSecret:${ctx.userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

@@ -329,6 +329,8 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
 
   // ---- Channels and integrations ----
   def("channels.manage", "channels", ADMIN_UP, "agent", "database"),
+  // Migration 266. See every channel in Settings and Channels. Off: WhatsApp only, and the other channels' routes refuse. Made for an outside reviewer.
+  def("channels.view-all", "channels", ALL, "viewer", "app", true),
   def("api.manage", "channels", ADMIN_UP, "agent", "database"),
   // Migration 085 (Jira link). App-enforced: every /api/integrations/jira route
   // calls requireCapability. connect = connect / disconnect / settings;
@@ -349,6 +351,8 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
   def("approvals.review", "workspace", ADMIN_UP, "agent", "database"),
 
   // ---- People ----
+  // Migration 266. See the other people in the workspace. Off: the server returns only the caller's own record, so no colleague's name or email is sent.
+  def("members.view", "people", ALL, "viewer", "app", true),
   def("members.invite", "people", ADMIN_UP, "agent", "database"),
   def("members.change-role", "people", ADMIN_UP, "admin", "database"),
   def("members.remove", "people", ADMIN_UP, "admin", "database"),
@@ -405,6 +409,7 @@ export type CapabilityKey = (typeof MENU_CAPABILITIES)[number] | (
   | "ai.use"
   | "ai.configure"
   | "channels.manage"
+  | "channels.view-all"
   | "api.manage"
   | "jira.connect"
   | "jira.link"
@@ -413,6 +418,7 @@ export type CapabilityKey = (typeof MENU_CAPABILITIES)[number] | (
   | "reports.view"
   | "audit.view"
   | "approvals.review"
+  | "members.view"
   | "members.invite"
   | "members.change-role"
   | "members.remove"

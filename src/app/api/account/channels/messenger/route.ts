@@ -13,13 +13,13 @@
 // ============================================================
 import { NextResponse } from 'next/server'
 
-import { getCurrentAccount, requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 import { encrypt } from '@/lib/whatsapp/encryption'
 import type { MessengerConnectionStatus } from '@/types'
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
 
     const { data, error } = await ctx.supabase
       .from('messenger_config')
@@ -52,7 +52,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const body = (await request.json().catch(() => null)) as { verify_token?: unknown } | null
     const verifyToken = typeof body?.verify_token === 'string' ? body.verify_token.trim() : ''
     if (!verifyToken) {
@@ -77,7 +77,7 @@ export async function PUT(request: Request) {
 
 export async function DELETE() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const { error } = await ctx.supabase
       .from('messenger_config')
@@ -97,7 +97,7 @@ export async function DELETE() {
 
 export async function PATCH(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null
     if (typeof body?.enabled !== 'boolean') {
       return NextResponse.json({ error: 'enabled must be a boolean' }, { status: 400 })

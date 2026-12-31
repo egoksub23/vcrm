@@ -43,7 +43,7 @@ const webhookUrlFor = (request: Request) => `${getOAuthBaseUrl(request)}/api/vir
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const webhookUrl = webhookUrlFor(request)
 
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const refused = await vircleChatGate(admin, ctx, BUCKET)
     if (refused) return refused
@@ -147,7 +147,7 @@ export async function PUT(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const refused = await vircleChatGate(admin, ctx, BUCKET)
     if (refused) return refused
@@ -187,7 +187,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const refused = await vircleChatGate(admin, ctx, BUCKET)
     if (refused) return refused

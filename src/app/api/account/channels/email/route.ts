@@ -20,7 +20,7 @@
 // ============================================================
 import { NextResponse } from 'next/server'
 
-import { getCurrentAccount, requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 import { createAdminPgDb } from '@/lib/postgres/db'
 import { mailboxSendProblem } from '@/lib/email/mailbox-types'
 import { getValidAccessToken } from '@/lib/ms365/token'
@@ -31,7 +31,7 @@ import type { EmailConnectionStatus } from '@/types'
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
 
     const { data, error } = await ctx.supabase
       .from('email_config')
@@ -66,7 +66,7 @@ export async function GET() {
 
 export async function DELETE() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
 
     const { data: config } = await admin
@@ -108,7 +108,7 @@ export async function DELETE() {
 
 export async function PATCH(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const body = (await request.json().catch(() => null)) as { enabled?: unknown; inbox_enabled?: unknown } | null
     const wantsEnabled = body?.enabled !== undefined
     const wantsInbox = body?.inbox_enabled !== undefined

@@ -12,7 +12,7 @@ import { findPendingConnectionById } from '@/lib/meta/oauth-connect'
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const { searchParams } = new URL(request.url)
     const connectionId = searchParams.get('connection_id')
     if (!connectionId) {

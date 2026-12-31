@@ -15,7 +15,7 @@ import { simulatorUrl } from '@/lib/vircle-chat/simulator'
 
 export async function POST() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const refused = await vircleChatGate(admin, ctx, 'vircleChatSimulator')
     if (refused) return refused

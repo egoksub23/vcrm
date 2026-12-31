@@ -15,7 +15,7 @@ import { buildTikTokAuthUrl, tiktokConfigured } from '@/lib/comments/tiktok/api'
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const baseUrl = getOAuthBaseUrl(request)
 
     if (!tiktokConfigured()) {

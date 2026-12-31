@@ -550,6 +550,18 @@ describe("add-on roles", () => {
   });
 });
 
+describe("requireCapability with more than one key", () => {
+  it("needs all of them", async () => {
+    const { client } = makeCapabilityClient({
+      role: "admin",
+      overrides: { data: [{ capability: "channels.view-all", granted: false }], error: null },
+    });
+    createClient.mockReturnValue(client);
+    await expect(requireCapability("channels.manage")).resolves.toBeTruthy();
+    await expect(requireCapability("channels.manage", "channels.view-all")).rejects.toThrow("channels.view-all");
+  });
+});
+
 describe("requireAnyCapability", () => {
   it("passes when any one capability is held", async () => {
     const { client } = makeCapabilityClient({ role: "agent" });

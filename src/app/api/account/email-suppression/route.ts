@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const { data, error } = await ctx.supabase
       .from('email_suppression_rules')
       .select('*')
@@ -29,7 +29,7 @@ function patternToContactFilter(patternType: string, pattern: string): string | 
 
 export async function POST(request: Request) {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
     if (!body) return NextResponse.json({ error: 'body required' }, { status: 400 })
 

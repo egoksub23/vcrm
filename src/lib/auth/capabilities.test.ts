@@ -65,12 +65,12 @@ describe("catalogue", () => {
     }
   });
 
-  it("only lets viewers hold read-only capabilities (menus, reports, and incidents.raise)", () => {
+  it("only lets viewers hold read-only capabilities (menus, reports, what they may see, and incidents.raise)", () => {
     for (const c of CAPABILITIES) {
       if (c.minGrantRole === "viewer") {
         if (c.key === "incidents.raise") continue;
         expect(c.readOnly).toBe(true);
-        expect(c.key.startsWith("menu.") || c.key === "reports.view").toBe(true);
+        expect(c.key.startsWith("menu.") || ["reports.view", "members.view", "channels.view-all"].includes(c.key)).toBe(true);
       }
     }
   });
@@ -174,6 +174,9 @@ describe("catalogue", () => {
         // Incident platform (migration 208): medical sections and exports are served by server routes
         "incidents.medical",
         "incidents.export",
+        // What an outside reviewer may see (migration 266): the server's answers leave the rest out
+        "members.view",
+        "channels.view-all",
       ].sort(),
     );
   });

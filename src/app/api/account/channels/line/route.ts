@@ -23,7 +23,7 @@ function webhookUrlFor(request: Request): string {
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
     const webhookUrl = webhookUrlFor(request)
 
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
 
     const body = (await request.json().catch(() => null)) as {
@@ -109,7 +109,7 @@ export async function PUT(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
 
     const body = (await request.json().catch(() => null)) as { enabled?: unknown } | null
@@ -138,7 +138,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const admin = createAdminPgDb()
 
     const { error } = await admin.from('line_config').delete().eq('account_id', ctx.accountId)

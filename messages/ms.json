@@ -6506,6 +6506,10 @@
         "label": "Urus saluran",
         "description": "Sambung, putuskan dan konfigurasi WhatsApp, Messenger, Instagram, TikTok, E-mel, Gmail, widget web dan templat mesej."
       },
+      "channels_view_all": {
+        "label": "Lihat semua saluran",
+        "description": "Lihat setiap saluran dalam Tetapan, Saluran. Apabila dimatikan, hanya WhatsApp dipaparkan dan saluran lain tidak boleh dibuka atau diubah."
+      },
       "api_manage": {
         "label": "Urus kunci API dan webhook",
         "description": "Cipta dan batalkan kunci API serta webhook keluar."
@@ -6517,6 +6521,10 @@
       "reports_view": {
         "label": "Lihat laporan",
         "description": "Buka halaman Laporan dan angkanya."
+      },
+      "members_view": {
+        "label": "Lihat ahli pasukan",
+        "description": "Lihat orang lain dalam ruang kerja. Apabila dimatikan, orang itu hanya melihat dirinya sendiri: nama dan e-mel rakan sekerja tidak dipaparkan."
       },
       "members_invite": {
         "label": "Jemput ahli",

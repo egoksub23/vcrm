@@ -79,6 +79,8 @@ function isChannelId(value: string | null): value is ChannelId {
 export function ChannelsTab() {
   const t = useTranslations('Settings.channels');
   const canManageChannels = useCapability('channels.manage');
+  // Off for an outside reviewer: WhatsApp is then the only channel here.
+  const seesAllChannels = useCapability('channels.view-all');
   const { platform, loading: authLoading, profileLoading } = useAuth();
   const searchParams = useSearchParams();
   // A channel behind an operator flag (Vircle Chat) has no tab, and a
@@ -87,7 +89,9 @@ export function ChannelsTab() {
   // has it off never sees the tab flash up).
   const flagsKnown = !authLoading && !profileLoading;
   const visibleChannels = CHANNELS.filter(
-    (c) => !c.feature || (flagsKnown && isFeatureEnabled(platform, c.feature)),
+    (c) =>
+      (seesAllChannels || c.id === 'whatsapp') &&
+      (!c.feature || (flagsKnown && isFeatureEnabled(platform, c.feature))),
   );
   // The OAuth connect flow (Messenger/Instagram) redirects back here
   // with `?channel=`, so a completed connection (or an error) lands on
@@ -171,7 +175,7 @@ export function ChannelsTab() {
       <div className="mt-8">
         <ChannelHealthPanel />
       </div>
-      {canManageChannels ? <RegisteredUrlsCard /> : null}
+      {canManageChannels && seesAllChannels ? <RegisteredUrlsCard /> : null}
     </div>
   );
 }

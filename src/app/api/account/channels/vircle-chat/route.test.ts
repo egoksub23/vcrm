@@ -239,7 +239,7 @@ describe('needs channels.manage', () => {
     h.requireCapability.mockRejectedValue(new Error('forbidden'))
     expect((await PUT(req('PUT', { gateway_base_url: 'https://gw.example.com' }))).status).toBe(403)
     expect((await rotateSecret()).status).toBe(403)
-    expect(h.requireCapability).toHaveBeenCalledWith('channels.manage')
+    expect(h.requireCapability).toHaveBeenCalledWith('channels.manage', 'channels.view-all')
   })
 })
 

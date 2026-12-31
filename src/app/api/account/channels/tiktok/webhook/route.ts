@@ -13,7 +13,7 @@ import { registerTikTokCommentWebhook, TikTokApiError, tiktokConfigured } from '
 
 export async function POST(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     if (!tiktokConfigured()) {
       return NextResponse.json({ error: 'TikTok is not configured on this server.' }, { status: 409 })
     }

@@ -7,7 +7,7 @@ type Params = { params: Promise<{ id: string }> };
 // GET — list who is currently viewing this conversation (last_seen_at within 60s)
 export async function GET(_req: Request, { params }: Params) {
   try {
-    const { accountId } = await requireCapability('messages.send');
+    const { accountId, userId, capabilities } = await requireCapability('messages.send');
     const { id: conversationId } = await params;
     const db = createAdminPgDb();
     const since = new Date(Date.now() - 60_000).toISOString();
@@ -18,8 +18,9 @@ export async function GET(_req: Request, { params }: Params) {
       .eq('account_id', accountId)
       .gte('last_seen_at', since);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    const seesOthers = capabilities.has('members.view');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const viewers = (data ?? []).map((r: any) => ({
+    const viewers = (data ?? []).filter((r: any) => seesOthers || r.user_id === userId).map((r: any) => ({
       user_id: r.user_id,
       full_name: r.profiles?.full_name ?? 'Unknown',
       avatar_url: r.profiles?.avatar_url ?? null,

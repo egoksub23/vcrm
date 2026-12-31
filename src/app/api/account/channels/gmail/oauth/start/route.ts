@@ -14,7 +14,7 @@ import { createPendingGmailConnection } from '@/lib/gmail/oauth-connect'
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const { state } = await createPendingGmailConnection(createAdminPgDb(), {
       accountId: ctx.accountId,

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   requireCapability: vi.fn(),
   getCurrentAccount: vi.fn(),
+  loadCapabilities: vi.fn(),
   rpc: vi.fn(),
   from: vi.fn(),
 }))
@@ -10,6 +11,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/lib/auth/account', () => ({
   requireCapability: h.requireCapability,
   getCurrentAccount: h.getCurrentAccount,
+  loadCapabilities: h.loadCapabilities,
   toErrorResponse: () => Response.json({ error: 'auth failed' }, { status: 403 }),
 }))
 vi.mock('@/lib/rate-limit', () => ({
@@ -48,6 +50,7 @@ const params = (userId: string) => ({ params: Promise.resolve({ userId }) })
 beforeEach(() => {
   h.requireCapability.mockReset()
   h.getCurrentAccount.mockReset()
+  h.loadCapabilities.mockReset().mockResolvedValue(new Set(['members.view']))
   h.rpc.mockReset()
   h.from.mockReset()
 })

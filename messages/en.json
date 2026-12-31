@@ -7248,6 +7248,10 @@
         "label": "Manage channels",
         "description": "Connect, disconnect and configure WhatsApp, Messenger, Instagram, TikTok, Email, Gmail, the web widget and message templates."
       },
+      "channels_view_all": {
+        "label": "See all channels",
+        "description": "See every channel in Settings and Channels. When off, only WhatsApp is shown and the other channels cannot be opened or changed."
+      },
       "api_manage": {
         "label": "Manage API keys and webhooks",
         "description": "Create and revoke API keys and outbound webhooks."
@@ -7259,6 +7263,10 @@
       "reports_view": {
         "label": "View reports",
         "description": "Open the Reports page and its numbers."
+      },
+      "members_view": {
+        "label": "See team members",
+        "description": "See the other people in the workspace. When off, the person sees only themselves: no colleague's name or email is shown."
       },
       "members_invite": {
         "label": "Invite members",

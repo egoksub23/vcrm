@@ -564,6 +564,9 @@ const UI_ONLY_ALLOW_LIST: ReadonlySet<string> = new Set([
   "compliance.raise",
   // Migration 198: Secure Share is brand new; this only shows the menu item and its page (share.send, in the table above, guards the data).
   "menu.share",
+  // Migration 266: what an outside reviewer may see. Every role holds both by default, as before; server routes only.
+  "members.view",
+  "channels.view-all",
 ]);
 
 // ============================================================
@@ -928,8 +931,8 @@ describe("route handlers use capabilities, not role floors", () => {
       }
 
       const used = new Set<string>();
-      for (const m of r.src.matchAll(/require(?:Any)?Capability\(\s*(\[[^\]]*\]|'[^']*'|"[^"]*")\s*\)/g)) {
-        for (const k of m[1].matchAll(/['"]([a-z][a-z0-9.-]*)['"]/g)) used.add(k[1]);
+      for (const m of r.src.matchAll(/require(?:Any)?Capability\(\s*(\[[^\]]*\]|'[^']*'|"[^"]*")(?:\s*,\s*(?:'[^']*'|"[^"]*"))*\s*\)/g)) {
+        for (const k of m[0].matchAll(/['"]([a-z][a-z0-9.-]*)['"]/g)) used.add(k[1]);
       }
       for (const m of r.src.matchAll(/assertCapability\(\s*\w+\s*,\s*['"]([a-z][a-z0-9.-]*)['"]\s*\)/g)) {
         used.add(m[1]);
@@ -937,6 +940,10 @@ describe("route handlers use capabilities, not role floors", () => {
       for (const m of r.src.matchAll(/capabilities\.has\(\s*['"]([a-z][a-z0-9.-]*)['"]\s*\)/g)) {
         used.add(m[1]);
       }
+
+      // Every role holds these two by default, so they add no floor to compare (reviewer-visibility.test.ts proves where they apply).
+      used.delete("members.view");
+      used.delete("channels.view-all");
 
       const expected = tableCaps.get(r.key);
       if (used.size === 0) {

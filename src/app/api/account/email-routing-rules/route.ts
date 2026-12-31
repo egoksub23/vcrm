@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account'
+import { requireCapability, toErrorResponse } from '@/lib/auth/account'
 
 export async function GET() {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const { data, error } = await ctx.supabase
       .from('email_routing_rules')
       .select('id, name, condition_prompt, team_id, tag_ids, priority, is_active, created_at')
@@ -18,7 +18,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const ctx = await getCurrentAccount()
+    const ctx = await requireCapability('channels.view-all')
     const body = (await request.json().catch(() => null)) as {
       name?: string
       condition_prompt?: string

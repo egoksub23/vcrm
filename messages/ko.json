@@ -7248,6 +7248,10 @@
         "label": "채널 관리",
         "description": "WhatsApp, Messenger, Instagram, TikTok, 이메일, Gmail, 웹 위젯, 메시지 템플릿을 연결, 해제하고 설정합니다."
       },
+      "channels_view_all": {
+        "label": "모든 채널 보기",
+        "description": "설정의 채널에서 모든 채널을 봅니다. 끄면 WhatsApp만 표시되고 다른 채널은 열거나 변경할 수 없습니다."
+      },
       "api_manage": {
         "label": "API 키 및 웹훅 관리",
         "description": "API 키와 아웃바운드 웹훅을 만들고 폐기합니다."
@@ -7259,6 +7263,10 @@
       "reports_view": {
         "label": "리포트 보기",
         "description": "리포트 페이지와 수치를 엽니다."
+      },
+      "members_view": {
+        "label": "팀 멤버 보기",
+        "description": "워크스페이스의 다른 사람을 봅니다. 끄면 본인만 보이며 동료의 이름과 이메일은 표시되지 않습니다."
       },
       "members_invite": {
         "label": "멤버 초대",

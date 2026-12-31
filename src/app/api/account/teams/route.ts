@@ -5,7 +5,8 @@
 //          member roster (name/email/avatar joined from profiles) and
 //          how many open conversations are assigned to the team.
 //          Any member can call it (mirrors /api/account/members —
-//          read is account-wide, write is admin+).
+//          read is account-wide, write is admin+). Without
+//          members.view the rosters hold only the caller.
 //   POST — create a team. Admin+.
 //
 // `team_members.user_id` has no FK to `profiles` (only to
@@ -17,7 +18,7 @@
 
 import { NextResponse } from "next/server";
 
-import { getCurrentAccount, requireCapability, toErrorResponse } from "@/lib/auth/account";
+import { getCurrentAccount, loadCapabilities, requireCapability, toErrorResponse } from "@/lib/auth/account";
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -34,6 +35,7 @@ import type { Team, TeamMember } from "@/types";
 export async function GET() {
   try {
     const ctx = await getCurrentAccount();
+    const seesOthers = (await loadCapabilities(ctx)).has("members.view");
 
     const { data: teams, error: teamsErr } = await ctx.supabase
       .from("teams")
@@ -50,10 +52,12 @@ export async function GET() {
     const membersByTeam = new Map<string, TeamMember[]>();
 
     if (teamIds.length > 0) {
-      const { data: memberRows, error: membersErr } = await ctx.supabase
+      let rosterQuery = ctx.supabase
         .from("team_members")
         .select("id, team_id, user_id, added_at, last_assigned_at")
         .in("team_id", teamIds);
+      if (!seesOthers) rosterQuery = rosterQuery.eq("user_id", ctx.userId);
+      const { data: memberRows, error: membersErr } = await rosterQuery;
 
       if (membersErr) {
         console.error("[GET /api/account/teams] members fetch error:", membersErr);

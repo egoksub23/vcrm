@@ -14,7 +14,7 @@ import { createPendingEmailConnection } from '@/lib/ms365/oauth-connect'
 
 export async function GET(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
 
     const { state } = await createPendingEmailConnection(createAdminPgDb(), {
       accountId: ctx.accountId,

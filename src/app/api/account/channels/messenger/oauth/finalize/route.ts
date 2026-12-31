@@ -18,7 +18,7 @@ import { findPendingConnectionById, markCompleted } from '@/lib/meta/oauth-conne
 
 export async function POST(request: Request) {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const body = (await request.json().catch(() => null)) as
       | { connection_id?: unknown; page_id?: unknown }
       | null

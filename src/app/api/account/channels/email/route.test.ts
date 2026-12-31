@@ -98,7 +98,7 @@ describe('PATCH /api/account/channels/email', () => {
   it('needs channels.manage', async () => {
     h.requireCapability.mockRejectedValue(new Error('forbidden'))
     expect((await patch({ enabled: false })).status).toBe(403)
-    expect(h.requireCapability).toHaveBeenCalledWith('channels.manage')
+    expect(h.requireCapability).toHaveBeenCalledWith('channels.manage', 'channels.view-all')
     expect(h.updates).toEqual([])
     expect(h.setInbox).not.toHaveBeenCalled()
   })

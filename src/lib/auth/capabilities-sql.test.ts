@@ -35,6 +35,7 @@ const migrationFiles = [
   "198_secure_share.sql",
   "208_incident_roles_contacts.sql",
   "251_share_capability_seed.sql",
+  "266_reviewer_visibility.sql",
 ];
 
 const migrationTexts = migrationFiles.map((f) => readMigration(f));

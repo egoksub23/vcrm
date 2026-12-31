@@ -16,7 +16,7 @@ import { registeredUrls } from "@/lib/platform/registered-urls";
 
 export async function GET(request: Request) {
   try {
-    await requireCapability("channels.manage");
+    await requireCapability("channels.manage", "channels.view-all");
     const base = getOAuthBaseUrl(request);
     const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
     const viewedHost = forwarded || request.headers.get("host") || "";

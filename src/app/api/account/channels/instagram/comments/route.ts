@@ -12,7 +12,7 @@ import { enableChannelComments } from '@/lib/comments/enable-comments'
 
 export async function POST() {
   try {
-    const ctx = await requireCapability('channels.manage')
+    const ctx = await requireCapability('channels.manage', 'channels.view-all')
     const r = await enableChannelComments(createAdminPgDb(), ctx.accountId, 'instagram')
     if (!r.ok) {
       return NextResponse.json({ error: r.error, reconnect: r.reconnect ?? false }, { status: r.status })

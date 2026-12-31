@@ -6506,6 +6506,10 @@
         "label": "管理渠道",
         "description": "连接、断开和配置 WhatsApp、Messenger、Instagram、TikTok、电子邮件、Gmail、网页小组件和消息模板。"
       },
+      "channels_view_all": {
+        "label": "查看所有渠道",
+        "description": "在设置的渠道中查看所有渠道。关闭后只显示 WhatsApp，其他渠道无法打开或更改。"
+      },
       "api_manage": {
         "label": "管理 API 密钥和 Webhook",
         "description": "创建和撤销 API 密钥与出站 Webhook。"
@@ -6517,6 +6521,10 @@
       "reports_view": {
         "label": "查看报表",
         "description": "打开报表页面并查看其中的数据。"
+      },
+      "members_view": {
+        "label": "查看团队成员",
+        "description": "查看工作区中的其他人。关闭后只能看到自己，不显示同事的姓名和电子邮件。"
       },
       "members_invite": {
         "label": "邀请成员",
