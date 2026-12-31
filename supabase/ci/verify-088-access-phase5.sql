@@ -470,7 +470,9 @@ BEGIN
     ('menu.compliance','admin'),('compliance.review','admin'),('compliance.approve','admin'),('compliance.reveal','admin'),
     ('compliance.execute','admin'),('compliance.manage','admin'),('compliance.raise','admin'),
     -- Secure Share (251). menu.agents, above, was a viewer's until 251 made it owner and admin.
-    ('menu.share','agent'),('share.send','agent');
+    ('menu.share','agent'),('share.send','agent'),
+    -- What an outside reviewer may see (266): everyone, until switched off for a role
+    ('members.view','viewer'),('channels.view-all','viewer');
 
   IF EXISTS (SELECT 1 FROM capability_catalogue c WHERE NOT EXISTS (SELECT 1 FROM old_floors f WHERE f.capability = c.capability)) THEN
     RAISE EXCEPTION 'FAIL a capability exists that this script does not know the old floor of: %',
