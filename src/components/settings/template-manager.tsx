@@ -204,7 +204,7 @@ export function TemplateManager() {
   async function fetchTemplates(_userId: string) {
     try {
       setLoading(true);
-      const res = await fetch('/api/whatsapp/templates?mine=true');
+      const res = await fetch('/api/whatsapp/templates');
       if (!res.ok) throw new Error('failed');
       const json = await res.json();
       setTemplates(json.templates ?? []);

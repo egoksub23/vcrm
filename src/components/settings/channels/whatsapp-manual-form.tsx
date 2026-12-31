@@ -157,7 +157,7 @@ export function WhatsAppManualForm({
           </div>
         </Field>
         <Field id="wa-verify-token" label={t('webhookVerifyToken')} hint={t('webhookVerifyTokenHint')}>
-          <Input id="wa-verify-token" autoComplete="off" className={input} placeholder={number?.verify_token ? t('accessTokenKeep') : t('webhookVerifyTokenPlaceholder')} value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} />
+          <Input id="wa-verify-token" autoComplete="off" className={input} placeholder={number?.has_verify_token ? t('accessTokenKeep') : t('webhookVerifyTokenPlaceholder')} value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} />
         </Field>
       </Disclosure>
 

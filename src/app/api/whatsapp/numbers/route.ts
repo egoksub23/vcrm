@@ -7,7 +7,7 @@ import { removeNumber } from '@/lib/whatsapp/numbers'
 
 export async function GET() {
   try {
-    const ctx = await requireCapability('settings.workspace')
+    const ctx = await requireCapability('channels.manage')
     const { data, error } = await ctx.supabase
       .from('whatsapp_config')
       .select(

@@ -859,6 +859,8 @@ export interface WhatsAppConfig {
   waba_id?: string;
   access_token: string;
   verify_token?: string;
+  /** What the settings screen gets in place of verify_token. */
+  has_verify_token?: boolean;
   status: 'connected' | 'disconnected';
   connected_at?: string;
   /**

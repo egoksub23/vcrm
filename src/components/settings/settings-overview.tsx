@@ -66,8 +66,8 @@ export function SettingsOverview({
           canSeeInvites
             ? fetch('/api/account/invitations', { cache: 'no-store' }).then((r) => r.json())
             : Promise.resolve(null),
-          fetch('/api/whatsapp/templates?mine=true', { cache: 'no-store' }).then((r) => r.json()),
-          fetch('/api/whatsapp/templates?mine=true&status=PENDING', { cache: 'no-store' }).then((r) => r.json()),
+          fetch('/api/whatsapp/templates', { cache: 'no-store' }).then((r) => r.json()),
+          fetch('/api/whatsapp/templates?status=PENDING', { cache: 'no-store' }).then((r) => r.json()),
           fetch('/api/account/tags', { cache: 'no-store' }).then((r) => r.json()),
           fetch('/api/account/custom-fields', { cache: 'no-store' }).then((r) => r.json()),
         ]);
