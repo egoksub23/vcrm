@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useCapability } from "@/hooks/use-can";
 
 import { Button } from "@/components/ui/button";
 import { EmojiTextarea } from "@/components/emoji/emoji-textarea";
@@ -64,7 +65,9 @@ export function CloseConversationDialog({
   noteRef.current = note;
   const seq = useRef(0);
 
-  const aiEligible = count === 1 && !!conversationId && aiAvailable;
+  // Drafting the note is ai.use, like every other AI button in the Inbox.
+  const canUseAi = useCapability("ai.use");
+  const aiEligible = canUseAi && count === 1 && !!conversationId && aiAvailable;
 
   async function draft(replaceExisting: boolean) {
     if (!conversationId) return;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentAccount, toErrorResponse } from "@/lib/auth/account";
+import { getCurrentAccount, loadCapabilities, toErrorResponse } from "@/lib/auth/account";
 import { loadMetrics, loadConversationsSeries, loadPipelineDonut, loadResponseTime, loadActivity } from "@/lib/dashboard/queries";
 export async function GET(request: Request) {
   try {
@@ -7,10 +7,13 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("query") ?? "metrics";
     const db = ctx.supabase;
+    // Row rules already limit conversations and messages for somebody without "See all channels" (migration 267). Contacts and automation runs carry no
+    // channel, so these two lists have to be told.
+    const whatsappOnly = async () => !(await loadCapabilities(ctx)).has("channels.view-all");
 
     switch (query) {
       case "metrics": {
-        const metrics = await loadMetrics(db);
+        const metrics = await loadMetrics(db, { whatsappOnly: await whatsappOnly() });
         return NextResponse.json({ metrics });
       }
       case "series": {
@@ -28,7 +31,7 @@ export async function GET(request: Request) {
       }
       case "activity": {
         const limit = Math.min(parseInt(searchParams.get("limit") ?? "50", 10), 100);
-        const activity = await loadActivity(db, limit);
+        const activity = await loadActivity(db, limit, { whatsappOnly: await whatsappOnly() });
         return NextResponse.json({ activity });
       }
       default:

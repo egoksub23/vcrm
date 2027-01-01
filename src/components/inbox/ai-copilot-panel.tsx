@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Sparkles, RefreshCw, X, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useCapability } from "@/hooks/use-can";
 import { cn } from "@/lib/utils";
 
 interface AiCopilotPanelProps {
@@ -46,6 +47,8 @@ export function AiCopilotPanel({
   onUseDraft,
 }: AiCopilotPanelProps) {
   const t = useTranslations("Inbox.copilot");
+  // The draft route needs ai.use. Without it the panel never asks and never shows.
+  const canUseAi = useCapability("ai.use");
   const [state, setState] = useState<PanelState>("idle");
   const [draft, setDraft] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -73,6 +76,8 @@ export function AiCopilotPanel({
   }, [conversationId, hasCustomerMessages]);
 
   useEffect(() => {
+    if (!canUseAi) return;
+
     // Check module-level cache — if we already know AI isn't configured, skip.
     if (aiAvailableCache.get("global") === false) return;
 
@@ -91,7 +96,7 @@ export function AiCopilotPanel({
     }, 600);
 
     return () => clearTimeout(timer);
-  }, [conversationId, hasCustomerMessages, loadDraft]);
+  }, [canUseAi, conversationId, hasCustomerMessages, loadDraft]);
 
   const handleUse = () => {
     if (draft) {
@@ -109,7 +114,7 @@ export function AiCopilotPanel({
     void loadDraft();
   };
 
-  if (state === "idle" || state === "dismissed") return null;
+  if (!canUseAi || state === "idle" || state === "dismissed") return null;
 
   if (state === "loading") {
     return (

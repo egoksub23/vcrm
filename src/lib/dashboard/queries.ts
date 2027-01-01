@@ -27,9 +27,33 @@ import type {
 
 type DB = PgDb
 
+/** `whatsappOnly`: this person's role has "See all channels" switched off, so nobody who wrote in on another channel may be named or counted. */
+export interface DashboardScope {
+  whatsappOnly?: boolean
+}
+
+type ContactRow = { id: string; name: string | null; phone: string; created_at: string }
+
+/** Contacts reached through the conversations this person can read, newest contact first. */
+async function contactsFromVisibleChats(db: DB, opts: { since?: string; chats?: number }): Promise<ContactRow[]> {
+  let query = db
+    .from('conversations')
+    .select('id, created_at, contacts(id, name, phone, created_at)')
+    .order('created_at', { ascending: false })
+  if (opts.since) query = query.gte('created_at', opts.since)
+  if (opts.chats) query = query.limit(opts.chats)
+  const { data } = await query
+  const byId = new Map<string, ContactRow>()
+  for (const row of (data ?? []) as unknown as Array<{ contacts: ContactRow[] | ContactRow | null }>) {
+    const contact = Array.isArray(row.contacts) ? row.contacts[0] : row.contacts
+    if (contact) byId.set(contact.id, contact)
+  }
+  return [...byId.values()].sort((a, b) => (a.created_at > b.created_at ? -1 : a.created_at < b.created_at ? 1 : 0))
+}
+
 // --- 1. Metric cards ---------------------------------------------------
 
-export async function loadMetrics(db: DB): Promise<MetricsBundle> {
+export async function loadMetrics(db: DB, scope: DashboardScope = {}): Promise<MetricsBundle> {
   const todayStart = startOfLocalDay().toISOString()
   const yesterdayStart = daysAgoStart(1).toISOString()
 
@@ -77,6 +101,16 @@ export async function loadMetrics(db: DB): Promise<MetricsBundle> {
       .lt('created_at', todayStart),
   ])
 
+  let contactsToday = newContactsToday.count ?? 0
+  let contactsYesterday = newContactsYesterday.count ?? 0
+  if (scope.whatsappOnly) {
+    const createdAt = (await contactsFromVisibleChats(db, { since: yesterdayStart })).map((c) => new Date(c.created_at).getTime())
+    const today = new Date(todayStart).getTime()
+    const yesterday = new Date(yesterdayStart).getTime()
+    contactsToday = createdAt.filter((at) => at >= today).length
+    contactsYesterday = createdAt.filter((at) => at >= yesterday && at < today).length
+  }
+
   const openDealsRows = (openDeals.data ?? []) as { value: number | null }[]
   const openDealsValue = openDealsRows.reduce((sum, d) => sum + (d.value ?? 0), 0)
 
@@ -89,8 +123,8 @@ export async function loadMetrics(db: DB): Promise<MetricsBundle> {
       previous: (newConvToday.count ?? 0) - (newConvYesterday.count ?? 0),
     },
     newContactsToday: {
-      current: newContactsToday.count ?? 0,
-      previous: newContactsYesterday.count ?? 0,
+      current: contactsToday,
+      previous: contactsYesterday,
     },
     openDealsValue,
     openDealsCount: openDealsRows.length,
@@ -269,10 +303,14 @@ export async function loadResponseTime(db: DB): Promise<ResponseTimeSummary> {
 
 // --- 5. Activity feed --------------------------------------------------
 
-export async function loadActivity(db: DB, limit = 20): Promise<ActivityItem[]> {
+export async function loadActivity(db: DB, limit = 20, scope: DashboardScope = {}): Promise<ActivityItem[]> {
   // Pull ~10 from each source (plenty of headroom after merge-sort),
   // then interleave by timestamp. The individual per-table limits
   // keep the payload small; the final limit is enforced after sort.
+  //
+  // For a WhatsApp-only person, new contacts come from the chats they can read, and deals and automation runs are left out: both name people
+  // without saying which channel they came from.
+  const none = Promise.resolve({ data: [] as unknown[] })
   const [msgs, contacts, deals, broadcasts, autoLogs] = await Promise.all([
     db
       .from('messages')
@@ -280,12 +318,14 @@ export async function loadActivity(db: DB, limit = 20): Promise<ActivityItem[]> 
       .eq('sender_type', 'customer')
       .order('created_at', { ascending: false })
       .limit(10),
-    db
+    scope.whatsappOnly
+      ? contactsFromVisibleChats(db, { chats: 50 }).then((rows) => ({ data: rows.slice(0, 10) as unknown[] }))
+      : db
       .from('contacts')
       .select('id, name, phone, created_at')
       .order('created_at', { ascending: false })
       .limit(10),
-    db
+    scope.whatsappOnly ? none : db
       .from('deals')
       .select('id, title, updated_at, stage:pipeline_stages(name)')
       .order('updated_at', { ascending: false })
@@ -295,7 +335,7 @@ export async function loadActivity(db: DB, limit = 20): Promise<ActivityItem[]> 
       .select('id, name, status, total_recipients, created_at')
       .order('created_at', { ascending: false })
       .limit(5),
-    db
+    scope.whatsappOnly ? none : db
       .from('automation_logs')
       .select('id, trigger_event, status, created_at, automation:automations(name), contact:contacts(name, phone)')
       .order('created_at', { ascending: false })
@@ -328,7 +368,7 @@ export async function loadActivity(db: DB, limit = 20): Promise<ActivityItem[]> 
     })
   }
 
-  for (const c of (contacts.data ?? []) as Array<{ id: string; name: string | null; phone: string; created_at: string }>) {
+  for (const c of (contacts.data ?? []) as ContactRow[]) {
     items.push({
       id: `contact-${c.id}`,
       kind: 'contact',
