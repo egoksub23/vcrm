@@ -30,7 +30,9 @@ DECLARE
     'sign_verify_chain', 'sign_is_named_signer', 'sign_is_named_on_envelope', 'sign_document_visible', 'sign_envelope_visible', 'sla_reorder_policies', 'team_open_conversation_counts', 'touch_presence',
     'transfer_account_ownership', 'withdraw_proposal', 'workspace_deletion_cancel', 'workspace_deletion_request',
     -- add-on roles (191): each asks has_capability for the caller first; onboarding (241): the caller must be owner or admin of that workspace
-    'create_addon_role', 'update_addon_role', 'delete_addon_role', 'set_member_addon_roles', 'complete_account_onboarding'
+    'create_addon_role', 'update_addon_role', 'delete_addon_role', 'set_member_addon_roles', 'complete_account_onboarding',
+    -- 267: takes no argument and answers only for auth.uid()
+    'sees_whatsapp_only'
   ];
   -- ...and the subset a SIGNED-OUT caller may call: the two used before login, and the
   -- helpers that RLS policies (which apply to every role) evaluate.
@@ -39,7 +41,9 @@ DECLARE
     'is_sembang_channel_moderator', 'peek_invitation', 'signup_is_open',
     -- Doc Sign's private-document helpers (176): called by the row level security policies, which every role with a table privilege evaluates;
     -- each answers for auth.uid() and says no to a caller who has none
-    'sign_is_named_signer', 'sign_is_named_on_envelope', 'sign_document_visible', 'sign_envelope_visible'
+    'sign_is_named_signer', 'sign_is_named_on_envelope', 'sign_document_visible', 'sign_envelope_visible',
+    -- the Inbox channel rules (267): called by row level security policies; false for a caller who has no profile
+    'sees_whatsapp_only'
   ];
   -- Reference tables every signed-in user may read in full (no tenant data in them).
   open_read_tables text[] := ARRAY['capability_catalogue', 'role_capability_defaults'];
