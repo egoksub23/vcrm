@@ -58,7 +58,7 @@ describe('POST /api/comments/bulk', () => {
   it('needs comments.moderate', async () => {
     as('agent')
     await post({ op: 'resolve', ids: ['c1'] })
-    expect(h.requireCapability).toHaveBeenCalledWith('comments.moderate')
+    expect(h.requireCapability).toHaveBeenCalledWith('comments.moderate', 'channels.view-all')
   })
 
   it('refuses a caller without the capability', async () => {

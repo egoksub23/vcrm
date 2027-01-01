@@ -23,6 +23,7 @@ import { WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { pingEmailSubscriptionHeartbeat } from "@/lib/ms365/subscription-heartbeat-client";
 import { useMailInbox } from "@/hooks/use-mail-inbox";
+import { useInboxScope } from "@/hooks/use-inbox-scope";
 import { claimConversation } from "@/lib/inbox/claim-conversation";
 import { useAuth, useCapability } from "@/hooks/use-auth";
 
@@ -287,11 +288,12 @@ function InboxPageInner() {
     if (mailInbox.loaded && !emailInboxOff) pingEmailSubscriptionHeartbeat();
   }, [mailInbox.loaded, emailInboxOff]);
 
-  // If the email channel is turned off mid-session while the agent is on the
-  // Emails tab, snap them back to Chats so they're not stranded on a hidden tab.
+  // If the tab they are on becomes hidden (the email channel is switched off, or
+  // their role sees WhatsApp only), snap them back to Chats so they're not stranded.
+  const { hiddenTabs } = useInboxScope();
   useEffect(() => {
-    if (mailInbox.hideEmailTab && inboxTab === "emails") setInboxTab("chats");
-  }, [mailInbox.hideEmailTab, inboxTab]);
+    if (hiddenTabs.includes(inboxTab)) setInboxTab("chats");
+  }, [hiddenTabs, inboxTab]);
 
   // Handle realtime message events
   const handleMessageEvent = useCallback(

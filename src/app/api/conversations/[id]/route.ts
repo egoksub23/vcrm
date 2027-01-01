@@ -2,7 +2,6 @@
 // PATCH /api/conversations/:id — update status / priority / assigned_agent_id / assigned_team_id
 
 import { requireCapability, toErrorResponse } from '@/lib/auth/account';
-import { createAdminPgDb } from '@/lib/postgres/db';
 import { CONVERSATION_SELECT, normalizeConversation } from '@/lib/inbox/conversations';
 import { NextResponse } from 'next/server';
 
@@ -10,10 +9,10 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, { params }: Params) {
   try {
-    const { accountId } = await requireCapability('messages.send');
+    const { supabase, accountId } = await requireCapability('messages.send');
     const { id } = await params;
-    const admin = createAdminPgDb();
-    const { data, error } = await admin
+    // The caller's own session: the database leaves out channels they may not see
+    const { data, error } = await supabase
       .from('conversations')
       .select(CONVERSATION_SELECT)
       .eq('id', id)

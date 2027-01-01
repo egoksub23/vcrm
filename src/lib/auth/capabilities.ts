@@ -329,7 +329,8 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
 
   // ---- Channels and integrations ----
   def("channels.manage", "channels", ADMIN_UP, "agent", "database"),
-  // Migration 266. See every channel in Settings and Channels. Off: WhatsApp only, and the other channels' routes refuse. Made for an outside reviewer.
+  // Migrations 266 and 267. See every channel in Settings and the Inbox. Off: WhatsApp only; the other channels' routes refuse and the database hides their
+  // conversations, messages and comments. Made for an outside reviewer.
   def("channels.view-all", "channels", ALL, "viewer", "app", true),
   def("api.manage", "channels", ADMIN_UP, "agent", "database"),
   // Migration 085 (Jira link). App-enforced: every /api/integrations/jira route

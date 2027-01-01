@@ -7250,7 +7250,7 @@
       },
       "channels_view_all": {
         "label": "See all channels",
-        "description": "See every channel in Settings and Channels. When off, only WhatsApp is shown and the other channels cannot be opened or changed."
+        "description": "See every channel in Settings and Channels. When off, only WhatsApp is shown, in Settings and in the Inbox: no emails, no comments and no other chats."
       },
       "api_manage": {
         "label": "Manage API keys and webhooks",

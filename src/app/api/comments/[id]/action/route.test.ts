@@ -51,7 +51,7 @@ describe('POST /api/comments/[id]/action', () => {
   it('needs comments.moderate', async () => {
     as('agent')
     await act('hide')
-    expect(h.requireCapability).toHaveBeenCalledWith('comments.moderate')
+    expect(h.requireCapability).toHaveBeenCalledWith('comments.moderate', 'channels.view-all')
   })
 
   it('lets an agent reply, hide and unhide', async () => {

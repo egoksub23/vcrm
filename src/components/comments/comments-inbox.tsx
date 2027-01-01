@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Loader2, MessageCircleMore, RefreshCw, Search } from "lucide-react";
 
 import { useAuth } from "@/hooks/use-auth";
-import { useMailInbox } from "@/hooks/use-mail-inbox";
+import { useInboxScope } from "@/hooks/use-inbox-scope";
 import { useAccountSse } from "@/hooks/use-account-sse";
 import { useCapability } from "@/hooks/use-can";
 import { cn } from "@/lib/utils";
@@ -58,8 +58,7 @@ export function CommentsInbox({
   const { accountId, user } = useAuth();
   const userId = user?.id ?? null;
   const canWrite = useCapability("comments.moderate");
-  const { hideEmailTab } = useMailInbox();
-  const hiddenTabs: InboxTab[] = hideEmailTab ? ["emails"] : [];
+  const { hiddenTabs } = useInboxScope();
 
   const [view, setView] = useState<PostView>("open");
   const [provider, setProvider] = useState<CommentProvider | "">("");

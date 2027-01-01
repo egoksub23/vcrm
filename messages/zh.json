@@ -6508,7 +6508,7 @@
       },
       "channels_view_all": {
         "label": "查看所有渠道",
-        "description": "在设置的渠道中查看所有渠道。关闭后只显示 WhatsApp，其他渠道无法打开或更改。"
+        "description": "在设置的渠道中查看所有渠道。关闭后，设置和收件箱中都只显示 WhatsApp，不显示电子邮件、评论和其他聊天。"
       },
       "api_manage": {
         "label": "管理 API 密钥和 Webhook",

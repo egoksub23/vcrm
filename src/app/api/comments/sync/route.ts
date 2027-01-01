@@ -15,7 +15,7 @@ export const maxDuration = 60
  */
 export async function POST() {
   try {
-    const { accountId, userId } = await requireCapability('comments.moderate')
+    const { accountId, userId } = await requireCapability('comments.moderate', 'channels.view-all')
     const limit = checkRateLimit(`comment-sync:${userId}`, { limit: 6, windowMs: 60_000 })
     if (!limit.success) return rateLimitResponse(limit)
 

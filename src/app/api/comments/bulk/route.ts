@@ -14,7 +14,7 @@ import type { BulkOp } from '@/lib/comments/threads'
  */
 export async function POST(request: Request) {
   try {
-    const ctx = await requireCapability('comments.moderate')
+    const ctx = await requireCapability('comments.moderate', 'channels.view-all')
     const { accountId, userId, supabase } = ctx
     const limit = checkRateLimit(`comment-bulk:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

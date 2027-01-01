@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { supabase, accountId } = await requireCapability('messages.send');
+    const { supabase, accountId, capabilities } = await requireCapability('messages.send');
     const { id: conversationId } = await params;
 
     // Verify the conversation belongs to this account (user-scoped for auth).
@@ -31,11 +31,10 @@ export async function GET(
     // admin paths (inbound webhooks) are always visible alongside those
     // inserted through the user-scoped client.
     const admin = createAdminPgDb();
-    const { data, error } = await admin
-      .from('messages')
-      .select('*')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: true });
+    let query = admin.from('messages').select('*').eq('conversation_id', conversationId);
+    // The admin client skips migration 267's rule, so it is repeated here
+    if (!capabilities.has('channels.view-all')) query = query.eq('channel_type', 'whatsapp');
+    const { data, error } = await query.order('created_at', { ascending: true });
 
     if (error) {
       console.error('[GET /api/conversations/[id]/messages]', error);

@@ -7250,7 +7250,7 @@
       },
       "channels_view_all": {
         "label": "모든 채널 보기",
-        "description": "설정의 채널에서 모든 채널을 봅니다. 끄면 WhatsApp만 표시되고 다른 채널은 열거나 변경할 수 없습니다."
+        "description": "설정의 채널에서 모든 채널을 봅니다. 끄면 설정과 인박스에서 WhatsApp만 표시되며, 이메일, 댓글, 다른 채팅은 표시되지 않습니다."
       },
       "api_manage": {
         "label": "API 키 및 웹훅 관리",

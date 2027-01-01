@@ -30,7 +30,7 @@ import { CHANNEL_ICONS } from "./channel-icons";
 import { formatDistanceToNow } from "date-fns";
 import { useTranslations } from "next-intl";
 import { InboxTabBar } from "./inbox-tab-bar";
-import { useMailInbox } from "@/hooks/use-mail-inbox";
+import { useInboxScope } from "@/hooks/use-inbox-scope";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import {
@@ -115,6 +115,9 @@ const PRIORITY_RANK: Record<ConversationPriority, number> = {
 
 type SortMode = "recent" | "priority";
 
+/** The Chats tab for a person limited to WhatsApp. */
+const WHATSAPP_SCOPE: ChannelType[] = ["whatsapp"];
+
 export function ConversationList({
   activeConversationId,
   onSelect,
@@ -127,10 +130,9 @@ export function ConversationList({
   onTabChange,
   commentsOpen = 0,
 }: ConversationListProps) {
-  const channelScope = TAB_CHANNELS[tab];
   const t = useTranslations("Inbox.conversationList");
-  const { hideEmailTab } = useMailInbox();
-  const hiddenTabs: InboxTab[] = hideEmailTab ? ["emails"] : [];
+  const { whatsappOnly, hiddenTabs } = useInboxScope();
+  const channelScope = whatsappOnly ? WHATSAPP_SCOPE : TAB_CHANNELS[tab];
   const { user, slaResponseMinutes, statusColors } = useAuth();
   // One shared ticking clock for every row's aging-response chip,
   // rather than each ConversationItem running its own interval.
@@ -980,7 +982,7 @@ export function ConversationList({
             </DropdownMenu>
           )}
 
-          <DropdownMenu>
+          {channelScope.length > 1 && (<DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
                 "inline-flex max-w-40 items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
@@ -1030,7 +1032,7 @@ export function ConversationList({
                 );
               })}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>)}
 
           <DropdownMenu>
             <DropdownMenuTrigger

@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { createAdminPgDb } from "@/lib/postgres/db";
 import postgres from "postgres";
+import { whatsappOnlyMayReceive } from "@/lib/realtime/whatsapp-only";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +10,15 @@ export async function GET(request: Request) {
   if (!session?.user?.id) return new Response("Unauthorized", { status: 401 });
 
   const pg = createAdminPgDb();
-  const rows = await pg.sql`SELECT account_id FROM public.profiles WHERE user_id = ${session.user.id} LIMIT 1`;
+  const rows = await pg.sql`SELECT account_id, public.person_has_capability(account_id, user_id, 'channels.view-all') AS sees_all_channels FROM public.profiles WHERE user_id = ${session.user.id} LIMIT 1`;
   if (!rows.length) return new Response("Not found", { status: 404 });
   const accountId = rows[0].account_id as string;
   const userId = session.user.id;
+  const whatsappOnly = rows[0].sees_all_channels === false;
+  const isWhatsapp = async (conversationId: string) => {
+    const found = await pg.sql`SELECT 1 FROM public.conversations WHERE id = ${conversationId} AND account_id = ${accountId} AND last_channel_type = 'whatsapp' LIMIT 1`;
+    return found.length > 0;
+  };
 
   const url = process.env.DATABASE_URL;
   if (!url) return new Response("No DATABASE_URL", { status: 500 });
@@ -38,15 +44,18 @@ export async function GET(request: Request) {
         }
       };
 
+      const pass = (payload: string) => {
+        if (!whatsappOnly) return send(`data: ${payload}\n\n`);
+        void whatsappOnlyMayReceive(payload, isWhatsapp).then((ok) => {
+          if (ok) send(`data: ${payload}\n\n`);
+        });
+      };
+
       send("event: connected\ndata: {}\n\n");
 
       try {
-        await listenPg.listen(`halo_acct_${accountId}`, (payload) => {
-          send(`data: ${payload}\n\n`);
-        });
-        await listenPg.listen(`halo_user_${userId}`, (payload) => {
-          send(`data: ${payload}\n\n`);
-        });
+        await listenPg.listen(`halo_acct_${accountId}`, pass);
+        await listenPg.listen(`halo_user_${userId}`, pass);
       } catch (err) {
         console.error("[realtime] LISTEN failed:", err);
         closed = true;

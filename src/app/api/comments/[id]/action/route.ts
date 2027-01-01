@@ -14,7 +14,7 @@ const ACTIONS: CommentAction[] = ['reply', 'private_reply', 'hide', 'unhide', 'd
  */
 export async function POST(request: Request, { params }: Params) {
   try {
-    const ctx = await requireCapability('comments.moderate')
+    const ctx = await requireCapability('comments.moderate', 'channels.view-all')
     const { accountId, userId } = ctx
     const limit = checkRateLimit(`comment-action:${userId}`, RATE_LIMITS.adminAction)
     if (!limit.success) return rateLimitResponse(limit)

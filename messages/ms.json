@@ -6508,7 +6508,7 @@
       },
       "channels_view_all": {
         "label": "Lihat semua saluran",
-        "description": "Lihat setiap saluran dalam Tetapan, Saluran. Apabila dimatikan, hanya WhatsApp dipaparkan dan saluran lain tidak boleh dibuka atau diubah."
+        "description": "Lihat setiap saluran dalam Tetapan, Saluran. Apabila dimatikan, hanya WhatsApp dipaparkan, dalam Tetapan dan Peti Masuk: tiada e-mel, komen atau sembang lain."
       },
       "api_manage": {
         "label": "Urus kunci API dan webhook",

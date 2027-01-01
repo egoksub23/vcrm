@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     // still delivered a real WhatsApp message to the customer and merely
     // failed to record it (surfacing as "sent to Meta but failed to save
     // to DB"). RLS can't un-send that, so the role check belongs here.
-    const { supabase, accountId, userId } = await requireCapability('messages.send')
+    const { supabase, accountId, userId, capabilities } = await requireCapability('messages.send')
 
     // Per-user rate limit. Bucket key is scoped to this route so
     // `/broadcast` has an independent budget.
@@ -75,6 +75,11 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       )
+    }
+
+    // Before anything is sent: the database would refuse the row only after the provider had delivered it
+    if (channel_override && channel_override !== 'whatsapp' && !capabilities.has('channels.view-all')) {
+      return NextResponse.json({ error: 'You can only send on WhatsApp' }, { status: 403 })
     }
 
     // Validate the message shape up front — before the contact_id path
