@@ -52,6 +52,7 @@ import { MessageComposer, type MessageComposerHandle, type PendingSembangAttachm
 import { MembersPanel } from "./members-panel";
 import { VisibilityDialog } from "./visibility-dialog";
 import { useAccountSse } from "@/hooks/use-account-sse";
+import { useAnswerViewing } from "@/hooks/use-answer-viewing";
 import { AgentsDialog } from "./agents-dialog";
 import { MessageRow } from "./message-row";
 import { ThreadPanel } from "./thread-panel";
@@ -265,17 +266,7 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
     !!channelId,
   );
 
-  // The service worker asks before alerting: nothing pops up for the channel on screen.
-  useEffect(() => {
-    if (!channelId || !("serviceWorker" in navigator)) return;
-    const answer = (event: MessageEvent) => {
-      if (event.data?.type !== "sembang:viewing?") return;
-      event.ports[0]?.postMessage(event.data.channelId === channelId && document.visibilityState === "visible");
-    };
-    navigator.serviceWorker.addEventListener("message", answer);
-    navigator.serviceWorker.startMessages();
-    return () => navigator.serviceWorker.removeEventListener("message", answer);
-  }, [channelId]);
+  useAnswerViewing(channelId);
 
   // ---- Members -----------------------------------------------------------
   const fetchMembers = useCallback(async () => {
@@ -441,6 +432,10 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
           // "skip self-authored inserts" convention below (the realtime
           // payload has no author/reactions join to render with either way).
           if (row.author_id === user?.id) return;
+          // Replies do not change the list length, so the effect that marks the channel read never sees them.
+          if (document.visibilityState === "visible") {
+            fetch(`/api/sembang/channels/${channelId}/read`, { method: "POST" }).catch(() => {});
+          }
           setMessages((prev) =>
             prev.map((m) =>
               m.id === row.parent_message_id

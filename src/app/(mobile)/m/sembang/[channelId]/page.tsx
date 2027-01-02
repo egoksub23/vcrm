@@ -6,6 +6,7 @@ import { ArrowLeft, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSembangChannelRealtime } from "@/hooks/use-sembang-realtime";
 import { useAuth } from "@/hooks/use-auth";
+import { useAnswerViewing } from "@/hooks/use-answer-viewing";
 import type { SembangMessage } from "@/types";
 
 function formatTime(iso: string): string {
@@ -19,6 +20,7 @@ export default function MobileSembangThreadPage({
   params: Promise<{ channelId: string }>;
 }) {
   const { channelId } = use(params);
+  useAnswerViewing(channelId);
   const router = useRouter();
   const { user } = useAuth();
 

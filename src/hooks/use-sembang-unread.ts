@@ -5,10 +5,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { useAccountSse } from "@/hooks/use-account-sse";
+import { useAccountSse, type SsePayload } from "@/hooks/use-account-sse";
+import { useAuth } from "@/hooks/use-auth";
 import type { SembangChannelSummary } from "@/types";
 
 export function useSembangUnread(enabled: boolean): number {
+  const userId = useAuth().user?.id;
   const [count, setCount] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -40,8 +42,17 @@ export function useSembangUnread(enabled: boolean): number {
     }, 800);
   }, [load]);
 
+  // Other people reading a channel does not change this person's number.
+  const mine = useCallback(
+    (payload: SsePayload) => {
+      const row = (payload.eventType === "DELETE" ? payload.old : payload.new) as { user_id?: string };
+      if (row.user_id === userId) soon();
+    },
+    [soon, userId],
+  );
+
   useAccountSse("sembang_messages", enabled ? soon : undefined, enabled);
-  useAccountSse("sembang_channel_members", enabled ? soon : undefined, enabled);
+  useAccountSse("sembang_channel_members", enabled ? mine : undefined, enabled);
 
   return enabled ? count : 0;
 }

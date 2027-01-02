@@ -74,6 +74,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useSession, signOut as nextAuthSignOut } from 'next-auth/react';
+import { dropPushSubscription } from '@/hooks/use-push-subscription';
 
 interface PeekOk {
   ok: true;
@@ -242,6 +243,8 @@ export default function JoinPage() {
   const handleSignOutAndRetry = useCallback(async () => {
     setSigningOut(true);
     try {
+      // Same as signing out elsewhere: this browser stops receiving the old person's alerts.
+      await dropPushSubscription().catch(() => {});
       await nextAuthSignOut({ redirect: false });
       // Hard reload so the new auth state propagates everywhere
       // (middleware, AuthProvider). Preserves the invite token in

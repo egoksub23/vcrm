@@ -77,15 +77,19 @@ self.addEventListener('notificationclick', (e) => {
   const channelId = e.notification.data?.channelId;
   e.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windowClients) => {
-      // A window already on Sembang switches channel without reloading.
-      const open = channelId && windowClients.find((c) => new URL(c.url).pathname === '/sembang');
-      if (open) {
-        open.postMessage({ type: 'sembang:open', channelId });
-        return open.focus();
+      const path = (c) => new URL(c.url).pathname;
+      // Phones use their own screens under /m.
+      const phone = !!channelId && (windowClients.some((c) => path(c).startsWith('/m/')) || /Mobi/.test(self.navigator.userAgent));
+      const target = phone ? `/m/sembang/${channelId}` : url;
+      // A desktop window already on Sembang switches channel without reloading.
+      const sembang = !phone && channelId && windowClients.find((c) => path(c) === '/sembang');
+      if (sembang) {
+        sembang.postMessage({ type: 'sembang:open', channelId });
+        return sembang.focus();
       }
-      const same = windowClients.find((c) => c.url.endsWith(url));
+      const same = windowClients.find((c) => c.url.endsWith(target));
       if (same) return same.focus();
-      if (clients.openWindow) return clients.openWindow(url);
+      if (clients.openWindow) return clients.openWindow(target);
     })
   );
 });
