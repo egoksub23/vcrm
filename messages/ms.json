@@ -58,6 +58,7 @@
     "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {perbualan} other {perbualan}} belum dibaca",
     "unreadNotifications": "{count} {count, plural, =1 {pemberitahuan} other {pemberitahuan}} belum dibaca",
+    "unreadSembang": "{count} mesej belum dibaca di Sembang",
     "ticketsWaiting": "{count, plural, =1 {1 tiket menunggu} other {# tiket menunggu}} respons anda",
     "roleOwner": "Pemilik",
     "roleAdmin": "Pentadbir",
@@ -7152,6 +7153,30 @@
     }
   },
   "Sembang": {
+    "visibility": {
+      "private": "Peribadi",
+      "public": "Awam",
+      "title": "Siapa boleh melihat saluran ini",
+      "privateExplain": "Hanya ahli boleh melihat saluran ini dan mesejnya.",
+      "publicExplain": "Sesiapa yang mempunyai Sembang dalam ruang kerja ini boleh mencari, membaca dan menyertai saluran ini.",
+      "makePublic": "Jadikan awam",
+      "makePrivate": "Jadikan peribadi",
+      "confirmPublic": "Sesiapa yang mempunyai Sembang akan dapat membaca keseluruhan sejarah, termasuk mesej yang dihantar semasa ia peribadi. Ejen AI berhenti berfungsi di sini sehingga ia peribadi semula.",
+      "confirmPrivate": "Bukan ahli tidak lagi dapat melihat saluran ini atau mesejnya. Ahli semasa kekal.",
+      "whoCanChange": "Moderator atau pentadbir boleh mengubahnya.",
+      "cancel": "Batal",
+      "failed": "Tidak dapat diubah. Cuba lagi.",
+      "badgeAriaLabel": "Saluran {visibility}. Tunjukkan butiran"
+    },
+    "alerts": {
+      "enable": "Hidupkan amaran",
+      "disable": "Matikan amaran mesej pada pelayar ini",
+      "on": "Amaran dihidupkan",
+      "turnedOn": "Pelayar ini akan memaklumkan anda tentang mesej baharu.",
+      "turnedOff": "Amaran dimatikan pada pelayar ini.",
+      "blocked": "Pelayar anda menyekat amaran untuk laman ini. Benarkan pemberitahuan daripada ikon di sebelah bar alamat, kemudian cuba lagi.",
+      "failed": "Amaran tidak dihidupkan. Cuba lagi."
+    },
     "page": {
       "emptyTitle": "Belum ada saluran",
       "emptyHintCreate": "Cipta satu untuk bermula.",
@@ -7287,8 +7312,6 @@
       "unmuteChannel": "Nyahsenyap saluran",
       "muteFailed": "Tidak dapat menyenyapkan saluran. Cuba lagi.",
       "unmuteFailed": "Tidak dapat menyahsenyap saluran. Cuba lagi.",
-      "pushEnable": "Dayakan pemberitahuan tolak",
-      "pushDisable": "Lumpuhkan pemberitahuan tolak",
       "savedOffline": "Anda sedang luar talian — mesej disimpan dan akan dihantar apabila disambungkan semula.",
       "offlineFlushed": "{count, plural, =1 {1 mesej beratur dihantar} other {# mesej beratur dihantar}}",
       "outboxWaiting": "Menunggu untuk dihantar",
@@ -7361,7 +7384,14 @@
       "addFailed": "Tidak dapat menambah orang. Cuba lagi.",
       "removeFailed": "Tidak dapat membuang mereka. Cuba lagi.",
       "privateAddCaption": "Hanya moderator dan pentadbir boleh menambah orang ke saluran peribadi ini.",
-      "addPartialFailed": "{count, plural, =1 {Tidak dapat menambah 1 daripada mereka. Cuba lagi.} other {Tidak dapat menambah # daripada mereka. Cuba lagi.}}"
+      "addPartialFailed": "{count, plural, =1 {Tidak dapat menambah 1 daripada mereka. Cuba lagi.} other {Tidak dapat menambah # daripada mereka. Cuba lagi.}}",
+      "memberActions": "Pilihan untuk {name}",
+      "makeModerator": "Jadikan moderator",
+      "removeModerator": "Buang sebagai moderator",
+      "removeFromChannel": "Keluarkan dari saluran",
+      "moderatorsHint": "Moderator boleh menambah dan mengeluarkan orang, memilih moderator lain dan mengarkib saluran.",
+      "roleFailed": "Peranan tidak dapat diubah. Cuba lagi.",
+      "lastModerator": "Saluran memerlukan sekurang-kurangnya seorang moderator. Jadikan orang lain moderator dahulu."
     },
     "threadPanel": {
       "title": "Utas",

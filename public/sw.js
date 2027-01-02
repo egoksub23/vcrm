@@ -50,21 +50,41 @@ self.addEventListener('push', (e) => {
     badge: '/brand/mascot-icon.png',
     tag: data.messageId ?? 'sembang-message',
     renotify: true,
-    data: { url: data.url ?? '/sembang' },
+    data: { url: data.url ?? '/sembang', channelId: data.channelId },
   };
-  e.waitUntil(self.registration.showNotification(title, options));
+  e.waitUntil((async () => {
+    // No alert for the channel the person is looking at right now.
+    if (data.channelId && await isBeingRead(data.channelId)) return;
+    await self.registration.showNotification(title, options);
+  })());
 });
+
+// Asks each focused Halo window whether it has this channel open. No answer means no.
+async function isBeingRead(channelId) {
+  const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const answers = await Promise.all(windows.filter((w) => w.focused).map((w) => new Promise((done) => {
+    const pipe = new MessageChannel();
+    const timer = setTimeout(() => done(false), 800);
+    pipe.port1.onmessage = (ev) => { clearTimeout(timer); done(ev.data === true); };
+    w.postMessage({ type: 'sembang:viewing?', channelId }, [pipe.port2]);
+  })));
+  return answers.includes(true);
+}
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = e.notification.data?.url ?? '/sembang';
+  const channelId = e.notification.data?.channelId;
   e.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (const client of windowClients) {
-        if (client.url.includes(url) && 'focus' in client) {
-          return client.focus();
-        }
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windowClients) => {
+      // A window already on Sembang switches channel without reloading.
+      const open = channelId && windowClients.find((c) => new URL(c.url).pathname === '/sembang');
+      if (open) {
+        open.postMessage({ type: 'sembang:open', channelId });
+        return open.focus();
       }
+      const same = windowClients.find((c) => c.url.endsWith(url));
+      if (same) return same.focus();
       if (clients.openWindow) return clients.openWindow(url);
     })
   );

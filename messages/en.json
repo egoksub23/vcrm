@@ -58,6 +58,7 @@
     "beta": "Beta",
     "unreadConversations": "{count} unread {count, plural, =1 {conversation} other {conversations}}",
     "unreadNotifications": "{count} unread {count, plural, =1 {notification} other {notifications}}",
+    "unreadSembang": "{count} unread {count, plural, =1 {message} other {messages}} in Sembang",
     "ticketsWaiting": "{count, plural, =1 {1 ticket is} other {# tickets are}} waiting for your response",
     "roleOwner": "Owner",
     "roleAdmin": "Admin",
@@ -8557,6 +8558,30 @@
     }
   },
   "Sembang": {
+    "visibility": {
+      "private": "Private",
+      "public": "Public",
+      "title": "Who can see this channel",
+      "privateExplain": "Only members can see this channel and its messages.",
+      "publicExplain": "Everyone with Sembang in this workspace can find, read and join this channel.",
+      "makePublic": "Make public",
+      "makePrivate": "Make private",
+      "confirmPublic": "Everyone with Sembang will be able to read the whole history, including messages sent while it was private. AI agents stop working here until it is private again.",
+      "confirmPrivate": "People who are not members will no longer see this channel or its messages. Current members stay.",
+      "whoCanChange": "A moderator or admin can change this.",
+      "cancel": "Cancel",
+      "failed": "Could not change this. Try again.",
+      "badgeAriaLabel": "{visibility} channel. Show details"
+    },
+    "alerts": {
+      "enable": "Turn on alerts",
+      "disable": "Turn off message alerts on this browser",
+      "on": "Alerts on",
+      "turnedOn": "This browser will now alert you to new messages.",
+      "turnedOff": "Alerts are off on this browser.",
+      "blocked": "Your browser is blocking alerts for this site. Allow notifications from the icon beside the address bar, then try again.",
+      "failed": "Alerts were not turned on. Try again."
+    },
     "page": {
       "emptyTitle": "No channels yet",
       "emptyHintCreate": "Create one to get started.",
@@ -8692,8 +8717,6 @@
       "unmuteChannel": "Unmute channel",
       "muteFailed": "Could not mute the channel. Try again.",
       "unmuteFailed": "Could not unmute the channel. Try again.",
-      "pushEnable": "Enable push notifications",
-      "pushDisable": "Disable push notifications",
       "savedOffline": "You're offline — message saved and will send when you reconnect.",
       "offlineFlushed": "{count, plural, =1 {1 queued message sent} other {# queued messages sent}}",
       "outboxWaiting": "Waiting to send",
@@ -8766,7 +8789,14 @@
       "addFailed": "Could not add people. Try again.",
       "removeFailed": "Could not remove them. Try again.",
       "privateAddCaption": "Only moderators and admins can add people to this private channel.",
-      "addPartialFailed": "{count, plural, =1 {Could not add 1 of them. Try again.} other {Could not add # of them. Try again.}}"
+      "addPartialFailed": "{count, plural, =1 {Could not add 1 of them. Try again.} other {Could not add # of them. Try again.}}",
+      "memberActions": "Options for {name}",
+      "makeModerator": "Make moderator",
+      "removeModerator": "Remove moderator",
+      "removeFromChannel": "Remove from channel",
+      "moderatorsHint": "Moderators can add and remove people, choose other moderators and archive the channel.",
+      "roleFailed": "Could not change their role. Try again.",
+      "lastModerator": "A channel needs at least one moderator. Make someone else a moderator first."
     },
     "threadPanel": {
       "title": "Thread",

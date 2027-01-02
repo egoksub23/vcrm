@@ -36,6 +36,7 @@
     "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversación sin leer} other {conversaciones sin leer}}",
     "unreadNotifications": "{count} {count, plural, =1 {notificación sin leer} other {notificaciones sin leer}}",
+    "unreadSembang": "{count} {count, plural, =1 {mensaje sin leer} other {mensajes sin leer}} en Sembang",
     "roleOwner": "Propietario",
     "roleAdmin": "Administrador",
     "roleAgent": "Agente",
@@ -3542,6 +3543,39 @@
     "selectPrompt": "Selecciona un comentario para ver la publicación, la conversación y responder."
   },
   "Sembang": {
+    "visibility": {
+      "private": "Privado",
+      "public": "Público",
+      "title": "Quién puede ver este canal",
+      "privateExplain": "Solo los miembros pueden ver este canal y sus mensajes.",
+      "publicExplain": "Cualquiera con Sembang en este espacio de trabajo puede encontrar, leer y unirse a este canal.",
+      "makePublic": "Hacer público",
+      "makePrivate": "Hacer privado",
+      "confirmPublic": "Cualquiera con Sembang podrá leer todo el historial, incluidos los mensajes enviados mientras era privado. Los agentes de IA dejan de funcionar aquí hasta que vuelva a ser privado.",
+      "confirmPrivate": "Quienes no sean miembros dejarán de ver este canal y sus mensajes. Los miembros actuales se quedan.",
+      "whoCanChange": "Un moderador o administrador puede cambiarlo.",
+      "cancel": "Cancelar",
+      "failed": "No se pudo cambiar. Inténtalo de nuevo.",
+      "badgeAriaLabel": "Canal {visibility}. Ver detalles"
+    },
+    "alerts": {
+      "enable": "Activar avisos",
+      "disable": "Desactivar los avisos de mensajes en este navegador",
+      "on": "Avisos activados",
+      "turnedOn": "Este navegador te avisará de los mensajes nuevos.",
+      "turnedOff": "Los avisos están desactivados en este navegador.",
+      "blocked": "Tu navegador está bloqueando los avisos de este sitio. Permite las notificaciones desde el icono junto a la barra de direcciones e inténtalo de nuevo.",
+      "failed": "No se activaron los avisos. Inténtalo de nuevo."
+    },
+    "membersPanel": {
+      "memberActions": "Opciones de {name}",
+      "makeModerator": "Hacer moderador",
+      "removeModerator": "Quitar como moderador",
+      "removeFromChannel": "Quitar del canal",
+      "moderatorsHint": "Los moderadores pueden añadir y quitar personas, elegir otros moderadores y archivar el canal.",
+      "roleFailed": "No se pudo cambiar el rol. Inténtalo de nuevo.",
+      "lastModerator": "Un canal necesita al menos un moderador. Primero haz moderador a otra persona."
+    },
     "thread": {
       "savedOffline": "Estás sin conexión — el mensaje se guardó y se enviará cuando te reconectes.",
       "offlineFlushed": "{count, plural, =1 {1 mensaje en cola enviado} other {# mensajes en cola enviados}}",

@@ -24,6 +24,7 @@ import { useSembangSidebarRealtime } from "@/hooks/use-sembang-realtime";
 import { useAuth } from "@/hooks/use-auth";
 import { hasMinRole } from "@/lib/auth/roles";
 import { NotifyToggle } from "@/components/notifications/notify-toggle";
+import { AlertsToggle } from "@/components/sembang/alerts-toggle";
 import type { SembangChannelSummary, SembangMyTaskItem } from "@/types";
 
 // `useSearchParams` (the `?c=<id>` deep link from the notifications page)
@@ -157,6 +158,20 @@ function SembangPageInner() {
     setChannels((prev) =>
       prev?.map((c) => (c.id === channel.id && c.unreadCount > 0 ? { ...c, unreadCount: 0 } : c)) ?? prev,
     );
+  }, []);
+
+  // Clicking a browser alert while Sembang is already open (see public/sw.js).
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const open = (event: MessageEvent) => {
+      if (event.data?.type !== "sembang:open") return;
+      setMentionsViewActive(false);
+      setMyTasksViewActive(false);
+      setActiveChannelId(event.data.channelId as string);
+    };
+    navigator.serviceWorker.addEventListener("message", open);
+    navigator.serviceWorker.startMessages();
+    return () => navigator.serviceWorker.removeEventListener("message", open);
   }, []);
 
   const handleSelectMentions = useCallback(() => {
@@ -323,6 +338,7 @@ function SembangPageInner() {
           <PenLine className="h-4 w-4" />
         </Button>
         <NotifyToggle />
+        <AlertsToggle />
       </div>
 
       <div className="flex flex-1 overflow-hidden">

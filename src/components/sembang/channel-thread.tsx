@@ -13,7 +13,6 @@ import {
   ArrowLeft,
   Bell,
   BellOff,
-  BellPlus,
   Bookmark,
   Check,
   CheckSquare,
@@ -49,9 +48,10 @@ import { cn } from "@/lib/utils";
 import { useSembangChannelRealtime } from "@/hooks/use-sembang-realtime";
 import { useTypingIndicator } from "@/hooks/use-typing-indicator";
 import { useSembangPresence } from "@/hooks/use-sembang-presence";
-import { usePushSubscription } from "@/hooks/use-push-subscription";
 import { MessageComposer, type MessageComposerHandle, type PendingSembangAttachment } from "./message-composer";
 import { MembersPanel } from "./members-panel";
+import { VisibilityDialog } from "./visibility-dialog";
+import { useAccountSse } from "@/hooks/use-account-sse";
 import { AgentsDialog } from "./agents-dialog";
 import { MessageRow } from "./message-row";
 import { ThreadPanel } from "./thread-panel";
@@ -120,6 +120,7 @@ interface ChannelThreadProps {
 
 export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchived }: ChannelThreadProps) {
   const t = useTranslations("Sembang.thread");
+  const tVisibility = useTranslations("Sembang.visibility");
   const tTasksPanel = useTranslations("Sembang.tasksPanel");
   const outboxOwner = useOutboxOwner();
   const { user, profile, accountRole } = useAuth();
@@ -134,6 +135,7 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
   const [hasMoreEarlier, setHasMoreEarlier] = useState(false);
   const [members, setMembers] = useState<SembangMember[] | null>(null);
   const [membersPanelOpen, setMembersPanelOpen] = useState(false);
+  const [visibilityOpen, setVisibilityOpen] = useState(false);
   const [agentsOpen, setAgentsOpen] = useState(false);
   const [joining, setJoining] = useState(false);
 
@@ -183,7 +185,6 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
   const userAvatar = (profile as unknown as { avatar_url?: string } | null)?.avatar_url ?? null;
   const { typingUsers, notifyTyping } = useTypingIndicator(channelId, user?.id ?? null, userName);
   const { presentUsers } = useSembangPresence(channelId, user?.id ?? null, userName, userAvatar);
-  const { pushState, subscribe: subscribePush, unsubscribe: unsubscribePush } = usePushSubscription();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<MessageComposerHandle>(null);
@@ -246,6 +247,34 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
     // never be mistaken for "new messages arrived while reading history".
     prevLastIdRef.current = null;
     setUnseenCount(0);
+  }, [channelId]);
+
+  // Someone else renaming it, or changing who can see it, shows without reselecting.
+  useAccountSse(
+    "sembang_channels",
+    channelId
+      ? (payload) => {
+          const row = payload.new as { id?: string; name?: string; topic?: string | null; is_private?: boolean };
+          if (row.id !== channelId || typeof row.is_private !== "boolean") return;
+          const isPrivate = row.is_private;
+          setChannel((prev) =>
+            prev && prev.id === row.id ? { ...prev, isPrivate, name: row.name ?? prev.name, topic: row.topic ?? null } : prev,
+          );
+        }
+      : undefined,
+    !!channelId,
+  );
+
+  // The service worker asks before alerting: nothing pops up for the channel on screen.
+  useEffect(() => {
+    if (!channelId || !("serviceWorker" in navigator)) return;
+    const answer = (event: MessageEvent) => {
+      if (event.data?.type !== "sembang:viewing?") return;
+      event.ports[0]?.postMessage(event.data.channelId === channelId && document.visibilityState === "visible");
+    };
+    navigator.serviceWorker.addEventListener("message", answer);
+    navigator.serviceWorker.startMessages();
+    return () => navigator.serviceWorker.removeEventListener("message", answer);
   }, [channelId]);
 
   // ---- Members -----------------------------------------------------------
@@ -1042,9 +1071,23 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
               <Hash className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             )}
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {channel ? channelDisplayName : "…"}
-              </p>
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {channel ? channelDisplayName : "…"}
+                </p>
+                {channel && !channel.isDm && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibilityOpen(true)}
+                    aria-label={tVisibility("badgeAriaLabel", {
+                      visibility: channel.isPrivate ? tVisibility("private") : tVisibility("public"),
+                    })}
+                    className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    {channel.isPrivate ? tVisibility("private") : tVisibility("public")}
+                  </button>
+                )}
+              </div>
               {/* DM membership is fixed at creation — no topic to show/edit
                   (migration 100, frontend item 3). */}
               {channel?.isDm ? null : editingTopic ? (
@@ -1192,22 +1235,6 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
                     </span>
                   )}
                 </div>
-              )}
-              {/* Push notification subscribe — hidden when unsupported or already denied */}
-              {pushState !== "unsupported" && pushState !== "denied" && isMember && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={pushState === "granted" ? unsubscribePush : subscribePush}
-                  disabled={pushState === "loading"}
-                  title={pushState === "granted" ? t("pushDisable") : t("pushEnable")}
-                >
-                  {pushState === "granted" ? (
-                    <Bell className="h-4 w-4 text-primary" />
-                  ) : (
-                    <BellPlus className="h-4 w-4" />
-                  )}
-                </Button>
               )}
               {/* DM participants are fixed at creation — no manage controls
                   needed, so the whole button is hidden rather than shown
@@ -1438,6 +1465,17 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
               canManage={canManageMembers}
               members={members}
               onMembersChange={setMembers}
+              onMyRoleChange={(memberRole) => setChannel((prev) => (prev ? { ...prev, memberRole } : prev))}
+            />
+          )}
+          {!channel.isDm && (
+            <VisibilityDialog
+              open={visibilityOpen}
+              onOpenChange={setVisibilityOpen}
+              channelId={channel.id}
+              isPrivate={channel.isPrivate}
+              canManage={canManageMembers}
+              onChanged={setChannel}
             />
           )}
           {!channel.isDm && channel.isPrivate && (

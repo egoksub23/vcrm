@@ -32,7 +32,9 @@ DECLARE
     -- add-on roles (191): each asks has_capability for the caller first; onboarding (241): the caller must be owner or admin of that workspace
     'create_addon_role', 'update_addon_role', 'delete_addon_role', 'set_member_addon_roles', 'complete_account_onboarding',
     -- 267: takes no argument and answers only for auth.uid()
-    'sees_whatsapp_only'
+    'sees_whatsapp_only',
+    -- 270: moderators of that channel and Sembang managers only
+    'set_sembang_member_role'
   ];
   -- ...and the subset a SIGNED-OUT caller may call: the two used before login, and the
   -- helpers that RLS policies (which apply to every role) evaluate.

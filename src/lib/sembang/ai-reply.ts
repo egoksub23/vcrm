@@ -16,6 +16,7 @@ import { createAdminPgDb } from '@/lib/postgres/db'
 import { loadAiConfig } from '@/lib/ai/config'
 import { generateReply } from '@/lib/ai/generate'
 import type { ChatMessage } from '@/lib/ai/types'
+import { sendSembangPushNotifications } from '@/lib/sembang/push-notify'
 
 const SEMBANG_AI_SYSTEM_PROMPT =
   'You are Halo AI, an assistant in the Halo school management team chat. Be helpful, concise, and professional.'
@@ -107,7 +108,7 @@ export async function triggerSembangAiReply({
   // account_id is always ctx.accountId (tenant isolation).
   // author_id is NULL — migration 233 made the column nullable for bots.
   // sender_type = 'bot' so the UI can render the AI badge.
-  const { error: insertErr } = await db
+  const { data: posted, error: insertErr } = await db
     .from('sembang_messages')
     .insert({
       channel_id: channelId,
@@ -117,8 +118,20 @@ export async function triggerSembangAiReply({
       mentions: [],
       sender_type: 'bot',
     })
+    .select('id')
+    .single()
 
   if (insertErr) {
     console.error('[sembang-ai] bot message insert error:', insertErr)
+    return
   }
+
+  await sendSembangPushNotifications({
+    accountId,
+    channelId,
+    messageId: posted.id,
+    messageBody: text,
+    senderId: null,
+    senderName: 'Halo AI',
+  })
 }

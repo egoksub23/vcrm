@@ -3,7 +3,7 @@
 //
 //   GET   — channel detail + the caller's memberRole (null if they can
 //           see a public channel but have not joined it yet).
-//   PATCH — body { topic?, archived?: boolean }. Update-eligibility is
+//   PATCH — body { topic?, archived?: boolean, isPrivate?: boolean }. Update-eligibility is
 //           entirely RLS's job (moderator/admin of this channel, or
 //           account admin) — this route does not re-check role, it
 //           just surfaces a 0-row update as 403.
@@ -111,9 +111,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       topic?: unknown
       archived?: unknown
       icon?: unknown
+      isPrivate?: unknown
     } | null
 
-    const update: { topic?: string | null; archived_at?: string | null; icon?: string | null } = {}
+    const update: { topic?: string | null; archived_at?: string | null; icon?: string | null; is_private?: boolean } = {}
 
     if (body?.topic !== undefined) {
       if (typeof body.topic !== 'string') {
@@ -138,6 +139,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         typeof body.icon === 'string' && body.icon.trim() ? body.icon.trim() : null
     }
 
+    if (body?.isPrivate !== undefined) {
+      if (typeof body.isPrivate !== 'boolean') {
+        return NextResponse.json({ error: 'isPrivate must be a boolean' }, { status: 400 })
+      }
+      update.is_private = body.isPrivate
+    }
+
     if (Object.keys(update).length === 0) {
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
@@ -150,6 +158,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .maybeSingle()
 
     if (error) {
+      // sembang_channels_dm_private_check
+      if (error.code === '23514' && update.is_private === false) {
+        return NextResponse.json({ error: 'Direct messages are always private' }, { status: 400 })
+      }
       console.error('[PATCH /api/sembang/channels/[id]] update error:', error)
       return NextResponse.json({ error: 'Failed to update channel' }, { status: 500 })
     }

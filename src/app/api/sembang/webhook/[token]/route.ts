@@ -19,8 +19,9 @@
 // but rate-limited implicitly by the fact that a valid token must exist
 // in `sembang_webhooks`. Runs as the service role (admin DB client) so the
 // bot can post to channels without being a member.
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { sendSembangPushNotifications } from '@/lib/sembang/push-notify'
 
 interface SlackAttachment {
   color?: string
@@ -119,7 +120,7 @@ export async function POST(
 
   const bodyText = text.slice(0, BODY_MAX) || (cards ? '' : '(no text)')
 
-  const { error: insertErr } = await db
+  const { data: posted, error: insertErr } = await db
     .from('sembang_messages')
     .insert({
       account_id: webhook.account_id,
@@ -128,14 +129,33 @@ export async function POST(
       body: bodyText,
       mentions: [],
       bot_name: author,
-      cards: cards ?? undefined,
+      // Left out when there are none: the database layer refuses an undefined value.
+      ...(cards ? { cards } : {}),
     })
+    .select('id')
+    .single()
 
   if (insertErr) {
     // bot_name column may not exist in older schemas — log and 500
     console.error('[POST /api/sembang/webhook/[token]] insert error:', insertErr.message)
     return NextResponse.json({ error: 'Failed to post message' }, { status: 500 })
   }
+
+  after(async () => {
+    try {
+      const card = cards?.[0] as { title?: string | null; text?: string | null } | undefined
+      await sendSembangPushNotifications({
+        accountId: webhook.account_id,
+        channelId: webhook.channel_id,
+        messageId: posted.id,
+        messageBody: bodyText || card?.title || card?.text || '',
+        senderId: null,
+        senderName: author,
+      })
+    } catch (e) {
+      console.error('[sembang-push]', e)
+    }
+  })
 
   return NextResponse.json({ ok: true })
 }

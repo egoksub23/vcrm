@@ -58,6 +58,7 @@
     "beta": "베타",
     "unreadConversations": "읽지 않은 대화 {count}건",
     "unreadNotifications": "읽지 않은 알림 {count}건",
+    "unreadSembang": "Sembang에 읽지 않은 메시지 {count}개",
     "ticketsWaiting": "응답을 기다리는 티켓 {count}건",
     "roleOwner": "소유자",
     "roleAdmin": "관리자",
@@ -8557,6 +8558,30 @@
     }
   },
   "Sembang": {
+    "visibility": {
+      "private": "비공개",
+      "public": "공개",
+      "title": "이 채널을 볼 수 있는 사람",
+      "privateExplain": "멤버만 이 채널과 메시지를 볼 수 있습니다.",
+      "publicExplain": "이 워크스페이스에서 Sembang을 사용하는 모든 사람이 이 채널을 찾고 읽고 참여할 수 있습니다.",
+      "makePublic": "공개로 전환",
+      "makePrivate": "비공개로 전환",
+      "confirmPublic": "Sembang을 사용하는 모든 사람이 비공개일 때 보낸 메시지를 포함한 전체 기록을 읽을 수 있게 됩니다. 다시 비공개가 될 때까지 AI 에이전트는 여기서 작동하지 않습니다.",
+      "confirmPrivate": "멤버가 아닌 사람은 더 이상 이 채널과 메시지를 볼 수 없습니다. 기존 멤버는 유지됩니다.",
+      "whoCanChange": "운영자 또는 관리자가 변경할 수 있습니다.",
+      "cancel": "취소",
+      "failed": "변경하지 못했습니다. 다시 시도하세요.",
+      "badgeAriaLabel": "{visibility} 채널. 자세히 보기"
+    },
+    "alerts": {
+      "enable": "알림 켜기",
+      "disable": "이 브라우저의 메시지 알림 끄기",
+      "on": "알림 켜짐",
+      "turnedOn": "이제 이 브라우저에서 새 메시지를 알려 드립니다.",
+      "turnedOff": "이 브라우저의 알림이 꺼졌습니다.",
+      "blocked": "브라우저에서 이 사이트의 알림을 차단하고 있습니다. 주소 표시줄 옆 아이콘에서 알림을 허용한 후 다시 시도하세요.",
+      "failed": "알림이 켜지지 않았습니다. 다시 시도하세요."
+    },
     "page": {
       "emptyTitle": "아직 채널이 없습니다",
       "emptyHintCreate": "채널을 만들어 시작하세요.",
@@ -8692,8 +8717,6 @@
       "unmuteChannel": "채널 음소거 해제",
       "muteFailed": "채널을 음소거하지 못했습니다. 다시 시도하세요.",
       "unmuteFailed": "채널 음소거를 해제하지 못했습니다. 다시 시도하세요.",
-      "pushEnable": "푸시 알림 활성화",
-      "pushDisable": "푸시 알림 비활성화",
       "savedOffline": "오프라인 상태입니다 — 메시지가 저장되었으며 재연결 시 전송됩니다.",
       "offlineFlushed": "{count, plural, =1 {대기 메시지 1개 전송됨} other {대기 메시지 #개 전송됨}}",
       "outboxWaiting": "전송 대기 중",
@@ -8766,7 +8789,14 @@
       "addFailed": "사람을 추가하지 못했습니다. 다시 시도하세요.",
       "removeFailed": "제거하지 못했습니다. 다시 시도하세요.",
       "privateAddCaption": "모더레이터와 관리자만 이 비공개 채널에 사람을 추가할 수 있습니다.",
-      "addPartialFailed": "{count}명을 추가하지 못했습니다. 다시 시도하세요."
+      "addPartialFailed": "{count}명을 추가하지 못했습니다. 다시 시도하세요.",
+      "memberActions": "{name} 옵션",
+      "makeModerator": "운영자로 지정",
+      "removeModerator": "운영자 해제",
+      "removeFromChannel": "채널에서 내보내기",
+      "moderatorsHint": "운영자는 사람을 추가하거나 내보내고, 다른 운영자를 지정하고, 채널을 보관할 수 있습니다.",
+      "roleFailed": "역할을 변경하지 못했습니다. 다시 시도하세요.",
+      "lastModerator": "채널에는 운영자가 한 명 이상 있어야 합니다. 먼저 다른 사람을 운영자로 지정하세요."
     },
     "threadPanel": {
       "title": "스레드",
