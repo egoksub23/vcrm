@@ -2127,8 +2127,10 @@ export interface SembangBrowseChannel {
   name: string;
   topic: string | null;
   memberCount: number;
-  /** Only platform admins are shown private channels here. */
+  /** Only workspace and platform admins are shown private channels here. */
   isPrivate: boolean;
+  /** Who is in it. Sent for private channels only. */
+  members?: { name: string; email: string | null }[];
 }
 
 /**

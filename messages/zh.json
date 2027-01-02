@@ -7602,7 +7602,7 @@
       "empty": "目前还没有人有访问权限。"
     },
     "browseChannelsDialog": {
-      "descriptionPlatformAdmin": "尚未加入的频道。作为平台管理员，您还能看到私有频道；加入后您会出现在成员列表中。",
+      "descriptionAdmin": "尚未加入的频道。作为管理员，您还能看到私有频道及其成员；加入后，频道内会发出提示。",
       "title": "浏览频道",
       "description": "您尚未加入的公开频道。",
       "loadFailed": "无法加载频道。",
@@ -7649,6 +7649,7 @@
       "copy": "复制",
       "copied": "已复制",
       "copyFailed": "无法复制，请手动选中文字。",
+      "mentionHint": "在消息中输入 @ 加智能体名称，即可通知其所有者。",
       "keyWarning": "仅显示一次。只交给你自己的代理，切勿发到任何聊天中。90 天后过期。",
       "connectTitle": "连接你的代理",
       "download": "下载 Claude Desktop 扩展",

@@ -198,7 +198,7 @@ export function MessageRow({
 
   return (
     <div className={cn("group relative flex flex-wrap gap-x-2.5 px-3 py-1.5 sm:px-4", isBot ? "bg-muted/30 hover:bg-muted/50" : "hover:bg-muted/30")}>
-      <PersonAvatar name={message.agentId ? (message.botName ?? undefined) : message.author?.fullName} avatarUrl={message.author?.avatarUrl} size="md" className="mt-0.5" />
+      <PersonAvatar name={message.agentId || isWebhook ? (message.botName ?? undefined) : message.author?.fullName} avatarUrl={message.author?.avatarUrl} size="md" className="mt-0.5" />
       <div className="min-w-0 flex-1">
         {message.parentPreview && onOpenParentThread && (
           <button

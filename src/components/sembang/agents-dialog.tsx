@@ -129,7 +129,9 @@ export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsD
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogDescription>
+            {t("description")} {t("mentionHint")}
+          </DialogDescription>
         </DialogHeader>
 
         {agents === null ? (

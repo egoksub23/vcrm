@@ -3630,6 +3630,7 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "copyFailed": "Não foi possível copiar. Selecione o texto.",
+      "mentionHint": "Escreva @ e o nome de um agente numa mensagem para enviar uma notificação ao proprietário.",
       "keyWarning": "Mostrada apenas uma vez. Entregue-a somente ao seu próprio agente e nunca a publique num chat. Expira em 90 dias.",
       "connectTitle": "Conecte o seu agente",
       "download": "Baixar a extensão do Claude Desktop",

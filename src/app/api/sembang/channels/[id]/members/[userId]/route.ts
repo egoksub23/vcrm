@@ -6,7 +6,7 @@
 //            delete (not a member, or caller lacks permission to remove
 //            someone else) is reported as 403.
 //   PATCH  — body { role: 'member' | 'moderator' }. The database function
-//            (migration 270) decides who may, and keeps at least one moderator.
+//            (migration 271) decides who may, and keeps at least one moderator.
 // ============================================================
 import { NextResponse } from 'next/server'
 

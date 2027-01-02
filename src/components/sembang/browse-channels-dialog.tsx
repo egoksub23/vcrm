@@ -73,7 +73,7 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
       onJoined(channelId);
     };
     try {
-      // Only platform admins are shown private channels, and they join through their own route.
+      // Only admins are shown private channels, and they join through their own route.
       if (isPrivate) {
         const joined = await fetch(`/api/sembang/channels/${channelId}/join`, { method: "POST" });
         if (joined.ok) done();
@@ -108,7 +108,7 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            {channels?.some((c) => c.isPrivate) ? t("descriptionPlatformAdmin") : t("description")}
+            {channels?.some((c) => c.isPrivate) ? t("descriptionAdmin") : t("description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -133,6 +133,11 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
                     <p className="truncate text-xs text-muted-foreground">
                       {c.topic || t("noTopic")} · {t("memberCount", { count: c.memberCount })}
                     </p>
+                    {c.members && c.members.length > 0 && (
+                      <p className="text-xs break-words text-muted-foreground">
+                        {c.members.map((m) => (m.email && m.email !== m.name ? `${m.name} (${m.email})` : m.name)).join(", ")}
+                      </p>
+                    )}
                   </div>
                   <Button
                     variant="outline"

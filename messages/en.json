@@ -9007,7 +9007,6 @@
       "empty": "No one has access yet."
     },
     "browseChannelsDialog": {
-      "descriptionPlatformAdmin": "Channels you haven't joined yet. As a platform admin you also see private ones; joining adds you to the member list.",
       "title": "Browse channels",
       "description": "Public channels you haven't joined yet.",
       "loadFailed": "Could not load channels.",
@@ -9015,7 +9014,8 @@
       "noTopic": "No topic",
       "memberCount": "{count, plural, =1 {# member} other {# members}}",
       "join": "Join",
-      "joinFailed": "Could not join the channel. Try again."
+      "joinFailed": "Could not join the channel. Try again.",
+      "descriptionAdmin": "Channels you haven't joined yet. As an admin you also see private ones and who is in them. If you join one, it is announced there."
     },
     "scheduleMeeting": {
       "title": "Schedule a meeting",
@@ -9073,7 +9073,8 @@
         "not_private": "Agents can join private channels only.",
         "not_owner": "Only the agent's owner can create its key.",
         "forbidden": "Only moderators and admins can do this."
-      }
+      },
+      "mentionHint": "Write @ and an agent's name in a message to send its owner a notification."
     }
   },
   "AuthOAuth": {

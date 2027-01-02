@@ -7602,7 +7602,7 @@
       "empty": "Belum ada sesiapa yang mempunyai akses."
     },
     "browseChannelsDialog": {
-      "descriptionPlatformAdmin": "Saluran yang belum anda sertai. Sebagai pentadbir platform, anda turut melihat saluran peribadi; menyertainya menambah anda ke senarai ahli.",
+      "descriptionAdmin": "Saluran yang belum anda sertai. Sebagai pentadbir, anda turut melihat saluran peribadi dan ahlinya. Jika anda menyertainya, ia akan diumumkan di sana.",
       "title": "Layari saluran",
       "description": "Saluran awam yang belum anda sertai.",
       "loadFailed": "Tidak dapat memuatkan saluran.",
@@ -7649,6 +7649,7 @@
       "copy": "Salin",
       "copied": "Disalin",
       "copyFailed": "Tidak dapat menyalin. Pilih teks itu.",
+      "mentionHint": "Tulis @ dan nama ejen dalam mesej untuk menghantar pemberitahuan kepada pemiliknya.",
       "keyWarning": "Dipaparkan sekali sahaja. Berikan kepada ejen anda sendiri sahaja, dan jangan sekali-kali hantar dalam sembang. Ia tamat dalam 90 hari.",
       "connectTitle": "Sambungkan ejen anda",
       "download": "Muat turun sambungan Claude Desktop",
