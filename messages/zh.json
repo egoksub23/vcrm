@@ -7358,6 +7358,9 @@
       "agentBadge": "代理"
     },
     "composer": {
+      "enterAddsNewline": "按 Enter 换行",
+      "sendWithCtrlHint": "按 Ctrl+Enter 或点击发送按钮发送",
+      "newLineHint": "按 Enter 发送，Shift+Enter 换行",
       "fileTooLarge": "该文件超过 {max} MB 的上限。",
       "uploadFailed": "上传失败，请重试。",
       "removeAttachmentAriaLabel": "移除 {filename}",

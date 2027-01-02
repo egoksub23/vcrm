@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { MentionTextarea, type MentionTextareaHandle } from "@/components/tickets/ticket-mention-textarea";
 import { useAccountMembers } from "@/hooks/use-account-members";
 import { useChannelAgents } from "@/hooks/use-channel-agents";
+import { useEnterKeyChoice } from "@/hooks/use-enter-key-choice";
 import { dragHasFiles, droppedImages, pastedImages } from "@/lib/media/clipboard-images";
 import { SEMBANG_MAX_BYTES, uploadSembangFile } from "@/lib/storage/upload-sembang-file";
 import { readChannelDraft, readThreadDraft, writeChannelDraft, writeThreadDraft } from "@/lib/sembang/draft-storage";
@@ -100,6 +101,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
 }, ref) {
   const t = useTranslations("Sembang.composer");
   const { members } = useAccountMembers();
+  const { addsNewline, setAddsNewline, touch } = useEnterKeyChoice();
 
   const [text, setText] = useState("");
   const agents = useChannelAgents(channelId, text.includes("@"));
@@ -529,11 +531,22 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
             rows={1}
             disabled={disabled}
             onSubmit={handleSend}
+            // A phone keyboard has no Shift+Enter, so there Enter stays a new line.
+            enterSubmits={!touch && !addsNewline}
             aria-label={t("inputAriaLabel")}
             className="field-sizing-content min-h-32 max-h-64 w-full resize-none overflow-y-auto"
           />
 
-          <div className="flex justify-end">
+          <div className="flex items-center justify-end gap-3">
+            {!touch && (
+              <label
+                className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground"
+                title={addsNewline ? t("sendWithCtrlHint") : t("newLineHint")}
+              >
+                <Checkbox checked={addsNewline} onCheckedChange={(v) => setAddsNewline(v === true)} />
+                {t("enterAddsNewline")}
+              </label>
+            )}
             <Button
               type="button"
               size="icon"

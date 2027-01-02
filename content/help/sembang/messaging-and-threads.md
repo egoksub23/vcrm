@@ -9,7 +9,7 @@ This page covers everything you do with a single message in Sembang, and how thr
 
 ## Send a message
 
-Type in the box at the bottom of a channel or direct message and press **Enter** (use <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line). You can also:
+Type in the box at the bottom of a channel or direct message and press **Enter** (use <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line). If you would rather Enter started a new line, tick **Enter adds a new line** beside the send button, then send with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the button. Your browser remembers the choice. Inside a code block Enter always adds a line. On a touch screen the full site shows no checkbox: Enter adds a line and you send with the button. You can also:
 
 - **@mention** someone. They get a notification. Type `@` and pick a name from the list.
 - **Attach a file** with the paperclip button, or paste or drag a picture straight into the box. A picture shows inline in the channel, full-size and downloadable — not as a generic file link. Any other file type shows as a chip with its name and size. Files are stored privately — nobody outside the channel can reach them, even with a direct link. The limit is 16 MB per file.

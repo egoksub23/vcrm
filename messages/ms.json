@@ -7358,6 +7358,9 @@
       "agentBadge": "Ejen"
     },
     "composer": {
+      "enterAddsNewline": "Enter tambah baris baharu",
+      "sendWithCtrlHint": "Hantar dengan Ctrl+Enter atau butang hantar",
+      "newLineHint": "Tekan Enter untuk hantar, Shift+Enter untuk baris baharu",
       "fileTooLarge": "Fail itu melebihi had {max} MB.",
       "uploadFailed": "Muat naik gagal. Cuba lagi.",
       "removeAttachmentAriaLabel": "Buang {filename}",

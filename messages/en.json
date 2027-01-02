@@ -8763,6 +8763,9 @@
       "agentBadge": "Agent"
     },
     "composer": {
+      "enterAddsNewline": "Enter adds a new line",
+      "sendWithCtrlHint": "Send with Ctrl+Enter or the send button",
+      "newLineHint": "Press Enter to send, Shift+Enter for a new line",
       "fileTooLarge": "That file is over the {max} MB limit.",
       "uploadFailed": "Upload failed. Try again.",
       "removeAttachmentAriaLabel": "Remove {filename}",

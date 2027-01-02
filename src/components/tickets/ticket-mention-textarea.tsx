@@ -12,6 +12,7 @@ import { mentionMatches } from "@/lib/tickets/mention-matches";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types";
 import { PersonAvatar } from "./ticket-visuals";
+import { enterSends } from "@/lib/sembang/enter-to-send";
 
 export interface MentionTextareaHandle {
   focus: () => void;
@@ -44,7 +45,8 @@ export interface MentionTeam {
  * internal-comment picker, scoped here because that one lives inline in the
  * message composer). Reports each person picked through `onMention` and each
  * team through `onMentionTeam`; the caller decides which of them still count
- * when it submits. Ctrl/Cmd+Enter calls `onSubmit`, Escape calls `onCancel`.
+ * when it submits. Ctrl/Cmd+Enter calls `onSubmit` (a plain Enter too, with
+ * `enterSubmits`), Escape calls `onCancel`.
  */
 export const MentionTextarea = forwardRef<
   MentionTextareaHandle,
@@ -64,6 +66,8 @@ export const MentionTextarea = forwardRef<
     autoFocus?: boolean;
     onFocus?: () => void;
     onSubmit?: () => void;
+    /** Chat boxes: a plain Enter submits and Shift+Enter adds a line. */
+    enterSubmits?: boolean;
     onCancel?: () => void;
     className?: string;
     "aria-label"?: string;
@@ -83,6 +87,7 @@ export const MentionTextarea = forwardRef<
     autoFocus,
     onFocus,
     onSubmit,
+    enterSubmits = false,
     onCancel,
     className,
     "aria-label": ariaLabel,
@@ -211,7 +216,20 @@ export const MentionTextarea = forwardRef<
       }
     }
     if (emoji.handleKeyDown(e)) return;
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    if (
+      e.key === "Enter" &&
+      enterSends(
+        {
+          shiftKey: e.shiftKey,
+          altKey: e.altKey,
+          ctrlKey: e.ctrlKey,
+          metaKey: e.metaKey,
+          isComposing: e.nativeEvent.isComposing,
+          textBeforeCaret: value.slice(0, e.currentTarget.selectionStart),
+        },
+        enterSubmits,
+      )
+    ) {
       e.preventDefault();
       onSubmit?.();
     } else if (e.key === "Escape") {
