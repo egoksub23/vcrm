@@ -7,6 +7,7 @@ import {
   missingRequired,
   parseLayout,
   pickLayout,
+  placeBeside,
   placeItem,
   removeItem,
   resolveLayout,
@@ -85,6 +86,58 @@ describe('editing', () => {
     const back = placeItem(two(), 'labels', 'b')
     expect(back.hidden).not.toContain('labels')
     expect(keys(back)[1]).toEqual(['summary', 'labels'])
+  })
+})
+
+describe('placeBeside', () => {
+  /** 'a' is full width, 'a/' is half. Built-in keys only, so a layout reads as one line. */
+  const form = (...items: string[]): FormLayout => ({
+    sections: [{ id: 'a', title: '', items: items.map((i) => ({ key: i.replace('/', ''), width: i.endsWith('/') ? 'half' : 'full' })) }],
+    hidden: ['labels'],
+  })
+  const show = (l: FormLayout) => l.sections.map((s) => s.items.map((i) => i.key + (i.width === 'half' ? '/' : '')).join(' '))
+
+  it('puts two full-width fields on one row, on the side asked for', () => {
+    expect(show(placeBeside(form('type', 'customer', 'summary'), 'summary', 'type', 'right'))).toEqual(['type/ summary/ customer'])
+    expect(show(placeBeside(form('type', 'customer', 'summary'), 'summary', 'type', 'left'))).toEqual(['summary/ type/ customer'])
+  })
+  it('fills the empty half of a row', () => {
+    expect(show(placeBeside(form('type/', 'customer', 'summary'), 'summary', 'type', 'right'))).toEqual(['type/ summary/ customer'])
+  })
+  it('swaps the two fields of a row', () => {
+    expect(show(placeBeside(form('type/', 'customer/'), 'customer', 'type', 'left'))).toEqual(['customer/ type/'])
+    expect(show(placeBeside(form('type/', 'customer/'), 'type', 'customer', 'right'))).toEqual(['customer/ type/'])
+  })
+  it('moves the third field of a full row to the row below', () => {
+    expect(show(placeBeside(form('type/', 'customer/', 'summary'), 'summary', 'type', 'right'))).toEqual(['type/ summary/ customer/'])
+  })
+  it('pairs the two fields left over when fields trade rows', () => {
+    expect(show(placeBeside(form('type/', 'customer/', 'team/', 'priority/'), 'team', 'type', 'right'))).toEqual([
+      'type/ team/ customer/ priority/',
+    ])
+  })
+  it('keeps the new pair together after a lone half-width field', () => {
+    expect(show(placeBeside(form('type/', 'customer', 'summary'), 'summary', 'customer', 'right'))).toEqual(['type customer/ summary/'])
+  })
+  it('does not break up the pairs below', () => {
+    expect(show(placeBeside(form('type/', 'customer/', 'team/', 'priority/', 'summary'), 'summary', 'type', 'right'))).toEqual([
+      'type/ summary/ customer team/ priority/',
+    ])
+  })
+  it('works from another section and from the fields off the form, and keeps "required"', () => {
+    const l = two()
+    l.sections[1].items[0].required = true
+    const moved = placeBeside(l, 'summary', 'type', 'left')
+    expect(keys(moved)).toEqual([['summary', 'type', 'customer'], []])
+    expect(moved.sections[0].items[0].required).toBe(true)
+    const back = placeBeside(form('type', 'customer'), 'labels', 'customer', 'left')
+    expect(show(back)).toEqual(['type labels/ customer/'])
+    expect(back.hidden).toEqual([])
+  })
+  it('leaves the form alone when dropped on itself or on a field that is not there', () => {
+    const l = form('type', 'customer')
+    expect(placeBeside(l, 'type', 'type', 'left')).toBe(l)
+    expect(placeBeside(l, 'type', 'labels', 'left')).toBe(l)
   })
 })
 

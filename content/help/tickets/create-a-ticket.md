@@ -59,6 +59,7 @@ Tick **Create another** before you click **Create Ticket**. The window stays ope
 Open **Settings**, **Ticket form**. The form is shown as your team will see it.
 
 - **Move a field:** drag it, or use the arrows. Click the pencil to make it half or full width.
+- **Two fields on one row:** drag a field to the left or right side of another. The half it will take is coloured. Both become half width.
 - **Add a field:** click **Add field**, give it a name and choose the kind. The kind cannot be changed after you save.
 - **Take a field off:** click the cross. It waits under **Not on the form**, and tickets that already have an answer still show it. Type, Contact and Summary always stay.
 - **Group fields:** click **Add section** and name it.

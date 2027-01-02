@@ -3672,7 +3672,7 @@
       "prefixSaved": "Ticket key prefix saved. Tickets now read like {key}.",
       "prefixSaveFailed": "Could not save the prefix",
       "title": "Ticket form",
-      "description": "Design the form agents fill in when they raise a ticket. Add your own fields, drag any field into place and take off what you do not need. Nothing changes for agents until you save.",
+      "description": "Design the form agents fill in when they raise a ticket. Add your own fields, drag any field into place and take off what you do not need. Drop a field on the left or right side of another to put them on one row. Nothing changes for agents until you save.",
       "addField": "Add field",
       "adminOnly": "Only admins can change the ticket form. You can see how it looks below.",
       "loading": "Loading fields…",

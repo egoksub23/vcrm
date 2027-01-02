@@ -3672,7 +3672,7 @@
       "prefixSaved": "Awalan kunci tiket disimpan. Tiket kini kelihatan seperti {key}.",
       "prefixSaveFailed": "Tidak dapat menyimpan awalan",
       "title": "Borang tiket",
-      "description": "Reka bentuk borang yang diisi ejen semasa membuat tiket. Tambah medan anda sendiri, seret mana-mana medan ke tempatnya dan keluarkan yang tidak diperlukan. Tiada perubahan bagi ejen sehingga anda menyimpan.",
+      "description": "Reka bentuk borang yang diisi ejen semasa membuat tiket. Tambah medan anda sendiri, seret mana-mana medan ke tempatnya dan keluarkan yang tidak diperlukan. Lepaskan medan di sebelah kiri atau kanan medan lain untuk meletakkannya dalam satu baris. Tiada perubahan bagi ejen sehingga anda menyimpan.",
       "addField": "Tambah medan",
       "adminOnly": "Hanya pentadbir boleh menukar borang tiket. Anda boleh melihat rupanya di bawah.",
       "loading": "Memuatkan medan…",
