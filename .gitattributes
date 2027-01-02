@@ -1,1 +1,3 @@
 *.sh text eol=lf
+# Tests read the migrations as text, so they must look the same on Windows.
+*.sql text eol=lf

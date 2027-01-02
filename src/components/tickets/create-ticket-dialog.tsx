@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ import { useAccountMembers } from "@/hooks/use-account-members";
 import { useAuth } from "@/hooks/use-auth";
 import { useTeams } from "@/hooks/use-teams";
 import { useTicketFields } from "@/hooks/use-ticket-fields";
+import { useTicketForm } from "@/hooks/use-ticket-form";
 import { useTicketKeyPrefix } from "@/hooks/use-ticket-key-prefix";
 import { useTicketLabels } from "@/hooks/use-ticket-labels";
 import { useTicketTypes } from "@/hooks/use-ticket-types";
@@ -43,11 +44,20 @@ import {
   isImageMime,
 } from "@/lib/tickets/attachments";
 import { TICKET_CATEGORIES, TICKET_PRIORITIES } from "@/lib/tickets/constants";
+import { sanitizeCustomValues } from "@/lib/tickets/custom-fields";
 import {
-  fieldsForCategory,
-  missingRequiredFields,
-  sanitizeCustomValues,
-} from "@/lib/tickets/custom-fields";
+  canRequire,
+  customId,
+  customKey,
+  findItem,
+  isBuiltin,
+  missingRequired,
+  pickLayout,
+  resolveLayout,
+  type BuiltinField,
+  type LayoutItem,
+} from "@/lib/tickets/form-layout";
+import { cn } from "@/lib/utils";
 import { TicketFieldInput } from "./ticket-field-input";
 import { TicketLabelPicker } from "./ticket-label-picker";
 import { PriorityIcon, TypeIcon } from "./ticket-visuals";
@@ -95,9 +105,9 @@ interface CreateTicketDialogProps {
 }
 
 /**
- * Raise-a-ticket form in Jira's "Create issue" order: type, customer,
- * summary, description, assignee, team, priority, labels, due date,
- * attachments, then the account's custom fields (migration 066). Opened from
+ * Raise-a-ticket form, laid out as the workspace designed it in Settings,
+ * Ticket form (migration 270), or in Jira's "Create issue" order when nobody
+ * has: see lib/tickets/form-layout. Opened from
  * the Tickets page, a Contact profile or an open conversation (the last two
  * arrive with the customer / chat filled in). Ticket numbering is a
  * per-account atomic counter (next_ticket_number RPC, migration 063) so two
@@ -163,8 +173,20 @@ export function CreateTicketDialog({
     : TICKET_CATEGORIES.map((slug) => ({ slug }));
   const [customValues, setCustomValues] = useState<TicketCustomValues>({});
   const [showInvalid, setShowInvalid] = useState(false);
-  const visibleFields = fieldsForCategory(fieldDefs, category);
-  const missingIds = new Set(missingRequiredFields(fieldDefs, category, customValues));
+  // The form as designed in Settings (migration 270), for the selected type.
+  const { layouts, loading: formLoading } = useTicketForm(open);
+  const layout = resolveLayout(pickLayout(layouts, category), fieldDefs, category);
+  const shows = (key: string) => findItem(layout, key) !== null;
+  const visibleFields = fieldDefs.filter((f) => shows(customKey(f.id)));
+  const missingKeys = new Set(
+    missingRequired(
+      layout,
+      fieldDefs,
+      { description, assignee, team: teamId, due_date: dueDate, labels, attachments: staged },
+      customValues,
+      teams.length === 0 ? ["team"] : [],
+    ),
+  );
 
   // Contact picker — only shown when the caller didn't already know
   // which contact this ticket is for (the standalone /tickets page's
@@ -279,7 +301,7 @@ export function CreateTicketDialog({
       return;
     }
 
-    if (missingIds.size > 0) {
+    if (missingKeys.size > 0) {
       setShowInvalid(true);
       toast.error(t("requiredFieldsMissing"));
       return;
@@ -294,14 +316,16 @@ export function CreateTicketDialog({
           contact_id: resolvedContactId,
           conversation_id: conversationId ?? null,
           subject: trimmedSubject,
-          description: description.trim() || null,
+          // A field this form does not show sends nothing typed before it was hidden (by changing the type), only what the
+          // caller filled in.
+          description: (shows("description") || description === initialDescription ? description.trim() : "") || null,
           category,
-          priority,
-          assigned_agent_id: assignee,
-          assigned_team_id: teamId,
-          labels,
-          due_date: dueDate || null,
-          custom_fields: sanitizeCustomValues(fieldDefs, category, customValues),
+          priority: shows("priority") ? priority : "normal",
+          assigned_agent_id: shows("assignee") || assignee === initialAssigneeId ? assignee : null,
+          assigned_team_id: shows("team") ? teamId : null,
+          labels: shows("labels") ? labels : [],
+          due_date: (shows("due_date") && dueDate) || null,
+          custom_fields: sanitizeCustomValues(visibleFields, category, customValues),
         }),
       });
       if (!res.ok) {
@@ -314,7 +338,7 @@ export function CreateTicketDialog({
       // Files go up after the ticket exists (they are filed under it). A
       // failed file does not undo the ticket.
       let failed = 0;
-      for (const s of staged) {
+      for (const s of shows("attachments") ? staged : []) {
         try {
           await attachFileToTicket(ticket, s.file, user.id);
         } catch {
@@ -350,28 +374,15 @@ export function CreateTicketDialog({
     }
   };
 
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent
-        className="max-h-[90vh] overflow-y-auto border-border bg-popover text-popover-foreground sm:max-w-2xl"
-        onPaste={(e) => {
-          // A picture pasted anywhere in the form is staged as an attachment.
-          const images = pastedImages(e.clipboardData?.files, e.clipboardData?.getData("text/plain"));
-          if (images.length === 0) return;
-          e.preventDefault();
-          addFiles(images);
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle className="text-popover-foreground">{t("title")}</DialogTitle>
-          <DialogDescription className="text-muted-foreground">{t("description")}</DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4">
+  const renderBuiltin = (key: BuiltinField, item: LayoutItem): ReactNode => {
+    const mark = item.required && canRequire(key) ? <span className="text-destructive"> *</span> : null;
+    switch (key) {
+      case "type":
+        return (
           <div className="space-y-1.5">
             <Label className="text-foreground">{t("typeLabel")}</Label>
             <Select value={category} onValueChange={(v) => setCategory((v ?? "general") as TicketCategory)}>
-              <SelectTrigger className="w-full bg-muted sm:w-64">
+              <SelectTrigger className={cn("w-full bg-muted", item.width === "full" && "sm:w-64")}>
                 <SelectValue>
                   <TypeIcon category={category} label={typeOptions.find((o) => o.slug === category)?.name} withLabel />
                 </SelectValue>
@@ -385,63 +396,66 @@ export function CreateTicketDialog({
               </SelectContent>
             </Select>
           </div>
-
-          {needsContactPicker && (
-            <div className="space-y-1.5">
-              <Label htmlFor="ticket-contact" className="text-foreground">
-                {t("contactLabel")}
-              </Label>
-              {pickedContact ? (
-                <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-2 text-sm">
-                  <span className="text-foreground">{pickedContact.name || contactHandle(pickedContact)}</span>
-                  <button
-                    type="button"
-                    onClick={() => setPickedContact(null)}
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    {t("change")}
-                  </button>
-                </div>
-              ) : (
-                <div className="relative">
-                  <Input
-                    id="ticket-contact"
-                    value={contactQuery}
-                    onChange={(e) => setContactQuery(e.target.value)}
-                    placeholder={t("contactPlaceholder")}
-                    disabled={busy}
-                  />
-                  {contactQuery.trim() && (
-                    <div className="absolute z-10 mt-1 w-full rounded-lg border border-border bg-popover shadow-md">
-                      {searchingContacts ? (
-                        <div className="flex items-center justify-center py-3">
-                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                        </div>
-                      ) : contactMatches.length === 0 ? (
-                        <p className="px-3 py-2 text-xs text-muted-foreground">{t("noContacts")}</p>
-                      ) : (
-                        contactMatches.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => {
-                              setPickedContact(c);
-                              setContactQuery("");
-                            }}
-                            className="flex w-full flex-col items-start px-3 py-1.5 text-left text-sm hover:bg-muted"
-                          >
-                            <span className="text-foreground">{c.name || contactHandle(c)}</span>
-                            {c.name && <span className="text-xs text-muted-foreground">{contactHandle(c)}</span>}
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
+        );
+      case "customer":
+        if (!needsContactPicker) return null;
+        return (
+          <div className="space-y-1.5">
+            <Label htmlFor="ticket-contact" className="text-foreground">
+              {t("contactLabel")}
+            </Label>
+            {pickedContact ? (
+              <div className="flex items-center justify-between rounded-lg border border-border bg-muted px-3 py-2 text-sm">
+                <span className="text-foreground">{pickedContact.name || contactHandle(pickedContact)}</span>
+                <button
+                  type="button"
+                  onClick={() => setPickedContact(null)}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {t("change")}
+                </button>
+              </div>
+            ) : (
+              <div className="relative">
+                <Input
+                  id="ticket-contact"
+                  value={contactQuery}
+                  onChange={(e) => setContactQuery(e.target.value)}
+                  placeholder={t("contactPlaceholder")}
+                  disabled={busy}
+                />
+                {contactQuery.trim() && (
+                  <div className="absolute z-10 mt-1 w-full rounded-lg border border-border bg-popover shadow-md">
+                    {searchingContacts ? (
+                      <div className="flex items-center justify-center py-3">
+                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                      </div>
+                    ) : contactMatches.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-muted-foreground">{t("noContacts")}</p>
+                    ) : (
+                      contactMatches.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setPickedContact(c);
+                            setContactQuery("");
+                          }}
+                          className="flex w-full flex-col items-start px-3 py-1.5 text-left text-sm hover:bg-muted"
+                        >
+                          <span className="text-foreground">{c.name || contactHandle(c)}</span>
+                          {c.name && <span className="text-xs text-muted-foreground">{contactHandle(c)}</span>}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      case "summary":
+        return (
           <div className="space-y-1.5">
             <Label htmlFor="ticket-subject" className="text-foreground">
               {t("summaryLabel")} <span className="text-destructive">*</span>
@@ -457,114 +471,125 @@ export function CreateTicketDialog({
               autoFocus={!needsContactPicker}
             />
           </div>
-
+        );
+      case "description":
+        return (
           <div className="space-y-1.5">
             <Label htmlFor="ticket-description" className="text-foreground">
-              {t("descriptionLabel")}
+              {t("descriptionLabel")}{mark}
             </Label>
             <EmojiTextarea
               id="ticket-description"
               value={description}
               onValueChange={setDescription}
-              placeholder={t("descriptionPlaceholder")}
+              placeholder={item.required ? undefined : t("descriptionPlaceholder")}
               rows={4}
               disabled={busy}
               className="w-full resize-y rounded-lg border border-border bg-muted px-3 py-2 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 disabled:opacity-60"
             />
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-foreground">{t("assigneeLabel")}</Label>
-                {user && assignee !== user.id ? (
-                  <button
-                    type="button"
-                    onClick={() => setAssignee(user.id)}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    {t("assignToMe")}
-                  </button>
-                ) : null}
-              </div>
-              <Select value={assignee ?? NONE} onValueChange={(v) => setAssignee(!v || v === NONE ? null : v)}>
-                <SelectTrigger className="w-full bg-muted">
-                  <SelectValue>
-                    {assignee ? (members.find((m) => m.user_id === assignee)?.full_name ?? tCommon("unknownPerson")) : tCommon("unassigned")}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>{tCommon("unassigned")}</SelectItem>
-                  {members.map((m) => (
-                    <SelectItem key={m.user_id} value={m.user_id}>
-                      {m.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {teams.length > 0 ? (
-              <div className="space-y-1.5">
-                <Label className="text-foreground">{t("teamLabel")}</Label>
-                <Select value={teamId ?? NONE} onValueChange={(v) => setTeamId(!v || v === NONE ? null : v)}>
-                  <SelectTrigger className="w-full bg-muted">
-                    <SelectValue>{teams.find((tm) => tm.id === teamId)?.name ?? tCommon("noTeam")}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>{tCommon("noTeam")}</SelectItem>
-                    {teams.map((tm) => (
-                      <SelectItem key={tm.id} value={tm.id}>
-                        {tm.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : null}
-
-            <div className="space-y-1.5">
-              <Label className="text-foreground">{t("priorityLabel")}</Label>
-              <Select value={priority} onValueChange={(v) => setPriority((v ?? "normal") as TicketPriority)}>
-                <SelectTrigger className="w-full bg-muted">
-                  <SelectValue>
-                    <PriorityIcon priority={priority} withLabel />
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {TICKET_PRIORITIES.map((p) => (
-                    <SelectItem key={p} value={p}>
-                      <PriorityIcon priority={p} withLabel />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="ticket-due" className="text-foreground">
-                {t("dueDateLabel")}
-              </Label>
-              <Input
-                id="ticket-due"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                disabled={busy}
-                className="dark:scheme-dark"
-              />
-            </div>
-          </div>
-
+        );
+      case "assignee":
+        return (
           <div className="space-y-1.5">
-            <Label className="text-foreground">{t("labelsLabel")}</Label>
+            <div className="flex items-center justify-between">
+              <Label className="text-foreground">{t("assigneeLabel")}{mark}</Label>
+              {user && assignee !== user.id ? (
+                <button
+                  type="button"
+                  onClick={() => setAssignee(user.id)}
+                  className="text-xs text-primary hover:underline"
+                >
+                  {t("assignToMe")}
+                </button>
+              ) : null}
+            </div>
+            <Select value={assignee ?? NONE} onValueChange={(v) => setAssignee(!v || v === NONE ? null : v)}>
+              <SelectTrigger className="w-full bg-muted">
+                <SelectValue>
+                  {assignee ? (members.find((m) => m.user_id === assignee)?.full_name ?? tCommon("unknownPerson")) : tCommon("unassigned")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{tCommon("unassigned")}</SelectItem>
+                {members.map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>
+                    {m.full_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      case "team":
+        if (teams.length === 0) return null;
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-foreground">{t("teamLabel")}{mark}</Label>
+            <Select value={teamId ?? NONE} onValueChange={(v) => setTeamId(!v || v === NONE ? null : v)}>
+              <SelectTrigger className="w-full bg-muted">
+                <SelectValue>{teams.find((tm) => tm.id === teamId)?.name ?? tCommon("noTeam")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>{tCommon("noTeam")}</SelectItem>
+                {teams.map((tm) => (
+                  <SelectItem key={tm.id} value={tm.id}>
+                    {tm.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      case "priority":
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-foreground">{t("priorityLabel")}</Label>
+            <Select value={priority} onValueChange={(v) => setPriority((v ?? "normal") as TicketPriority)}>
+              <SelectTrigger className="w-full bg-muted">
+                <SelectValue>
+                  <PriorityIcon priority={priority} withLabel />
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {TICKET_PRIORITIES.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    <PriorityIcon priority={p} withLabel />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      case "due_date":
+        return (
+          <div className="space-y-1.5">
+            <Label htmlFor="ticket-due" className="text-foreground">
+              {t("dueDateLabel")}{mark}
+            </Label>
+            <Input
+              id="ticket-due"
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              disabled={busy}
+              className="dark:scheme-dark"
+            />
+          </div>
+        );
+      case "labels":
+        return (
+          <div className="space-y-1.5">
+            <Label className="text-foreground">{t("labelsLabel")}{mark}</Label>
             <TicketLabelPicker labels={labels} known={knownLabels} onChange={setLabels} disabled={busy} />
           </div>
-
+        );
+      case "attachments":
+        return (
           <div className="space-y-1.5">
             <Label className="flex items-center gap-1.5 text-foreground">
               <Paperclip className="size-3.5 text-muted-foreground" />
-              {t("attachmentsLabel")}
+              {t("attachmentsLabel")}{mark}
             </Label>
             <div
               onDragOver={(e) => {
@@ -633,26 +658,80 @@ export function CreateTicketDialog({
               </ul>
             ) : null}
           </div>
+        );
+    }
+  };
 
-          {visibleFields.map((field) => (
-            <TicketFieldInput
-              key={field.id}
-              field={field}
-              value={customValues[field.id]}
-              onChange={(v) =>
-                setCustomValues((prev) => {
-                  const next = { ...prev };
-                  if (v === undefined) delete next[field.id];
-                  else next[field.id] = v;
-                  return next;
-                })
-              }
-              disabled={busy}
-              invalid={showInvalid && missingIds.has(field.id)}
-              idPrefix="create-ticket-field"
-            />
-          ))}
-        </div>
+  const renderItem = (item: LayoutItem) => {
+    const field = visibleFields.find((f) => f.id === customId(item.key));
+    const content = field ? (
+      <TicketFieldInput
+        field={field}
+        value={customValues[field.id]}
+        onChange={(v) =>
+          setCustomValues((prev) => {
+            const next = { ...prev };
+            if (v === undefined) delete next[field.id];
+            else next[field.id] = v;
+            return next;
+          })
+        }
+        disabled={busy}
+        invalid={showInvalid && missingKeys.has(item.key)}
+        idPrefix="create-ticket-field"
+      />
+    ) : isBuiltin(item.key) ? (
+      renderBuiltin(item.key, item)
+    ) : null;
+    if (!content) return null;
+    return (
+      <div key={item.key} data-field={item.key} className={cn("min-w-0", item.width === "full" && "sm:col-span-2")}>
+        {content}
+        {showInvalid && missingKeys.has(item.key) ? (
+          <p className="mt-1 text-xs text-destructive">{t("fieldRequired")}</p>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto border-border bg-popover text-popover-foreground sm:max-w-2xl"
+        onPaste={(e) => {
+          // A picture pasted anywhere in the form is staged as an attachment.
+          if (!shows("attachments")) return;
+          const images = pastedImages(e.clipboardData?.files, e.clipboardData?.getData("text/plain"));
+          if (images.length === 0) return;
+          e.preventDefault();
+          addFiles(images);
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-popover-foreground">{t("title")}</DialogTitle>
+          <DialogDescription className="text-muted-foreground">{t("description")}</DialogDescription>
+        </DialogHeader>
+
+        {formLoading ? (
+          <div className="flex justify-center py-16">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {layout.sections.map((section) => {
+              const items = section.items.map(renderItem).filter(Boolean);
+              if (items.length === 0) return null;
+              return (
+                <section key={section.id} className="space-y-3">
+                  {section.title ? (
+                    <h3 className="border-b border-border pb-1 text-sm font-semibold text-foreground">{section.title}</h3>
+                  ) : null}
+                  <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">{items}</div>
+                </section>
+              );
+            })}
+          </div>
+        )}
 
         <DialogFooter className="items-center border-border bg-popover">
           <label className="mr-auto flex items-center gap-2 text-sm text-muted-foreground">
@@ -667,7 +746,7 @@ export function CreateTicketDialog({
           >
             {t("cancel")}
           </Button>
-          <Button onClick={handleSubmit} disabled={busy}>
+          <Button onClick={handleSubmit} disabled={busy || formLoading}>
             {busy ? <Loader2 className="size-4 animate-spin" /> : null}
             {t("submit")}
           </Button>
