@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MentionTextarea, type MentionTextareaHandle } from "@/components/tickets/ticket-mention-textarea";
 import { useAccountMembers } from "@/hooks/use-account-members";
+import { useChannelAgents } from "@/hooks/use-channel-agents";
 import { dragHasFiles, droppedImages, pastedImages } from "@/lib/media/clipboard-images";
 import { SEMBANG_MAX_BYTES, uploadSembangFile } from "@/lib/storage/upload-sembang-file";
 import { readChannelDraft, readThreadDraft, writeChannelDraft, writeThreadDraft } from "@/lib/sembang/draft-storage";
@@ -101,6 +102,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
   const { members } = useAccountMembers();
 
   const [text, setText] = useState("");
+  const agents = useChannelAgents(channelId, text.includes("@"));
   const [mentionedIds, setMentionedIds] = useState<Set<string>>(new Set());
   const [attachments, setAttachments] = useState<PendingSembangAttachment[]>([]);
   const [alsoInChannel, setAlsoInChannel] = useState(false);
@@ -522,6 +524,7 @@ export const MessageComposer = forwardRef<MessageComposerHandle, MessageComposer
             }}
             onMention={(userId) => setMentionedIds((prev) => new Set(prev).add(userId))}
             members={members}
+            agents={agents}
             placeholder={t("placeholder", { channel: channelName })}
             rows={1}
             disabled={disabled}

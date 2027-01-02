@@ -5999,6 +5999,7 @@
       "commentLabel": "댓글",
       "commentHint": "Ctrl+Enter로 저장",
       "mention": {
+        "agents": "에이전트",
         "people": "멤버",
         "teams": "팀",
         "memberCount": "{count}명",

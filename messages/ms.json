@@ -5232,6 +5232,7 @@
       "commentLabel": "Komen",
       "commentHint": "Ctrl+Enter untuk menyimpan",
       "mention": {
+        "agents": "Ejen",
         "people": "Orang",
         "teams": "Pasukan",
         "memberCount": "{count, plural, =1 {1 ahli} other {# ahli}}",

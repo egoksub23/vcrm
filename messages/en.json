@@ -5999,6 +5999,7 @@
       "commentLabel": "Comment",
       "commentHint": "Ctrl+Enter to save",
       "mention": {
+        "agents": "Agents",
         "people": "People",
         "teams": "Teams",
         "memberCount": "{count, plural, =1 {1 member} other {# members}}",

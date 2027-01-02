@@ -2,12 +2,13 @@
 
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Users } from "lucide-react";
+import { Bot, Users } from "lucide-react";
 
 import { EmojiPicker } from "@/components/emoji/emoji-picker";
 import { useEmojiShortcut } from "@/components/emoji/use-emoji-shortcut";
 import { spliceText } from "@/lib/emoji/insert";
 import { highlightMentions } from "@/lib/tickets/mention-highlight";
+import { mentionMatches } from "@/lib/tickets/mention-matches";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types";
 import { PersonAvatar } from "./ticket-visuals";
@@ -55,6 +56,8 @@ export const MentionTextarea = forwardRef<
     members: Profile[];
     /** Teams to offer under the people; leave out for a picker of people only. */
     teams?: MentionTeam[];
+    /** A channel's outside AI agents. Their name in the text is what alerts the owner, so nothing is reported on picking. */
+    agents?: { id: string; name: string }[];
     placeholder?: string;
     rows?: number;
     disabled?: boolean;
@@ -73,6 +76,7 @@ export const MentionTextarea = forwardRef<
     onMentionTeam,
     members,
     teams,
+    agents,
     placeholder,
     rows = 3,
     disabled,
@@ -143,18 +147,11 @@ export const MentionTextarea = forwardRef<
     setActiveIndex(0);
   };
 
-  const matches =
-    query === null
-      ? []
-      : members.filter((p) => p.full_name.toLowerCase().includes(query.toLowerCase())).slice(0, 6);
-  const teamMatches =
-    query === null || !teams
-      ? []
-      : teams.filter((tm) => tm.memberCount > 0 && tm.name.toLowerCase().includes(query.toLowerCase())).slice(0, 4);
+  const { people: matches, teams: teamMatches, agents: agentMatches } = mentionMatches(query, members, teams, agents);
 
-  // People first, then teams: the same order the list is drawn in.
-  const listOpen = query !== null && matches.length + teamMatches.length > 0;
-  const rowCount = matches.length + teamMatches.length;
+  // People, then teams, then agents: the same order the list is drawn in.
+  const rowCount = matches.length + teamMatches.length + agentMatches.length;
+  const listOpen = query !== null && rowCount > 0;
   const active = rowCount === 0 ? 0 : Math.min(activeIndex, rowCount - 1);
 
   // Paints "@Name" chips behind the text (person and team colours match posted comments).
@@ -162,10 +159,10 @@ export const MentionTextarea = forwardRef<
     () =>
       highlightMentions(
         value,
-        members.map((p) => p.full_name),
+        [...members.map((p) => p.full_name), ...(agents ?? []).map((a) => a.name)],
         (teams ?? []).map((tm) => tm.name),
       ),
-    [value, members, teams],
+    [value, members, teams, agents],
   );
   const hasChips = segments.some((seg) => seg.kind !== "text");
 
@@ -190,7 +187,8 @@ export const MentionTextarea = forwardRef<
 
   const pickActive = () => {
     if (active < matches.length) insert(matches[active]);
-    else insertTeam(teamMatches[active - matches.length]);
+    else if (active < matches.length + teamMatches.length) insertTeam(teamMatches[active - matches.length]);
+    else insertName(agentMatches[active - matches.length - teamMatches.length].name);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -229,9 +227,9 @@ export const MentionTextarea = forwardRef<
 
   return (
     <div className="relative rounded-lg bg-card">
-      {query !== null && (matches.length > 0 || teamMatches.length > 0) ? (
+      {listOpen ? (
         <div role="listbox" className="absolute bottom-full left-0 z-20 mb-1 max-h-72 w-64 overflow-y-auto rounded-lg border border-border bg-popover shadow-md">
-          {teamMatches.length > 0 && matches.length > 0 ? (
+          {teamMatches.length + agentMatches.length > 0 && matches.length > 0 ? (
             <p className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{t("people")}</p>
           ) : null}
           {matches.map((p, i) => (
@@ -280,6 +278,34 @@ export const MentionTextarea = forwardRef<
               <span className="shrink-0 text-[11px] text-muted-foreground">{t("memberCount", { count: tm.memberCount })}</span>
             </button>
           ))}
+          {agentMatches.length > 0 ? (
+            <p className="px-2.5 pt-1.5 pb-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{t("agents")}</p>
+          ) : null}
+          {agentMatches.map((a, i) => {
+            const row = matches.length + teamMatches.length + i;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                role="option"
+                aria-selected={row === active}
+                onMouseEnter={() => setActiveIndex(row)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  insertName(a.name);
+                }}
+                className={cn(
+                  "flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm text-popover-foreground hover:bg-muted",
+                  row === active && "bg-muted",
+                )}
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Bot className="size-3.5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{a.name}</span>
+              </button>
+            );
+          })}
         </div>
       ) : null}
       {emoji.suggestions}
