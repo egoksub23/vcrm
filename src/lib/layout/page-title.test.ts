@@ -21,6 +21,8 @@ describe("getPageTitleKey", () => {
     ["/reports", "reports"],
     ["/settings", "settings"],
     ["/help", "userGuide"],
+    ["/incidents", "incidents"],
+    ["/incidents/setup/roles", "incidents"],
   ])("%s -> %s", (path, key) => {
     expect(getPageTitleKey(path)).toBe(key);
   });

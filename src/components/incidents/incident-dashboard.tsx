@@ -252,7 +252,7 @@ export function IncidentDashboard() {
   ];
 
   return (
-    <div>
+    <div className="@container">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground">
@@ -293,7 +293,7 @@ export function IncidentDashboard() {
       ) : (
         <>
           {overview ? (
-            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 @2xl:grid-cols-4">
               <Stat value={overview.open} label={td("stats.open")} active={filters.open} onClick={() => set({ open: !filters.open })} />
               <Stat value={overview.needsActionIds.length} label={td("stats.needs")} tone="warn" active={filters.needs} onClick={() => set({ needs: !filters.needs })} />
               <Stat value={overview.overdueSteps} label={td("stats.overdue")} tone="warn" active={filters.overdue} onClick={() => set({ overdue: !filters.overdue })} />

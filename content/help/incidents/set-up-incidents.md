@@ -5,7 +5,7 @@ order: 6
 updated: 2026-11-09
 ---
 
-The **Setup** section of the Incidents sidebar is for administrators. Work through it in this order. The **Setup guide** ticks each step off as you go.
+The **Setup** pages are for administrators. Click **Incidents** in the sidebar, then look under **Setup** in the list on the left of the page. Work through it in this order. The **Setup guide** ticks each step off as you go.
 
 | Page | Purpose |
 |---|---|

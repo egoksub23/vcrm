@@ -61,7 +61,7 @@ export function RolesView({ data, onChanged }: { data: DirectoryResponse; onChan
   const selected = data.roles.find((r) => r.id === selectedId) ?? data.roles[0] ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="@container flex flex-col gap-4">
       <div className="flex items-center gap-1 border-b border-border">
         {(["roles", "people"] as const).map((k) => (
           <button
@@ -77,7 +77,7 @@ export function RolesView({ data, onChanged }: { data: DirectoryResponse; onChan
       </div>
 
       {tab === "roles" ? (
-        <div className="grid gap-4 md:grid-cols-[260px_1fr]">
+        <div className="grid gap-4 @2xl:grid-cols-[260px_1fr]">
           <RoleList roles={data.roles} selectedId={selected?.id ?? null} onSelect={setSelectedId} onChanged={onChanged} />
           {selected ? <RoleDetail key={selected.id} role={selected} contacts={data.contacts} onChanged={onChanged} /> : null}
         </div>

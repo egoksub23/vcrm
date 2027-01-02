@@ -142,7 +142,7 @@ export function FormBuilder() {
   const previewView = { state: "open" as const, schema, mode: "test" as const, activity: { id: "PREVIEW", name: t("previewActivity"), venue: null, date: null }, coachName: t("previewCoach"), roster: [{ student_id: "P-1", name: "Test Student A", class: "Test class" }, { student_id: "P-2", name: "Test Student B", class: "Test class" }], returnUrl: null, expiresAt: "" };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           {t("wordingIn")}
@@ -166,7 +166,7 @@ export function FormBuilder() {
         </section>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[180px_1fr_300px]">
+      <div className="grid gap-4 @3xl:grid-cols-[160px_minmax(0,1fr)_260px] @5xl:grid-cols-[180px_minmax(0,1fr)_300px]">
         <Palette onAdd={(type) => { const out = addField(schema, schema.steps[schema.steps.length - 1].key, type); edit(out.schema); setSelected(out.key); }} />
         <Canvas schema={schema} selected={selected} onSelect={setSelected} edit={edit} lang={lang} />
         <div className="flex flex-col gap-4">

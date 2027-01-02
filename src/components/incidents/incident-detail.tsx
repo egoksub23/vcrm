@@ -877,7 +877,7 @@ export function IncidentDetail({ incidentId, onBack }: { incidentId: string; onB
           </div>
         ) : null}
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
           <Field label={t("fieldSeverity")} tip={tTips("severity")}>
             {canManage ? (
               <Select value={incident.severity} onValueChange={(v) => void patch({ severity: v ?? incident.severity })}>
@@ -991,7 +991,8 @@ export function IncidentDetail({ incidentId, onBack }: { incidentId: string; onB
       </div>
 
       {/* Fluid: the Timeline takes what is left, the side panels grow a little with the screen, and on a wide screen they sit in two columns of their own. */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(280px,28vw,380px)] 2xl:grid-cols-[minmax(0,1fr)_clamp(580px,40vw,780px)]">
+      <div className="@container mt-4">
+      <div className="grid gap-4 @[46rem]:grid-cols-[minmax(0,1fr)_clamp(280px,28vw,380px)] @[75rem]:grid-cols-[minmax(0,1fr)_clamp(580px,40vw,780px)]">
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center gap-2">
             {canManage ? (
@@ -1319,6 +1320,7 @@ export function IncidentDetail({ incidentId, onBack }: { incidentId: string; onB
             </div>
           </details>
         </div>
+      </div>
       </div>
 
       <Dialog open={voidOpen} onOpenChange={(o) => !voidBusy && setVoidOpen(o)}>
