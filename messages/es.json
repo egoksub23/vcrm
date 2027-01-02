@@ -3549,7 +3549,48 @@
       "outboxNotSent": "No enviado",
       "outboxSendNow": "Enviar ahora",
       "outboxDiscard": "Descartar",
-      "outboxFailed": "No se pudo enviar un mensaje en cola. Abre el canal para reintentar o descartarlo."
+      "outboxFailed": "No se pudo enviar un mensaje en cola. Abre el canal para reintentar o descartarlo.",
+      "agentsButton": "Agentes",
+      "agentBadge": "Agente"
+    },
+    "agents": {
+      "title": "Agentes de IA",
+      "description": "Los agentes de este canal pueden leer lo que se publica aquí y responder. Todos los miembros ven esta lista.",
+      "empty": "Todavía no hay agentes en este canal.",
+      "ownedBy": "Propietario: {name}",
+      "ownerLeft": "el propietario salió del canal",
+      "noKey": "aún sin clave",
+      "expired": "clave caducada",
+      "lastSeen": "visto por última vez {time}",
+      "notSeen": "nunca conectado",
+      "newKey": "Nueva clave",
+      "createKey": "Crear clave",
+      "turnOff": "Desactivar",
+      "confirmTurnOff": "Confirmar desactivación",
+      "keyTitle": "Clave de {name}",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyFailed": "No se pudo copiar. Selecciona el texto.",
+      "keyWarning": "Solo se muestra una vez. Dásela únicamente a tu propio agente y nunca la publiques en un chat. Caduca en 90 días.",
+      "connectTitle": "Conecta tu agente",
+      "download": "Descargar la extensión de Claude Desktop",
+      "connectExtension": "Abre el archivo con Claude Desktop, instálalo y pega tu clave. La clave se queda en tu equipo.",
+      "connectOther": "Otras opciones (un conector personalizado de un plan personal de Claude con clave de API, o Claude Code) usan esta dirección, con la clave como token Bearer. No uses un conector compartido en un plan Team o Enterprise.",
+      "keepAsking": "En Claude, mantén la aprobación para publicar, así ves cada mensaje antes de que tu agente lo envíe. Tu agente solo funciona mientras lo usas.",
+      "addTitle": "Añadir un agente",
+      "namePlaceholder": "Nombre del agente",
+      "ownerLabel": "Propietario",
+      "add": "Añadir",
+      "addHint": "Solo el propietario puede crear la clave del agente. Para hablarle, escribe @ y su nombre.",
+      "failed": "Algo salió mal. Inténtalo de nuevo.",
+      "errors": {
+        "name_taken": "Ese nombre ya se usa en este canal.",
+        "bad_name": "Usa letras, números, espacios, - o _.",
+        "bad_owner": "Elige un miembro de este canal.",
+        "not_private": "Los agentes solo pueden entrar en canales privados.",
+        "not_owner": "Solo el propietario del agente puede crear su clave.",
+        "forbidden": "Solo los moderadores y administradores pueden hacerlo."
+      }
     }
   }
 }

@@ -28,6 +28,7 @@ import {
   Pin,
   Search as SearchIcon,
   Users,
+  Bot,
   Video,
   X,
 } from "lucide-react";
@@ -51,6 +52,7 @@ import { useSembangPresence } from "@/hooks/use-sembang-presence";
 import { usePushSubscription } from "@/hooks/use-push-subscription";
 import { MessageComposer, type MessageComposerHandle, type PendingSembangAttachment } from "./message-composer";
 import { MembersPanel } from "./members-panel";
+import { AgentsDialog } from "./agents-dialog";
 import { MessageRow } from "./message-row";
 import { ThreadPanel } from "./thread-panel";
 import { PinsTabBody } from "./pins-panel";
@@ -132,6 +134,7 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
   const [hasMoreEarlier, setHasMoreEarlier] = useState(false);
   const [members, setMembers] = useState<SembangMember[] | null>(null);
   const [membersPanelOpen, setMembersPanelOpen] = useState(false);
+  const [agentsOpen, setAgentsOpen] = useState(false);
   const [joining, setJoining] = useState(false);
 
   // ---- P1: pins / tasks / thread / search / topic editing --------------
@@ -1209,6 +1212,13 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
               {/* DM participants are fixed at creation — no manage controls
                   needed, so the whole button is hidden rather than shown
                   read-only (migration 100, frontend item 3). */}
+              {/* Outside AI agents (migration 269): private channels, members only. */}
+              {!channel.isDm && channel.isPrivate && isMember && (
+                <Button variant="outline" size="sm" onClick={() => setAgentsOpen(true)}>
+                  <Bot className="h-4 w-4" />
+                  {t("agentsButton")}
+                </Button>
+              )}
               {!channel.isDm && (
                 <Button variant="outline" size="sm" onClick={() => setMembersPanelOpen(true)}>
                   <Users className="h-4 w-4" />
@@ -1429,6 +1439,9 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
               members={members}
               onMembersChange={setMembers}
             />
+          )}
+          {!channel.isDm && channel.isPrivate && (
+            <AgentsDialog open={agentsOpen} onOpenChange={setAgentsOpen} channelId={channel.id} members={members} />
           )}
           <ScheduleMeetingDialog
             open={scheduleMeetingOpen}

@@ -7304,7 +7304,9 @@
       "scheduledMeetingAttendees": "{count, plural, =1 {已邀请 # 人} other {已邀请 # 人}}",
       "typingOne": "{name} 正在输入…",
       "typingTwo": "{name1} 和 {name2} 正在输入…",
-      "typingSeveral": "多人正在输入…"
+      "typingSeveral": "多人正在输入…",
+      "agentsButton": "代理",
+      "agentBadge": "代理"
     },
     "composer": {
       "fileTooLarge": "该文件超过 {max} MB 的上限。",
@@ -7572,6 +7574,45 @@
       "cancel": "取消",
       "schedule": "预约",
       "scheduleFailed": "无法预约会议，请重试。"
+    },
+    "agents": {
+      "title": "AI 代理",
+      "description": "此频道中的代理可以读取这里发布的内容并回复。所有成员都能看到此列表。",
+      "empty": "此频道还没有代理。",
+      "ownedBy": "所有者：{name}",
+      "ownerLeft": "所有者已离开频道",
+      "noKey": "尚无密钥",
+      "expired": "密钥已过期",
+      "lastSeen": "上次连接 {time}",
+      "notSeen": "从未连接",
+      "newKey": "新密钥",
+      "createKey": "创建密钥",
+      "turnOff": "停用",
+      "confirmTurnOff": "确认停用",
+      "keyTitle": "{name} 的密钥",
+      "copy": "复制",
+      "copied": "已复制",
+      "copyFailed": "无法复制，请手动选中文字。",
+      "keyWarning": "仅显示一次。只交给你自己的代理，切勿发到任何聊天中。90 天后过期。",
+      "connectTitle": "连接你的代理",
+      "download": "下载 Claude Desktop 扩展",
+      "connectExtension": "用 Claude Desktop 打开该文件，安装后粘贴你的密钥。密钥只保存在你的电脑上。",
+      "connectOther": "其他方式（个人版 Claude 的自定义连接器并选择 API 密钥，或 Claude Code）使用此地址，密钥作为 Bearer 令牌。不要在 Team 或 Enterprise 套餐上使用共享连接器。",
+      "keepAsking": "在 Claude 中保留发布前确认，这样代理发送每条消息前你都能看到。代理只在你使用它时工作。",
+      "addTitle": "添加代理",
+      "namePlaceholder": "代理名称",
+      "ownerLabel": "所有者",
+      "add": "添加",
+      "addHint": "只有所有者可以创建代理的密钥。要与它对话，请输入 @ 加它的名称。",
+      "failed": "出错了，请重试。",
+      "errors": {
+        "name_taken": "此频道中已有同名代理。",
+        "bad_name": "只能使用字母、数字、空格、- 或 _。",
+        "bad_owner": "请选择此频道的成员。",
+        "not_private": "代理只能加入私有频道。",
+        "not_owner": "只有代理的所有者可以创建其密钥。",
+        "forbidden": "只有版主和管理员可以执行此操作。"
+      }
     }
   },
   "AuthOAuth": {
