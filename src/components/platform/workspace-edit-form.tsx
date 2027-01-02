@@ -399,7 +399,8 @@ export function WorkspaceEditForm({ id }: { id: string }) {
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize text-muted-foreground">
                       {u.account_role ?? "member"}
                     </span>
-                    {u.account_role !== "owner" && (
+                    {/* A lone owner may be someone removed earlier; the server says whether their login can go. */}
+                    {(u.account_role !== "owner" || users.length === 1) && (
                       <Button
                         variant="ghost"
                         size="sm"
