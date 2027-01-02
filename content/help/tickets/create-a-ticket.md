@@ -2,7 +2,7 @@
 title: Create a ticket
 description: Raise a ticket from a chat, from a contact or from the Tickets page.
 order: 2
-updated: 2026-10-14
+updated: 2027-01-02
 ---
 
 Raise a ticket when a problem cannot be solved in the chat and someone must follow it up. It takes about a minute.
@@ -38,6 +38,10 @@ You see a message such as "VIR-12 created" with an **Open** button. The ticket a
 
 ![The New Ticket window with the type, summary, description and routing fields.](/help/img/create-a-ticket-01-dialog.png)
 
+## If your form looks different
+
+Your admin can design this form: fields can be in another order, grouped under headings, or taken off. The form can also change with the ticket **Type**. Fill in what you see; the steps above describe the original form.
+
 ## Extra fields on the form
 
 Your admin can add their own fields to this form. A field can be short text, long text, a number, a date, a dropdown or a checkbox. Fields marked as required must be filled in, or you see "Fill in the required fields". Some fields only appear for certain ticket types, so change the **Type** first and then look again.
@@ -49,6 +53,18 @@ Click **Add files**, drop files into the window, or paste a picture. A ticket ca
 ## Create several in a row
 
 Tick **Create another** before you click **Create Ticket**. The window stays open. It keeps the contact, the type and the routing fields (assignee, team and priority) and clears the summary, description, labels, due date and extra fields.
+
+## Design the form (admins)
+
+Open **Settings**, **Ticket form**. The form is shown as your team will see it.
+
+- **Move a field:** drag it, or use the arrows. Click the pencil to make it half or full width.
+- **Add a field:** click **Add field**, give it a name and choose the kind. The kind cannot be changed after you save.
+- **Take a field off:** click the cross. It waits under **Not on the form**, and tickets that already have an answer still show it. Type, Contact and Summary always stay.
+- **Group fields:** click **Add section** and name it.
+- **One type only:** choose a type under **Layout for**. Types without their own layout use **All types**.
+
+Nothing changes for your team until you click **Save**.
 
 ## What you can do
 

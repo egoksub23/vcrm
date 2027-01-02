@@ -88,6 +88,7 @@ export function SettingsRail({
                   key={s}
                   ref={isActive ? activeRef : undefined}
                   type="button"
+                  data-href={`/settings?tab=${s}`}
                   onClick={() => onSelect(s)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
