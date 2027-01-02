@@ -52,6 +52,31 @@ export function buildConfirmEmail(url: string): LinkEmail {
   });
 }
 
+/** Change of sign-in email: goes to the new address. */
+export function buildChangeEmail(url: string): LinkEmail {
+  return linkEmail({
+    subject: "Confirm your new email",
+    intro: "Someone asked to use this address to sign in to Halo.",
+    action: "If it was you, open the link in the browser where you are signed in:",
+    button: "Confirm new email",
+    note: "This link can be used once and expires after 24 hours. If you did not ask for this, you can safely ignore it.",
+    url,
+  });
+}
+
+/** Goes to the old address once the change is made. */
+export function buildEmailChangedNotice(newEmail: string): LinkEmail {
+  const lines = [
+    `Your Halo sign-in email was changed to ${newEmail}. This address no longer signs in.`,
+    "If you did not do this, tell your workspace administrator straight away.",
+  ];
+  return {
+    subject: "Your sign-in email was changed",
+    html: lines.map((l) => `<p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a;">${escapeHtml(l)}</p>`).join(""),
+    text: lines.join("\n\n"),
+  };
+}
+
 /** Returns true when the email was handed to the provider. Never throws. */
 export async function sendPasswordResetEmail(args: {
   to: string;

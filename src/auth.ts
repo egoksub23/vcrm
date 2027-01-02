@@ -148,16 +148,17 @@ async function findOrCreateOAuthUser(
 // ── Sessions: the login they name must exist ─────────────────────────────────
 // Sign-ins made before Google and Microsoft used our own logins carry an id Auth.js made up. They stay valid for weeks and fail on every page
 // ("no profile"), so end them. A database error keeps the session: an outage must not sign everyone out.
-async function loginIsGone(userId: string): Promise<boolean> {
+// Otherwise answers its email, which may have changed since the sign-in.
+async function readLogin(userId: string): Promise<{ gone: boolean; email?: string | null }> {
   try {
     const { getPool } = await import("@/lib/postgres/client");
     const rows = await getPool()`
-      SELECT id FROM auth.users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1
-    ` as unknown as Array<{ id: string }>;
-    return rows.length === 0;
+      SELECT id, email FROM auth.users WHERE id = ${userId} AND deleted_at IS NULL LIMIT 1
+    ` as unknown as Array<{ id: string; email?: string | null }>;
+    return { gone: rows.length === 0, email: rows[0]?.email };
   } catch (err) {
     console.error("[auth] could not check the session's login:", err);
-    return false;
+    return { gone: false };
   }
 }
 
@@ -333,7 +334,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       // Every later read of the session: returning null signs the person out.
-      if (!user && token.sub && (await loginIsGone(token.sub))) return null;
+      if (!user && token.sub) {
+        const login = await readLogin(token.sub);
+        if (login.gone) return null;
+        if (login.email) token.email = login.email;
+      }
 
       // Session update triggered by the account-picker or MFA completion.
       if (trigger === "update" && session && typeof session === "object") {

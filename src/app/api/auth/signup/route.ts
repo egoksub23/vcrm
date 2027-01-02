@@ -4,18 +4,10 @@ import { hashInviteToken } from "@/lib/auth/invitations";
 import { storeConfirmationToken } from "@/lib/auth/tokens";
 import { buildConfirmEmail } from "@/lib/email/password-reset-email";
 import { sendWorkspaceEmail } from "@/lib/email/workspace-mail";
+import { getBaseUrl } from "@/lib/net/base-url";
 import { clientIp } from "@/lib/net/client-ip";
 import { getPool } from "@/lib/postgres/client";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
-
-function getBaseUrl(request: Request): string {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/+$/, "");
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  if (forwardedHost) return `${forwardedProto || "https"}://${forwardedHost}`;
-  return new URL(request.url).origin;
-}
 
 /** The workspace whose mailbox sends the mail: the one that invited them, else their own new one (which has none yet, so the platform sender). */
 async function sendingAccount(userId: string, email: string, inviteToken: string | null): Promise<string | null> {

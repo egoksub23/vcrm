@@ -3890,7 +3890,7 @@
       "unknownError": "Ralat tidak diketahui",
       "displayName": "Nama paparan",
       "email": "E-mel",
-      "emailChangeHint": "Semak peti masuk untuk <bold>{oldEmail}</bold> dan <bold>{newEmail}</bold> — kedua-duanya perlu mengesahkan sebelum perubahan berkuat kuasa.",
+      "emailChangeHint": "Kami telah menghantar pautan ke <bold>{newEmail}</bold>. Buka pautan itu semasa anda log masuk untuk membuat perubahan; sehingga itu, anda log masuk dengan <bold>{oldEmail}</bold>. Jika tiada e-mel diterima, semak folder spam; alamat itu mungkin juga sudah digunakan.",
       "accountDetails": "Butiran akaun",
       "role": "Peranan",
       "joined": "Menyertai",
@@ -3908,7 +3908,7 @@
       "saveFailed": "Simpan gagal: {message}",
       "profileSaved": "Profil disimpan",
       "emailChangeFailed": "Penukaran e-mel gagal: {message}",
-      "profileSavedEmailCheck": "Profil disimpan — semak e-mel anda untuk mengesahkan perubahan alamat",
+      "profileSavedEmailCheck": "Profil disimpan. Buka pautan yang kami hantar ke alamat baharu untuk menukar e-mel anda",
       "passwordTitle": "Kata laluan",
       "passwordDesc": "Gunakan sekurang-kurangnya {min} aksara. Anda akan kekal log masuk pada peranti ini selepas menukarnya.",
       "currentPassword": "Kata laluan semasa",
@@ -4689,6 +4689,18 @@
     "submit": "Cipta akaun",
     "haveAccount": "Sudah mempunyai akaun?",
     "signIn": "Log masuk"
+  },
+  "ConfirmEmailPage": {
+    "title": "Sahkan e-mel baharu anda",
+    "description": "Gunakan alamat ini untuk log masuk ke Halo mulai sekarang?",
+    "confirm": "Sahkan e-mel baharu",
+    "confirming": "Mengesahkan...",
+    "done": "E-mel log masuk anda kini {email}.",
+    "continue": "Teruskan",
+    "linkInvalid": "Pautan ini telah tamat tempoh, sudah digunakan, atau milik log masuk lain. Minta yang baharu di Tetapan, di bawah profil anda.",
+    "signInFirst": "Log masuk dengan e-mel semasa anda dahulu, kemudian buka pautan itu semula.",
+    "signIn": "Log masuk",
+    "failed": "Sesuatu telah berlaku. Sila cuba lagi."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Semak e-mel anda",

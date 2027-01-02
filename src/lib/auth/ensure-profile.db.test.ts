@@ -126,7 +126,7 @@ describe.skipIf(!url)("a login without a profile: real database", () => {
     const read = (sub: string) => (h.config!.callbacks.jwt as (a: unknown) => Promise<Record<string, unknown> | null>)({ token: { sub } });
     expect(await read("11111111-2222-4333-8444-555555555555")).toBeNull();
     const id = await orphan("real");
-    expect(await read(id)).toEqual({ sub: id });
+    expect(await read(id)).toMatchObject({ sub: id });
   });
 
   it("two repairs at once make one workspace", async () => {
