@@ -23,6 +23,8 @@ vi.mock("@/lib/postgres/db", () => ({
         : h.profiles[userId] ? [{ account_id: h.profiles[userId], sees_all_channels: h.seesAll }] : [],
   }),
   createPgDb: (userId: string) => ({
+    // Migration 272: seeing that a channel exists is not reading it.
+    rpc: async (_fn: string, args: { p_channel_id: string }) => ({ data: h.readable.has(`${userId} content ${args.p_channel_id}`) }),
     from: (table: string) => ({
       select: () => ({
         eq: (_column: string, id: string) => ({
@@ -122,6 +124,9 @@ describe("GET /api/realtime", () => {
     h.seesAll = seesAll;
     h.readable.add("user-1 sembang_channels c-mine");
     h.readable.add("user-1 sembang_messages m-mine");
+    h.readable.add("user-1 content c-mine");
+    // An admin who has not joined: the channel is visible to them, what is said in it is not.
+    h.readable.add("user-1 sembang_channels c-unjoined");
     const { response, close } = await open();
     await vi.waitFor(() => expect(h.listened).toHaveLength(2));
     const reader = response.body!.getReader();
@@ -142,6 +147,9 @@ describe("GET /api/realtime", () => {
       change("sembang_link_previews", { message_id: "m-other", title: "secret" }),
       // Other people's browser keys, even their own channel's: no screen listens for these.
       change("sembang_push_subscriptions", { id: "p-1", user_id: "user-9", endpoint: "secret" }),
+      change("sembang_messages", { id: "m-3", channel_id: "c-unjoined", body: "secret" }),
+      change("sembang_pins", { channel_id: "c-unjoined", message_id: "m-other" }),
+      change("sembang_tasks", { id: "t-2", channel_id: "c-unjoined", title: "secret" }),
     ];
     const shown = [
       change("sembang_messages", { id: "m-2", channel_id: "c-mine", body: "hello" }),

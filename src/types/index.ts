@@ -1844,6 +1844,8 @@ export interface SembangMessage {
   /** Migration 234. Display name for a webhook/bot message where authorId
    *  is null (the message was posted via an incoming webhook). */
   botName?: string | null;
+  /** Migration 272. Halo's record that an admin joined; nobody can change or remove it. */
+  systemNotice?: boolean;
 }
 
 export interface SembangBotCard {

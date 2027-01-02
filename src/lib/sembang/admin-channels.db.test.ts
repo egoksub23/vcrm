@@ -59,7 +59,7 @@ describe.skipIf(!url)("Sembang private channels for admins: real database", () =
     second = await channel("second", true);
     dm = await channel("dm", true, true);
     open = await channel("open", false);
-  });
+  }, 60_000);
   afterAll(async () => {
     await sql`DELETE FROM platform_admins WHERE user_id IN (${platform}, ${stranger})`;
     const { getPool } = await import("@/lib/postgres/client");

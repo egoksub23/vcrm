@@ -487,7 +487,7 @@ export function MessageRow({
               </Button>
             </>
           ) : (
-            canRemoveOthers && (
+            canRemoveOthers && !message.systemNotice && (
               <Button
                 variant="ghost"
                 size="icon-sm"

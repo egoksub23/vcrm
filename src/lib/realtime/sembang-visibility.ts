@@ -11,6 +11,8 @@ import type { ChangePayload } from './whatsapp-only'
 
 export interface SembangReader {
   canReadChannel: (channelId: string) => Promise<boolean>
+  /** What is said in the channel. Narrower: an admin sees a private channel exists without reading it. */
+  canReadContent: (channelId: string) => Promise<boolean>
   canReadMessage: (messageId: string) => Promise<boolean>
 }
 
@@ -23,6 +25,10 @@ export function sembangReader(userId: string): SembangReader {
   }
   return {
     canReadChannel: (channelId) => readable('sembang_channels', channelId),
+    canReadContent: async (channelId) => {
+      const { data } = await db.rpc('sembang_content_readable', { p_channel_id: channelId })
+      return data === true
+    },
     canReadMessage: (messageId) => readable('sembang_messages', messageId),
   }
 }
@@ -49,14 +55,14 @@ export async function sembangChangeMayReach(change: ChangePayload, userId: strin
       if (row.user_id === userId) return true
       return channelId ? reader.canReadChannel(channelId) : false
     case 'sembang_messages': {
-      if (channelId) return reader.canReadChannel(channelId)
+      if (channelId) return reader.canReadContent(channelId)
       // Too long to publish: only the message's id is here.
       const id = text(row.id)
       return id ? reader.canReadMessage(id) : false
     }
     case 'sembang_pins':
     case 'sembang_tasks':
-      return channelId ? reader.canReadChannel(channelId) : false
+      return channelId ? reader.canReadContent(channelId) : false
     case 'sembang_reactions':
     case 'sembang_link_previews':
       return messageId ? reader.canReadMessage(messageId) : false

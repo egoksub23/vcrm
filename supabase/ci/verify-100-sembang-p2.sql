@@ -214,11 +214,11 @@ BEGIN
     END IF;
   END;
 
-  -- admin can still remove a message inside a DM
+  -- Since 272 an admin who is not in a DM cannot read it, so cannot remove anything from it either.
   PERFORM pg_temp.run(admin_a, format(
     'UPDATE sembang_messages SET deleted_at = now(), deleted_by = %L WHERE id = %L', admin_a, msg2));
-  IF (SELECT deleted_at FROM sembang_messages WHERE id = msg2) IS NULL THEN
-    RAISE EXCEPTION 'FAIL 4c account admin could not remove a message inside a DM';
+  IF (SELECT deleted_at FROM sembang_messages WHERE id = msg2) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL 4c an account admin who is not in the DM removed a message inside it';
   END IF;
 
   -- ---------------------------------------------------------

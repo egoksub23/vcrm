@@ -42,6 +42,8 @@ export interface SembangMessageRow {
   cards?: unknown
   // Migration 234. Display name for webhook/bot messages (author_id = null).
   bot_name?: string | null
+  // Migration 272.
+  system_notice?: boolean
   // Migration 269. Set on a post by an outside agent.
   agent_id?: string | null
 }
@@ -333,6 +335,7 @@ export async function hydrateMessages(
       // Migration 234.
       cards: (row.cards as import('@/types').SembangBotCard[] | null | undefined) ?? null,
       botName: row.bot_name ?? null,
+      ...(row.system_notice ? { systemNotice: true } : {}),
       agentId: row.agent_id ?? null,
     }
   })

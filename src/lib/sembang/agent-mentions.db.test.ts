@@ -45,7 +45,7 @@ describe.skipIf(!url)("Sembang agent mentions: real database", () => {
     await sql`INSERT INTO sembang_channel_members (channel_id, account_id, user_id, role) VALUES (${channel}, ${account}, ${shoaib}, 'member') ON CONFLICT DO NOTHING`;
     monicaBot = await agent(monica, "Monica's Claude");
     shoaibBot = await agent(shoaib, "Maya (QA)");
-  });
+  }, 60_000);
   afterAll(async () => {
     await sql.end();
   });

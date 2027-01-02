@@ -162,6 +162,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (error.code === '23514' && update.is_private === false) {
         return NextResponse.json({ error: 'Direct messages are always private' }, { status: 400 })
       }
+      // Migration 272: only someone in a private channel may make it public.
+      if (error.code === '42501') {
+        return NextResponse.json({ error: 'Join the channel before making it public' }, { status: 403 })
+      }
       console.error('[PATCH /api/sembang/channels/[id]] update error:', error)
       return NextResponse.json({ error: 'Failed to update channel' }, { status: 500 })
     }

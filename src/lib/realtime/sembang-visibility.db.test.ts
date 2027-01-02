@@ -61,7 +61,25 @@ describe.skipIf(!url)("who receives a Sembang change: real database", () => {
     return sembangChangeMayReach({ table, new: row }, userId, sembangReader(userId));
   }
 
-  it("keeps a private channel's changes to its members (and the workspace's owner)", async () => {
+  it("sends a workspace admin who has not joined a private channel none of what is said in it", async () => {
+    const admin = await login("admin");
+    await sql`UPDATE profiles SET account_id = ${account}, account_role = 'admin' WHERE user_id = ${admin}`;
+    for (const [table, row] of [
+      ["sembang_messages", { channel_id: secret }],
+      ["sembang_messages", { id: secretMessage }],
+      ["sembang_reactions", { message_id: secretMessage }],
+      ["sembang_link_previews", { message_id: secretMessage }],
+      ["sembang_pins", { channel_id: secret }],
+      ["sembang_tasks", { channel_id: secret }],
+    ] as [string, Record<string, unknown>][]) {
+      expect([table, await reaches(admin, table, row)]).toEqual([table, false]);
+    }
+    // The channel and who is in it are what the admin view already shows them.
+    expect(await reaches(admin, "sembang_channels", { id: secret })).toBe(true);
+    expect(await reaches(admin, "sembang_channel_members", { channel_id: secret, user_id: member })).toBe(true);
+  }, 60_000);
+
+  it("keeps a private channel's changes to its members (the workspace's owner made this one)", async () => {
     const changes: [string, Record<string, unknown>][] = [
       ["sembang_messages", { channel_id: secret }],
       ["sembang_messages", { id: secretMessage }],
