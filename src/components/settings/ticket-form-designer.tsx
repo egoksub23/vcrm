@@ -251,12 +251,12 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
   const [editing, setEditing] = useState<FieldDraft | null>(null);
   /** The type someone asked for while there were changes to lose. */
   const [pendingCategory, setPendingCategory] = useState<string | null>(null);
-  /** The page someone clicked while there were changes to lose. */
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  /** The page someone clicked, or the steps Back or Forward went, while there were changes to lose. */
+  const [pendingLeave, setPendingLeave] = useState<string | number | null>(null);
   const [saving, setSaving] = useState(false);
 
   const dirty = draft !== undefined || Object.keys(changed).length > 0;
-  useLeaveGuard(dirty, setPendingHref);
+  useLeaveGuard(dirty, setPendingLeave);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -411,7 +411,7 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
   };
   const stay = () => {
     setPendingCategory(null);
-    setPendingHref(null);
+    setPendingLeave(null);
   };
 
   const save = async () => {
@@ -653,7 +653,7 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
         </CardContent>
       </Card>
 
-      <Dialog open={pendingCategory !== null || pendingHref !== null} onOpenChange={(o) => !o && stay()}>
+      <Dialog open={pendingCategory !== null || pendingLeave !== null} onOpenChange={(o) => !o && stay()}>
         <DialogContent className="border-border bg-popover text-popover-foreground sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground">{t("discardTitle")}</DialogTitle>
@@ -667,7 +667,8 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
               variant="destructive"
               onClick={() => {
                 discard();
-                if (pendingHref !== null) router.push(pendingHref);
+                if (typeof pendingLeave === "number") window.history.go(pendingLeave);
+                else if (pendingLeave !== null) router.push(pendingLeave);
                 else setCategory(pendingCategory ?? "");
                 stay();
               }}

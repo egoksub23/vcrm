@@ -2,23 +2,16 @@
 
 import { useEffect, useRef } from "react";
 
-/** Where a click goes inside Halo, or null when it does not leave this page. */
-export function leavingTo(href: string, current: string): string | null {
-  const from = new URL(current);
-  const to = new URL(href, from);
-  if (to.origin !== from.origin) return null;
-  if (to.pathname === from.pathname && to.search === from.search) return null;
-  return to.pathname + to.search + to.hash;
-}
+import { leavingTo, watchHistory } from "@/lib/navigation/hold-history";
 
 /**
  * While `active`, hold back anything that would lose unsaved changes. A reload
- * or closed tab gets the browser's own question. A link, or a button that
- * names its page in `data-href`, is stopped and handed to `onLeave`, since the
- * browser says nothing when only the page inside the app changes. The
- * browser's Back button is not covered.
+ * or closed tab gets the browser's own question. The browser says nothing when
+ * only the page inside the app changes, so those are stopped and handed to
+ * `onLeave`: a link, or a button that names its page in `data-href`, as its
+ * address, and Back or Forward as the number of steps for `history.go`.
  */
-export function useLeaveGuard(active: boolean, onLeave: (href: string) => void) {
+export function useLeaveGuard(active: boolean, onLeave: (to: string | number) => void) {
   const leave = useRef(onLeave);
   useEffect(() => {
     leave.current = onLeave;
@@ -42,7 +35,9 @@ export function useLeaveGuard(active: boolean, onLeave: (href: string) => void) 
     window.addEventListener("beforeunload", warn);
     // Capture, so this runs before the link's own handler.
     document.addEventListener("click", click, true);
+    const unwatch = watchHistory(window, (steps) => leave.current(steps));
     return () => {
+      unwatch();
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", click, true);
     };
