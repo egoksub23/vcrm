@@ -1,6 +1,3 @@
-import Link from "next/link";
-
-import { cn } from "@/lib/utils";
 import type { NavChild } from "./nav-items";
 
 /**
@@ -20,48 +17,4 @@ export function isChildActive(child: Pick<NavChild, "href">, pathname: string, s
   if (moreSpecific) return false;
   if (path === "/incidents") return !/^\/incidents\/(tasks|reports|setup)(\/|$)/.test(pathname);
   return true;
-}
-
-export function NavChildren({
-  items,
-  pathname,
-  label,
-  setupLabel,
-}: {
-  items: NavChild[];
-  pathname: string;
-  label: (key: string) => string;
-  setupLabel: string;
-}) {
-  const main = items.filter((c) => !c.setup);
-  const setup = items.filter((c) => c.setup);
-  const row = (c: NavChild) => {
-    const active = isChildActive(c, pathname, items);
-    return (
-      <li key={c.href}>
-        <Link
-          href={c.href}
-          aria-current={active ? "page" : undefined}
-          className={cn(
-            "flex items-center gap-2.5 rounded-md py-1.5 pr-2 pl-9 text-[13px] transition-colors",
-            active ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-          )}
-        >
-          <c.icon className="size-3.5 shrink-0" />
-          <span className="truncate">{label(c.labelKey)}</span>
-        </Link>
-      </li>
-    );
-  };
-  return (
-    <div className="mt-1 mb-1">
-      <ul className="flex flex-col gap-0.5">{main.map(row)}</ul>
-      {setup.length > 0 ? (
-        <>
-          <p className="mt-2 mb-1 pl-9 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">{setupLabel}</p>
-          <ul className="flex flex-col gap-0.5">{setup.map(row)}</ul>
-        </>
-      ) : null}
-    </div>
-  );
 }

@@ -19,6 +19,7 @@ export const PAGE_TITLE_KEYS: Record<string, string> = {
   "/reports": "reports",
   "/settings": "settings",
   "/help": "userGuide",
+  "/incidents": "incidents",
 };
 
 export function getPageTitleKey(pathname: string | null | undefined): string {

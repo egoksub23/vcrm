@@ -118,7 +118,8 @@ export function RulesView({ data, namer, reload: load }: { data: RulesResponse; 
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="@container">
+    <div className="grid gap-6 @3xl:grid-cols-[1fr_340px]">
       <div className="flex flex-col gap-4">
         {starterLeft > 0 ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
@@ -241,6 +242,7 @@ export function RulesView({ data, namer, reload: load }: { data: RulesResponse; 
       </div>
 
       <TryIt data={data} />
+    </div>
     </div>
   );
 }

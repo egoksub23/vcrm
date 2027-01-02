@@ -103,7 +103,7 @@ export function ReportsView({ data }: { data: Insights }) {
             </ul>
           </section>
 
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t("numbers")}>
+          <section className="grid grid-cols-2 gap-3 @2xl:grid-cols-4" aria-label={t("numbers")}>
             <Stat label={t("stat.raised")} value={String(data.raisedRecent)} sub={t("stat.raisedSub", { count: data.raisedBefore })} />
             <Stat label={t("stat.open")} value={String(data.open)} />
             <Stat label={t("stat.closed")} value={String(data.closed)} />
@@ -114,7 +114,7 @@ export function ReportsView({ data }: { data: Insights }) {
             />
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @3xl:grid-cols-2">
             <section className="flex flex-col gap-2">
               <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("byCategory")}</h2>
               <ShareBars label={t("byCategory")} rows={data.byCategory} />
@@ -255,7 +255,7 @@ export function ReportsScreen({ embedded = false }: { embedded?: boolean } = {})
   if (!allowed) return <NoAccess />;
 
   return (
-    <div className={embedded ? "flex flex-col gap-6" : "mx-auto flex max-w-[1100px] flex-col gap-6"}>
+    <div className={embedded ? "@container flex flex-col gap-6" : "@container mx-auto flex w-full max-w-[1100px] flex-col gap-6"}>
       {embedded ? (
         <p className="max-w-2xl text-sm text-muted-foreground">{t("help")}</p>
       ) : (

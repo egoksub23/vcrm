@@ -18,7 +18,7 @@ export interface NavItem {
    */
   capability?: string;
   /**
-   * Pages that open under this row when the person is inside the section (the Incidents group). Each child is gated by its own capability,
+   * The section's own pages, listed in a column beside the page (Incidents), not under this row. Each child is gated by its own capability,
    * and `setup` children are listed under a "Setup" heading.
    */
   children?: NavChild[];
