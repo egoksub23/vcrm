@@ -3890,7 +3890,7 @@
       "unknownError": "未知错误",
       "displayName": "显示名称",
       "email": "邮箱",
-      "emailChangeHint": "请查看 <bold>{oldEmail}</bold> 和 <bold>{newEmail}</bold> 的收件箱——两者都确认后更改才会生效。",
+      "emailChangeHint": "我们已向 <bold>{newEmail}</bold> 发送链接。请在登录状态下打开该链接以完成更改；在此之前，您仍使用 <bold>{oldEmail}</bold> 登录。如果没有收到邮件，请检查垃圾邮件文件夹；该地址也可能已被使用。",
       "accountDetails": "账户详情",
       "role": "角色",
       "joined": "加入时间",
@@ -3908,7 +3908,7 @@
       "saveFailed": "保存失败：{message}",
       "profileSaved": "个人资料已保存",
       "emailChangeFailed": "更改邮箱失败：{message}",
-      "profileSavedEmailCheck": "个人资料已保存——请查收邮件以确认地址更改",
+      "profileSavedEmailCheck": "个人资料已保存。请打开我们发送到新地址的链接以更改邮箱",
       "passwordTitle": "密码",
       "passwordDesc": "请至少使用 {min} 个字符。修改后您在此设备上将保持登录状态。",
       "currentPassword": "当前密码",
@@ -4689,6 +4689,18 @@
     "submit": "创建账户",
     "haveAccount": "已有账户？",
     "signIn": "登录"
+  },
+  "ConfirmEmailPage": {
+    "title": "确认您的新邮箱",
+    "description": "从现在起使用此地址登录 Halo？",
+    "confirm": "确认新邮箱",
+    "confirming": "正在确认...",
+    "done": "您的登录邮箱现在是 {email}。",
+    "continue": "继续",
+    "linkInvalid": "该链接已过期、已被使用，或属于其他登录账户。请在设置的个人资料中重新获取。",
+    "signInFirst": "请先使用当前邮箱登录，然后再次打开该链接。",
+    "signIn": "登录",
+    "failed": "出了点问题，请重试。"
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "请查收邮件",

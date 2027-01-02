@@ -103,6 +103,74 @@ export async function consumeConfirmationToken(
   return true;
 }
 
+const emailChangeKey = (userId: string) => `email_change:${userId}:`;
+
+/** Start a change of sign-in email. Any earlier request of this user ends here. `token` goes in the link mailed to the new address; `taken`:
+ *  another login uses the address, so no link is made. Nothing else changes until applyEmailChange. */
+export async function requestEmailChange(
+  userId: string,
+  newEmail: string,
+): Promise<{ status: "pending"; token: string } | { status: "taken" } | { status: "unchanged" }> {
+  const sql = getPool();
+  const key = emailChangeKey(userId);
+  await sql`DELETE FROM public.verification_tokens WHERE starts_with(identifier, ${key})`;
+  const users = await sql`
+    SELECT id FROM auth.users WHERE LOWER(email) = LOWER(${newEmail}) AND deleted_at IS NULL
+  ` as unknown as Array<{ id: string }>;
+  if (users.some((u) => u.id !== userId)) return { status: "taken" };
+  if (users.length > 0) return { status: "unchanged" };
+
+  const { raw, hash } = generateToken();
+  await sql`
+    INSERT INTO public.verification_tokens (identifier, token, expires)
+    VALUES (${key + newEmail}, ${hash}, NOW() + INTERVAL '24 hours')
+  `;
+  return { status: "pending", token: raw };
+}
+
+/** Put the new email on this user's login and profile, with the token mailed to it. Null when the token is not this user's, was used, is over
+ *  24 h old, or another login took the address meanwhile. */
+export async function applyEmailChange(
+  userId: string,
+  rawToken: string,
+): Promise<{ oldEmail: string | null; newEmail: string } | null> {
+  const hash = createHash("sha256").update(rawToken).digest("hex");
+  const key = emailChangeKey(userId);
+  try {
+    return await getPool().begin(async (sql) => {
+      const tokens = await sql`
+        DELETE FROM public.verification_tokens
+         WHERE token = ${hash} AND starts_with(identifier, ${key}) AND expires > NOW()
+        RETURNING identifier
+      ` as unknown as Array<{ identifier: string }>;
+      if (tokens.length === 0) return null;
+      const newEmail = tokens[0].identifier.slice(key.length);
+
+      const users = await sql`
+        SELECT u.email,
+               EXISTS (SELECT 1 FROM auth.users o
+                        WHERE LOWER(o.email) = LOWER(${newEmail}) AND o.id <> u.id AND o.deleted_at IS NULL) AS taken
+          FROM auth.users u
+         WHERE u.id = ${userId} AND u.deleted_at IS NULL
+           FOR UPDATE OF u
+      ` as unknown as Array<{ email: string | null; taken: boolean }>;
+      if (users.length === 0 || users[0].taken) return null;
+
+      await sql`
+        UPDATE auth.users
+           SET email = ${newEmail}, email_confirmed_at = COALESCE(email_confirmed_at, NOW()), updated_at = NOW()
+         WHERE id = ${userId}
+      `;
+      await sql`UPDATE public.profiles SET email = ${newEmail}, updated_at = NOW() WHERE user_id = ${userId}`;
+      return { oldEmail: users[0].email, newEmail };
+    });
+  } catch (err) {
+    // Another login got the address between the check and the write.
+    if ((err as { code?: string } | null)?.code === "23505") return null;
+    throw err;
+  }
+}
+
 /** Sign a short-lived JWT that represents a "password reset in progress"
  *  session. Set as the sb-access-token cookie by /auth/confirm (recovery
  *  flow); verified by /api/auth/reset-password. */

@@ -3890,7 +3890,7 @@
       "unknownError": "Unknown error",
       "displayName": "Display name",
       "email": "Email",
-      "emailChangeHint": "Check the inbox for <bold>{oldEmail}</bold> and <bold>{newEmail}</bold> — both need to confirm before the change takes effect.",
+      "emailChangeHint": "We sent a link to <bold>{newEmail}</bold>. Open it while you are signed in to make the change; until then you sign in with <bold>{oldEmail}</bold>. If nothing arrives, check the spam folder; the address may also be in use already.",
       "accountDetails": "Account details",
       "role": "Role",
       "joined": "Joined",
@@ -3908,7 +3908,7 @@
       "saveFailed": "Save failed: {message}",
       "profileSaved": "Profile saved",
       "emailChangeFailed": "Email change failed: {message}",
-      "profileSavedEmailCheck": "Profile saved — check your email to confirm the address change",
+      "profileSavedEmailCheck": "Profile saved. Open the link we sent to the new address to change your email",
       "passwordTitle": "Password",
       "passwordDesc": "Use at least {min} characters. You will stay signed in on this device after changing it.",
       "currentPassword": "Current password",
@@ -5456,6 +5456,18 @@
     "submit": "Create account",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in"
+  },
+  "ConfirmEmailPage": {
+    "title": "Confirm your new email",
+    "description": "Use this address to sign in to Halo from now on?",
+    "confirm": "Confirm new email",
+    "confirming": "Confirming...",
+    "done": "Your sign-in email is now {email}.",
+    "continue": "Continue",
+    "linkInvalid": "This link has expired, was already used, or belongs to another login. Ask for a new one in Settings, under your profile.",
+    "signInFirst": "Sign in with your current email first, then open the link again.",
+    "signIn": "Sign in",
+    "failed": "Something went wrong. Please try again."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",

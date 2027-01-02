@@ -28,9 +28,8 @@ const ALLOWED_MIME = new Set([
   'image/gif',
 ]);
 
-// Rough email shape check — the real validator is Supabase Auth, which
-// rejects anything malformed when we call updateUser({ email }). We
-// just want to stop obvious typos before making a network call.
+// Rough email shape check, to stop obvious typos before making a network call.
+// The link mailed to the address is the real check.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ProfileForm() {
@@ -44,7 +43,8 @@ export function ProfileForm() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [emailChangePending, setEmailChangePending] = useState(false);
+  // The new address a confirmation link was sent to.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
   // Seed form state once the profile loads.
   useEffect(() => {
@@ -144,8 +144,8 @@ export function ProfileForm() {
         throw new Error(t('saveFailed', { message: profileJson.error ?? 'unknown' }));
       }
 
-      // Email change: update auth.users + profiles.email in one PATCH.
-      // The change takes effect immediately (no confirmation email).
+      // The email changes only once the link mailed to the new address is used.
+      let emailSent = false;
       if (trimmedEmail.toLowerCase() !== profile.email.toLowerCase()) {
         const emailRes = await fetch('/api/account/me/email', {
           method: 'PATCH',
@@ -161,10 +161,13 @@ export function ProfileForm() {
           await refreshProfile();
           return;
         }
+        emailSent = ((await emailRes.json()) as { pending: boolean }).pending;
       }
-      const emailSent = false;
 
-      setEmailChangePending(emailSent);
+      if (emailSent) {
+        setPendingEmail(trimmedEmail);
+        setEmail(profile.email);
+      }
       setPendingAvatar(null);
       setPreviewUrl(null);
       setRemoveAvatar(false);
@@ -282,13 +285,13 @@ export function ProfileForm() {
               disabled={saving}
               required
             />
-            {emailChangePending && (
+            {pendingEmail && (
               <p className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
                 <Mail className="mt-0.5 size-3.5 shrink-0" />
                 <span>
                   {t.rich('emailChangeHint', { 
                     oldEmail: profile?.email || '', 
-                    newEmail: email,
+                    newEmail: pendingEmail,
                     bold: (chunks: React.ReactNode) => <strong>{chunks}</strong>
                   })}
                 </span>
