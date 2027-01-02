@@ -393,8 +393,8 @@ export function MyTasksColumn({ onChanged }: MyTasksColumnProps) {
   };
 
   return (
-    <div className="flex min-w-0 flex-1">
-      <div className="border-border flex h-full w-full min-w-0 flex-col border-r sm:w-[360px] sm:shrink-0">
+    <div className="@container flex min-w-0 flex-1">
+      <div className={cn("border-border flex h-full w-full min-w-0 flex-col border-r sm:w-[360px] sm:shrink-0", openItem?.task.messageId && "hidden @3xl:flex")}>
         <div className="border-border bg-card flex shrink-0 items-center gap-2 border-b px-4 py-3">
           <CheckSquare className="text-muted-foreground h-4 w-4" aria-hidden />
           <span className="font-heading text-foreground text-sm font-medium">

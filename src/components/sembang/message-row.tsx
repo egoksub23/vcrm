@@ -197,7 +197,7 @@ export function MessageRow({
     : (message.author?.fullName ?? t("unknownAuthor"));
 
   return (
-    <div className={cn("group flex gap-2.5 px-3 py-1.5 sm:px-4", isBot ? "bg-muted/30 hover:bg-muted/50" : "hover:bg-muted/30")}>
+    <div className={cn("group relative flex flex-wrap gap-x-2.5 px-3 py-1.5 sm:px-4", isBot ? "bg-muted/30 hover:bg-muted/50" : "hover:bg-muted/30")}>
       <PersonAvatar name={message.author?.fullName} avatarUrl={message.author?.avatarUrl} size="md" className="mt-0.5" />
       <div className="min-w-0 flex-1">
         {message.parentPreview && onOpenParentThread && (
@@ -398,7 +398,9 @@ export function MessageRow({
       </div>
 
       {!isDeleted && !editing && (
-        <div className="flex shrink-0 items-start gap-0.5 self-start">
+        // With a mouse the buttons float over the row while it is pointed at, so they take no width from the text;
+        // on a touch screen there is no pointing, so they sit on their own line under it.
+        <div className="flex basis-full flex-wrap items-start gap-0.5 pl-9 [@media(hover:hover)]:absolute [@media(hover:hover)]:-top-2 [@media(hover:hover)]:right-2 [@media(hover:hover)]:z-10 [@media(hover:hover)]:basis-auto [@media(hover:hover)]:flex-nowrap [@media(hover:hover)]:rounded-lg [@media(hover:hover)]:border [@media(hover:hover)]:border-border [@media(hover:hover)]:bg-card [@media(hover:hover)]:p-0.5 [@media(hover:hover)]:pl-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:shadow-sm [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100 [@media(hover:hover)]:has-[[aria-expanded=true]]:opacity-100">
           {showThread && onReplyInThread && (
             <Button
               variant="ghost"

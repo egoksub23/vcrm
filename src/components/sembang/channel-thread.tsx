@@ -1006,11 +1006,12 @@ export function ChannelThread({ channelId, onBack, onChannelRead, onChannelArchi
   }
 
   return (
-    <div className="flex min-w-0 flex-1 overflow-hidden">
+    // A container, so the thread panel sizes itself on the room there is here, not on the width of the window.
+    <div className="@container flex min-w-0 flex-1 overflow-hidden">
       <div
         className={cn(
           "flex min-w-0 flex-1 flex-col bg-background",
-          threadParentId ? "hidden sm:flex" : "flex",
+          threadParentId ? "hidden @3xl:flex" : "flex",
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-border bg-card px-3 py-3 sm:px-4">
