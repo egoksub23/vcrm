@@ -912,6 +912,8 @@ describe("route handlers use capabilities, not role floors", () => {
         // The Inbox's Back Office link (an address and a switch from the server's settings): menu.inbox is a UI-only menu
         // capability, not a route floor, so nothing to compare against.
         r.key === "account/back-office-link" ||
+        // The ticket form designer (migration 270): new, and it asks for the capability its tables already need (ticket_field_definitions above).
+        r.key === "account/ticket-form" ||
         r.key.startsWith("account/audit") ||
         r.key.startsWith("account/approvals") ||
         r.key.startsWith("integrations/jira") ||

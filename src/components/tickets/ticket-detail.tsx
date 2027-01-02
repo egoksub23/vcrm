@@ -37,6 +37,8 @@ import { useTicketDetail } from "@/hooks/use-ticket-detail";
 import { useTicketJira } from "@/hooks/use-ticket-jira";
 import { errorKeyOf, loose, retrySeconds } from "@/lib/tickets/jira-ui";
 import { useTicketFields } from "@/hooks/use-ticket-fields";
+import { useTicketForm } from "@/hooks/use-ticket-form";
+import { pickLayout } from "@/lib/tickets/form-layout";
 import { useTicketResolutions } from "@/hooks/use-ticket-resolutions";
 import { useTicketKeyPrefix } from "@/hooks/use-ticket-key-prefix";
 import { useTicketLabels } from "@/hooks/use-ticket-labels";
@@ -246,6 +248,7 @@ export function TicketDetail({
   const { keyOf } = useTicketKeyPrefix();
   const { labels: knownLabels } = useTicketLabels();
   const { fields: fieldDefs } = useTicketFields(true);
+  const { layouts } = useTicketForm();
 
   // @team picker and "needs a response" requests (migration 095).
   const tMention = useTranslations("Tickets.detail.mention");
@@ -530,6 +533,7 @@ export function TicketDetail({
               key={ticket.id}
               ticket={ticket}
               defs={fieldDefs}
+              layout={pickLayout(layouts, ticket.category)}
               disabled={!canWork}
               onSave={(next) => detail.update({ custom_fields: next })}
             />

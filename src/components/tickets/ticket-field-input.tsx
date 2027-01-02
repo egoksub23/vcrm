@@ -108,7 +108,7 @@ export function TicketFieldInput({
           disabled={disabled}
         >
           <SelectTrigger id={id} className={cn("w-full bg-muted", invalid && "border-destructive")}>
-            <SelectValue />
+            <SelectValue>{typeof value === "string" && field.options.includes(value) ? value : t("noSelection")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>{t("noSelection")}</SelectItem>
