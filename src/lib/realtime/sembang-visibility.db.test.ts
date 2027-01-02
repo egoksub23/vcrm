@@ -18,8 +18,16 @@ describe.skipIf(!url)("who receives a Sembang change: real database", () => {
   let open: string;
   let secretMessage: string;
 
-  const login = async (name: string) =>
-    (await sql`INSERT INTO auth.users (email, email_confirmed_at) VALUES (${`${name}-${run}@example.invalid`}, now()) RETURNING id`)[0].id as string;
+  // Sign-up is opened inside this transaction only and put back before it commits: other test files
+  // share the database and switch it on and off while this one runs.
+  const login = (name: string) =>
+    sql.begin(async (tx) => {
+      const [before] = await tx`SELECT value FROM platform_settings WHERE key = 'open_signup' FOR UPDATE`;
+      await tx`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`;
+      const [user] = await tx`INSERT INTO auth.users (email, email_confirmed_at) VALUES (${`${name}-${run}@example.invalid`}, now()) RETURNING id`;
+      await tx`UPDATE platform_settings SET value = ${tx.json(before.value)} WHERE key = 'open_signup'`;
+      return user.id as string;
+    });
   const channel = async (name: string, isPrivate: boolean) =>
     (await sql`INSERT INTO sembang_channels (account_id, name, is_private, created_by)
                VALUES (${account}, ${`${name}-${run.slice(0, 8)}`}, ${isPrivate}, ${owner}) RETURNING id`)[0].id as string;
@@ -29,7 +37,6 @@ describe.skipIf(!url)("who receives a Sembang change: real database", () => {
     process.env.DATABASE_SSL = "false";
     vi.spyOn(console, "log").mockImplementation(() => {});
     sql = postgres(url!, { max: 2, ssl: false, onnotice: () => {} });
-    await sql`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`;
     owner = await login("owner");
     [{ account_id: account }] = await sql`SELECT account_id FROM profiles WHERE user_id = ${owner}`;
     member = await login("member");

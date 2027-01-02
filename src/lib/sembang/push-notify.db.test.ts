@@ -23,8 +23,16 @@ describe.skipIf(!url)("Sembang browser alerts: real database", () => {
   let channel: string;
   let name: string;
 
-  const login = async (who: string) =>
-    (await sql`INSERT INTO auth.users (email, email_confirmed_at) VALUES (${`${who}-${run}@example.invalid`}, now()) RETURNING id`)[0].id as string;
+  // Sign-up is opened inside this transaction only and put back before it commits: other test files
+  // share the database and switch it on and off while this one runs.
+  const login = (who: string) =>
+    sql.begin(async (tx) => {
+      const [before] = await tx`SELECT value FROM platform_settings WHERE key = 'open_signup' FOR UPDATE`;
+      await tx`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`;
+      const [user] = await tx`INSERT INTO auth.users (email, email_confirmed_at) VALUES (${`${who}-${run}@example.invalid`}, now()) RETURNING id`;
+      await tx`UPDATE platform_settings SET value = ${tx.json(before.value)} WHERE key = 'open_signup'`;
+      return user.id as string;
+    });
   const endpoint = (who: string) => `https://push.example.invalid/${run}/${who}`;
 
   beforeAll(async () => {
@@ -34,7 +42,6 @@ describe.skipIf(!url)("Sembang browser alerts: real database", () => {
     process.env.VAPID_PRIVATE_KEY = "test-private";
     vi.spyOn(console, "log").mockImplementation(() => {});
     sql = postgres(url!, { max: 2, ssl: false, onnotice: () => {} });
-    await sql`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`;
 
     people.owner = await login("owner");
     [{ account_id: account }] = await sql`SELECT account_id FROM profiles WHERE user_id = ${people.owner}`;

@@ -18,13 +18,23 @@ describe.skipIf(!url)("Sembang incoming webhook: real database", () => {
   let sql: ReturnType<typeof postgres>;
   let channel: string;
 
+  // Sign-up is opened inside this transaction only and put back before it commits: other test files
+  // share the database and switch it on and off while this one runs.
+  const login = (name: string) =>
+    sql.begin(async (tx) => {
+      const [before] = await tx`SELECT value FROM platform_settings WHERE key = 'open_signup' FOR UPDATE`;
+      await tx`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`;
+      const [user] = await tx`INSERT INTO auth.users (email, email_confirmed_at) VALUES (${`${name}-${run}@example.invalid`}, now()) RETURNING id`;
+      await tx`UPDATE platform_settings SET value = ${tx.json(before.value)} WHERE key = 'open_signup'`;
+      return user.id as string;
+    });
+
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.DATABASE_SSL = "false";
     vi.spyOn(console, "log").mockImplementation(() => {});
     sql = postgres(url!, { max: 2, ssl: false, onnotice: () => {} });
-    await sql`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`;
-    const [{ id: owner }] = await sql`INSERT INTO auth.users (email, email_confirmed_at) VALUES (${`hook-${run}@example.invalid`}, now()) RETURNING id`;
+    const owner = await login("hook");
     const [{ account_id }] = await sql`SELECT account_id FROM profiles WHERE user_id = ${owner}`;
     [{ id: channel }] = await sql`INSERT INTO sembang_channels (account_id, name, is_private, created_by)
                                   VALUES (${account_id}, ${`hook-${run.slice(0, 8)}`}, true, ${owner}) RETURNING id`;
