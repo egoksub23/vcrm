@@ -1,19 +1,19 @@
-// Sends Web Push notifications to Sembang channel members after a message is posted.
+// Sends Web Push alerts to a Sembang channel's members after a message is posted.
 //
-// - Queries sembang_push_subscriptions for all subscribers in the account
-//   who are members of the channel (channel_members CTE), excluding the sender.
-// - Sends a push to each subscription using VAPID; expired/unsubscribed
-//   endpoints (410 Gone) are removed automatically.
+// A person is alerted when they are a member, have not muted the channel, can
+// still read it (the same row rules as the live feed), and have turned alerts on
+// in at least one browser. Expired subscriptions (404/410) are removed.
 //
 // VAPID keys are set via VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY env vars.
 // Generate with: npx web-push generate-vapid-keys
 // VAPID_SUBJECT should be a mailto: or https: contact URL.
 //
-// Called fire-and-forget inside an after() block from the messages POST route,
-// so errors are logged and never surface to the sender.
+// Called fire-and-forget inside an after() block, so errors are logged and never
+// surface to the sender.
 
 import * as webpush from 'web-push'
 import { createAdminPgDb } from '@/lib/postgres/db'
+import { sembangReader } from '@/lib/realtime/sembang-visibility'
 
 const vapidPublicKey  = process.env.VAPID_PUBLIC_KEY  ?? process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
@@ -38,7 +38,10 @@ interface SendOptions {
   channelId: string
   messageId: string
   messageBody: string
-  senderId: string
+  /** Null for a post with no person behind it (webhook, agent, AI reply). */
+  senderId: string | null
+  /** Shown when there is no sender profile to read the name from. */
+  senderName?: string
 }
 
 export async function sendSembangPushNotifications(opts: SendOptions): Promise<void> {
@@ -47,39 +50,54 @@ export async function sendSembangPushNotifications(opts: SendOptions): Promise<v
   const { accountId, channelId, messageBody, senderId } = opts
   const db = createAdminPgDb()
 
-  // Fetch subscriptions for account members who are in this channel but are
-  // NOT the sender. We join through sembang_members to avoid notifying
-  // people who have been removed from the channel.
+  const { data: members, error: membersError } = await db
+    .from('sembang_channel_members')
+    .select('user_id')
+    .eq('channel_id', channelId)
+    .eq('account_id', accountId)
+    .eq('muted', false)
+  if (membersError) {
+    console.error('[sembang-push] members', membersError)
+    return
+  }
+  const memberIds = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id).filter((id) => id !== senderId)
+  if (!memberIds.length) return
+
   const { data: subs, error } = await db
     .from('sembang_push_subscriptions')
     .select('id, user_id, endpoint, p256dh, auth_key')
     .eq('account_id', accountId)
-    .neq('user_id', senderId)
-    // We can't do a cross-table join through the PostgREST-removed layer,
-    // but the channel membership check happens implicitly: only members
-    // subscribe and RLS ensures that. For a stricter filter we query
-    // channel_members first and filter by user_ids.
-    .limit(500) as { data: PushRow[] | null; error: unknown }
+    .in('user_id', memberIds) as { data: PushRow[] | null; error: unknown }
+  if (error) {
+    console.error('[sembang-push] subscriptions', error)
+    return
+  }
+  if (!subs?.length) return
 
-  if (error || !subs?.length) return
-
-  // Narrow to channel members
-  const { data: members } = await db
-    .from('sembang_members')
-    .select('user_id')
-    .eq('channel_id', channelId)
-    .eq('account_id', accountId)
-
-  const memberIds = new Set((members ?? []).map((m: { user_id: string }) => m.user_id))
-  const targets = subs.filter((s) => memberIds.has(s.user_id))
+  // A membership row can outlive access (left the workspace, Sembang switched off).
+  const allowed = new Set<string>()
+  for (const userId of new Set(subs.map((s) => s.user_id))) {
+    if (await sembangReader(userId).canReadChannel(channelId)) allowed.add(userId)
+  }
+  const targets = subs.filter((s) => allowed.has(s.user_id))
   if (!targets.length) return
 
-  // Truncate body for the notification badge
-  const bodyPreview = messageBody.slice(0, 160)
+  const { data: channel } = await db.from('sembang_channels').select('name, is_dm').eq('id', channelId).eq('account_id', accountId).maybeSingle()
+  let senderName = opts.senderName
+  if (senderId) {
+    const { data: profile } = await db.from('profiles').select('full_name').eq('user_id', senderId).eq('account_id', accountId).maybeSingle()
+    senderName = (profile?.full_name as string | undefined) || senderName
+  }
+  // A direct message is named after the person; a channel after itself.
+  const title = channel?.is_dm || !channel?.name
+    ? senderName || 'Sembang'
+    : [`#${channel.name}`, senderName].filter(Boolean).join(' · ')
+
   const payload = JSON.stringify({
-    title: 'New message',
-    body: bodyPreview,
-    url: `/m/sembang?c=${opts.channelId}`,
+    title,
+    body: messageBody.slice(0, 160) || '📎',
+    url: `/sembang?c=${channelId}`,
+    channelId,
     messageId: opts.messageId,
   })
 

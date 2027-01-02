@@ -15,7 +15,7 @@
 // ============================================================
 import { NextResponse } from 'next/server'
 
-import { requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { loadCapabilities, requireCapability, toErrorResponse } from '@/lib/auth/account'
 import type { SembangMember, SembangMemberRole } from '@/types'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -36,12 +36,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     }
 
     const userIds = (memberRows ?? []) .map((m: any) => m.user_id)
-    const profileByUser = new Map<string, { full_name: string | null; avatar_url: string | null }>()
+    const profileByUser = new Map<string, { full_name: string | null; avatar_url: string | null; email: string | null }>()
+    // Same rule as /api/account/profiles: emails go to people who may see the team list.
+    const seesOthers = (await loadCapabilities(ctx)).has('members.view')
 
     if (userIds.length > 0) {
       const { data: profileRows } = await ctx.supabase
         .from('profiles')
-        .select('user_id, full_name, avatar_url')
+        .select('user_id, full_name, avatar_url, email')
         .in('user_id', userIds)
       for (const p of profileRows ?? []) profileByUser.set(p.user_id, p)
     }
@@ -55,6 +57,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         lastReadAt: m.last_read_at,
         fullName: profile?.full_name ?? '',
         avatarUrl: profile?.avatar_url ?? null,
+        email: seesOthers || m.user_id === ctx.userId ? (profile?.email ?? null) : null,
       }
     })
 

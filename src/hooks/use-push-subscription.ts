@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type PushState = "unsupported" | "prompt" | "granted" | "denied" | "loading";
+export type PushState = "unsupported" | "prompt" | "granted" | "denied" | "loading";
 
 interface UsePushSubscriptionResult {
   pushState: PushState;
-  subscribe: () => Promise<void>;
+  /** Resolves to where it ended up: "granted" only if the server saved it too. */
+  subscribe: () => Promise<PushState>;
   unsubscribe: () => Promise<void>;
 }
 
@@ -48,6 +49,7 @@ export function usePushSubscription(): UsePushSubscriptionResult {
         const existing = await reg.pushManager.getSubscription();
         if (existing) {
           setPushState("granted");
+          // Also hands this browser over to whoever is signed in now.
           if (!registeredRef.current) {
             registeredRef.current = true;
             await ensureServerSubscription(existing);
@@ -64,14 +66,18 @@ export function usePushSubscription(): UsePushSubscriptionResult {
   }, []);
 
   const subscribe = useCallback(async () => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return "unsupported";
     setPushState("loading");
+    const finish = (state: PushState) => {
+      setPushState(state);
+      return state;
+    };
     try {
       // Fetch the VAPID public key
       const keyRes = await fetch("/api/sembang/push/key");
-      if (!keyRes.ok) { setPushState("prompt"); return; }
+      if (!keyRes.ok) return finish("prompt");
       const { publicKey } = (await keyRes.json()) as { publicKey?: string };
-      if (!publicKey) { setPushState("prompt"); return; }
+      if (!publicKey) return finish("prompt");
 
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({
@@ -79,27 +85,17 @@ export function usePushSubscription(): UsePushSubscriptionResult {
         applicationServerKey: urlBase64ToUint8Array(publicKey) as unknown as ArrayBuffer,
       });
 
-      await ensureServerSubscription(sub);
-      setPushState("granted");
+      return finish((await ensureServerSubscription(sub)) ? "granted" : "prompt");
     } catch {
       // User dismissed or push failed
-      setPushState(Notification.permission === "denied" ? "denied" : "prompt");
+      return finish(Notification.permission === "denied" ? "denied" : "prompt");
     }
   }, []);
 
   const unsubscribe = useCallback(async () => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
     try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-      const sub = await reg?.pushManager.getSubscription();
-      if (!sub) { setPushState("prompt"); return; }
-
-      await fetch("/api/sembang/push/subscribe", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: sub.endpoint }),
-      });
-      await sub.unsubscribe();
+      await dropPushSubscription();
       setPushState("prompt");
       registeredRef.current = false;
     } catch { /* ignore */ }
@@ -108,15 +104,31 @@ export function usePushSubscription(): UsePushSubscriptionResult {
   return { pushState, subscribe, unsubscribe };
 }
 
-async function ensureServerSubscription(sub: PushSubscription): Promise<void> {
+/** Stops alerts to this browser. Also run at sign-out, so the next person never gets these. */
+export async function dropPushSubscription(): Promise<void> {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  const sub = await reg?.pushManager?.getSubscription();
+  if (!sub) return;
+
+  await fetch("/api/sembang/push/subscribe", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  }).catch(() => {});
+  await sub.unsubscribe();
+}
+
+async function ensureServerSubscription(sub: PushSubscription): Promise<boolean> {
   const json = sub.toJSON();
   const p256dh = json.keys?.p256dh;
   const auth   = json.keys?.auth;
-  if (!p256dh || !auth) return;
+  if (!p256dh || !auth) return false;
 
-  await fetch("/api/sembang/push/subscribe", {
+  const res = await fetch("/api/sembang/push/subscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ endpoint: sub.endpoint, p256dh, auth }),
-  }).catch(() => {});
+  }).catch(() => null);
+  return !!res?.ok;
 }

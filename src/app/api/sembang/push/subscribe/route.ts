@@ -7,6 +7,7 @@
 // Multi-tenancy: account_id comes from ctx.accountId, enforced by RLS.
 import { NextResponse } from 'next/server'
 import { requireCapability, toErrorResponse } from '@/lib/auth/account'
+import { createAdminPgDb } from '@/lib/postgres/db'
 
 interface SubscribeBody {
   endpoint?: unknown;
@@ -42,6 +43,15 @@ export async function POST(request: Request) {
       console.error('[POST /api/sembang/push/subscribe]', error.message)
       return NextResponse.json({ error: 'Failed to save subscription' }, { status: 500 })
     }
+
+    // One browser, one person: an endpoint saved for someone else (a shared computer) stops here.
+    // Holding the endpoint is proof of holding that browser, so this crosses users and workspaces.
+    const { error: takeoverError } = await createAdminPgDb()
+      .from('sembang_push_subscriptions')
+      .delete()
+      .eq('endpoint', endpoint)
+      .neq('user_id', ctx.userId)
+    if (takeoverError) console.error('[POST /api/sembang/push/subscribe] takeover', takeoverError.message)
 
     return NextResponse.json({ ok: true })
   } catch (err) {

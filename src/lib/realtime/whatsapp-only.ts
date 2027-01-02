@@ -3,6 +3,7 @@
 //
 // The database publishes every change in a workspace on one channel, outside the row rules, so this repeats the Inbox rule on the way out:
 // WhatsApp conversations and messages, and nothing about any other table. Screens that list something else still load; they just do not refresh live.
+// Sembang is the exception: it is internal chat, not a customer channel, and the feed checks it per person (sembang-visibility.ts).
 // ============================================================
 
 export interface ChangePayload {

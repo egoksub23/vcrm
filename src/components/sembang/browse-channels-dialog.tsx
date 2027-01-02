@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -65,10 +65,21 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
   // Same shape as channel-thread.tsx's `handleJoin` — the route can return
   // 200 OR 207 (partial), both `res.ok`, so success must be read from
   // `added`, not the HTTP status alone.
-  const handleJoin = async (channelId: string) => {
+  const handleJoin = async ({ id: channelId, isPrivate }: SembangBrowseChannel) => {
     if (!user?.id || joiningId) return;
     setJoiningId(channelId);
+    const done = () => {
+      setChannels((prev) => (prev ?? []).filter((c) => c.id !== channelId));
+      onJoined(channelId);
+    };
     try {
+      // Only admins are shown private channels, and they join through their own route.
+      if (isPrivate) {
+        const joined = await fetch(`/api/sembang/channels/${channelId}/join`, { method: "POST" });
+        if (joined.ok) done();
+        else toast.error(t("joinFailed"));
+        return;
+      }
       const res = await fetch(`/api/sembang/channels/${channelId}/members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -83,8 +94,7 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
         toast.error(data.failed?.[0]?.error || data.error || t("joinFailed"));
         return;
       }
-      setChannels((prev) => (prev ?? []).filter((c) => c.id !== channelId));
-      onJoined(channelId);
+      done();
     } catch {
       toast.error(t("joinFailed"));
     } finally {
@@ -97,7 +107,9 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogDescription>
+            {channels?.some((c) => c.isPrivate) ? t("descriptionAdmin") : t("description")}
+          </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="h-72 rounded-lg border border-border">
@@ -114,15 +126,23 @@ export function BrowseChannelsDialog({ open, onOpenChange, onJoined }: BrowseCha
               channels.map((c) => (
                 <div key={c.id} className="flex items-center gap-2 rounded-md px-2 py-1.5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-foreground">#{c.name}</p>
+                    <p className="flex items-center gap-1 text-sm text-foreground">
+                      {c.isPrivate ? <Lock className="h-3 w-3 shrink-0" aria-hidden /> : "#"}
+                      <span className="truncate">{c.name}</span>
+                    </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {c.topic || t("noTopic")} · {t("memberCount", { count: c.memberCount })}
                     </p>
+                    {c.members && c.members.length > 0 && (
+                      <p className="text-xs break-words text-muted-foreground">
+                        {c.members.map((m) => (m.email && m.email !== m.name ? `${m.name} (${m.email})` : m.name)).join(", ")}
+                      </p>
+                    )}
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleJoin(c.id)}
+                    onClick={() => handleJoin(c)}
                     disabled={joiningId === c.id}
                     className="shrink-0"
                   >

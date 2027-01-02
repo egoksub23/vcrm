@@ -13,6 +13,7 @@ import { useSignedMediaUrl } from "@/hooks/use-signed-media-url";
 import { useMyTicketMentions } from "@/hooks/use-my-ticket-mentions";
 import { TicketsWaitingBadge } from "@/components/tickets/tickets-waiting-badge";
 import { AwaitingBadge } from "@/components/sign/awaiting-badge";
+import { useSembangUnread } from "@/hooks/use-sembang-unread";
 import { ComplianceWaitingBadge } from "@/components/compliance/waiting-badge";
 import { useComplianceWaiting } from "@/hooks/use-compliance-waiting";
 import { useAwaitingSignature } from "@/hooks/use-sign-shortcuts";
@@ -138,6 +139,8 @@ export function Sidebar({
   const canOpenSettings = !capabilitiesLoading && hasCap("menu.settings");
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
+  // Nothing is fetched for a role without Sembang.
+  const sembangUnread = useSembangUnread(!capabilitiesLoading && hasCap("menu.sembang"));
   // Proposals waiting for a decision (0 unless the person can review them).
   const { count: pendingApprovals } = useApprovalsCount();
   // Tickets where someone asked this person for a response and it is still open
@@ -414,6 +417,14 @@ export function Sidebar({
                     <item.icon className="h-4 w-4 shrink-0" />
                     {expanded && (
                       <span className="flex-1">{t(item.labelKey as string)}</span>
+                    )}
+                    {item.href === "/sembang" && sembangUnread > 0 && (
+                      <span
+                        aria-label={t("unreadSembang", { count: sembangUnread })}
+                        className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                      >
+                        {badgeLabel(sembangUnread)}
+                      </span>
                     )}
                     {item.href === "/sign" && signAwaiting > 0 && <AwaitingBadge count={signAwaiting} />}
                     {item.href === "/compliance" && complianceWaiting > 0 && <ComplianceWaitingBadge count={complianceWaiting} />}

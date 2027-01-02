@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   listened: [] as string[],
   handlers: new Map<string, (payload: string) => void>(),
   end: vi.fn(async () => {}),
+  // "user-1 sembang_channels c-open": what the row rules let each person read.
+  readable: new Set<string>(),
 }));
 
 vi.mock("@/auth", () => ({ auth: async () => h.session }));
@@ -19,6 +21,17 @@ vi.mock("@/lib/postgres/db", () => ({
       text.join("").includes("public.conversations")
         ? userId === "wa" ? [{}] : []
         : h.profiles[userId] ? [{ account_id: h.profiles[userId], sees_all_channels: h.seesAll }] : [],
+  }),
+  createPgDb: (userId: string) => ({
+    // Migration 272: seeing that a channel exists is not reading it.
+    rpc: async (_fn: string, args: { p_channel_id: string }) => ({ data: h.readable.has(`${userId} content ${args.p_channel_id}`) }),
+    from: (table: string) => ({
+      select: () => ({
+        eq: (_column: string, id: string) => ({
+          maybeSingle: async () => ({ data: h.readable.has(`${userId} ${table} ${id}`) ? { id } : null }),
+        }),
+      }),
+    }),
   }),
 }));
 vi.mock("postgres", () => ({
@@ -45,6 +58,7 @@ beforeEach(() => {
   h.profiles = { "user-1": "acct-1", "user-2": "acct-2" };
   h.listened = [];
   h.handlers.clear();
+  h.readable.clear();
   h.end.mockClear();
   vi.stubEnv("DATABASE_URL", "postgres://localhost/test");
 });
@@ -102,6 +116,52 @@ describe("GET /api/realtime", () => {
     own(JSON.stringify({ table: "notifications", new: { conversation_id: "wa", body: "first" } }));
     // the first thing to arrive is the first thing allowed
     expect(await read()).toContain("first");
+    close();
+  });
+
+  it.each([true, false])("sends Sembang changes only to people who can read them (sees all channels: %s)", async (seesAll) => {
+    h.session = { user: { id: "user-1" } };
+    h.seesAll = seesAll;
+    h.readable.add("user-1 sembang_channels c-mine");
+    h.readable.add("user-1 sembang_messages m-mine");
+    h.readable.add("user-1 content c-mine");
+    // An admin who has not joined: the channel is visible to them, what is said in it is not.
+    h.readable.add("user-1 sembang_channels c-unjoined");
+    const { response, close } = await open();
+    await vi.waitFor(() => expect(h.listened).toHaveLength(2));
+    const reader = response.body!.getReader();
+    const read = async () => new TextDecoder().decode((await reader.read()).value);
+    expect(await read()).toContain("event: connected");
+    const account = h.handlers.get("halo_acct_acct-1")!;
+    const change = (table: string, row: Record<string, unknown>, eventType = "INSERT") =>
+      JSON.stringify({ table, eventType, new: eventType === "DELETE" ? null : row, old: eventType === "DELETE" ? row : null });
+
+    const hidden = [
+      change("sembang_messages", { id: "m-1", channel_id: "c-other", body: "secret" }),
+      change("sembang_messages", { id: "m-other" }), // too long to publish: ids only
+      change("sembang_channels", { id: "c-other", name: "secret" }),
+      change("sembang_channel_members", { channel_id: "c-other", user_id: "user-9" }),
+      change("sembang_pins", { channel_id: "c-other", message_id: "m-other" }),
+      change("sembang_tasks", { id: "t-1", channel_id: "c-other", title: "secret" }),
+      change("sembang_reactions", { message_id: "m-other", emoji: "x" }),
+      change("sembang_link_previews", { message_id: "m-other", title: "secret" }),
+      // Other people's browser keys, even their own channel's: no screen listens for these.
+      change("sembang_push_subscriptions", { id: "p-1", user_id: "user-9", endpoint: "secret" }),
+      change("sembang_messages", { id: "m-3", channel_id: "c-unjoined", body: "secret" }),
+      change("sembang_pins", { channel_id: "c-unjoined", message_id: "m-other" }),
+      change("sembang_tasks", { id: "t-2", channel_id: "c-unjoined", title: "secret" }),
+    ];
+    const shown = [
+      change("sembang_messages", { id: "m-2", channel_id: "c-mine", body: "hello" }),
+      change("sembang_messages", { id: "m-mine" }),
+      change("sembang_reactions", { message_id: "m-mine", emoji: "x" }, "DELETE"),
+      change("sembang_pins", { channel_id: "c-mine", message_id: "m-mine" }),
+      change("sembang_channels", { id: "c-mine" }, "UPDATE"),
+      // Removed from a channel they can no longer read: their own row still arrives.
+      change("sembang_channel_members", { channel_id: "c-gone", user_id: "user-1" }, "DELETE"),
+    ];
+    for (const payload of [...hidden, ...shown]) account(payload);
+    for (const payload of shown) expect(await read()).toBe(`data: ${payload}\n\n`);
     close();
   });
 });

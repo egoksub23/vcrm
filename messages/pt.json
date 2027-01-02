@@ -36,6 +36,7 @@
     "beta": "Beta",
     "unreadConversations": "{count} {count, plural, =1 {conversa não lida} other {conversas não lidas}}",
     "unreadNotifications": "{count} {count, plural, =1 {notificação não lida} other {notificações não lidas}}",
+    "unreadSembang": "{count} {count, plural, =1 {mensagem não lida} other {mensagens não lidas}} no Sembang",
     "roleOwner": "Proprietário",
     "roleAdmin": "Administrador",
     "roleAgent": "Agente",
@@ -3567,6 +3568,39 @@
     "selectPrompt": "Selecione um comentário para ver a publicação, a conversa e responder."
   },
   "Sembang": {
+    "visibility": {
+      "private": "Privado",
+      "public": "Público",
+      "title": "Quem pode ver este canal",
+      "privateExplain": "Apenas os membros podem ver este canal e as suas mensagens.",
+      "publicExplain": "Qualquer pessoa com Sembang neste espaço de trabalho pode encontrar, ler e entrar neste canal.",
+      "makePublic": "Tornar público",
+      "makePrivate": "Tornar privado",
+      "confirmPublic": "Qualquer pessoa com Sembang poderá ler todo o histórico, incluindo as mensagens enviadas enquanto era privado. Os agentes de IA deixam de funcionar aqui até voltar a ser privado.",
+      "confirmPrivate": "Quem não for membro deixará de ver este canal e as suas mensagens. Os membros atuais permanecem.",
+      "whoCanChange": "Um moderador ou administrador pode alterar isto.",
+      "cancel": "Cancelar",
+      "failed": "Não foi possível alterar. Tente novamente.",
+      "badgeAriaLabel": "Canal {visibility}. Ver detalhes"
+    },
+    "alerts": {
+      "enable": "Ativar alertas",
+      "disable": "Desativar os alertas de mensagens neste navegador",
+      "on": "Alertas ativos",
+      "turnedOn": "Este navegador vai avisá-lo de novas mensagens.",
+      "turnedOff": "Os alertas estão desativados neste navegador.",
+      "blocked": "O seu navegador está a bloquear os alertas deste site. Permita as notificações no ícone junto à barra de endereço e tente novamente.",
+      "failed": "Os alertas não foram ativados. Tente novamente."
+    },
+    "membersPanel": {
+      "memberActions": "Opções de {name}",
+      "makeModerator": "Tornar moderador",
+      "removeModerator": "Remover como moderador",
+      "removeFromChannel": "Remover do canal",
+      "moderatorsHint": "Os moderadores podem adicionar e remover pessoas, escolher outros moderadores e arquivar o canal.",
+      "roleFailed": "Não foi possível alterar a função. Tente novamente.",
+      "lastModerator": "Um canal precisa de pelo menos um moderador. Primeiro torne outra pessoa moderadora."
+    },
     "thread": {
       "savedOffline": "Você está offline — a mensagem foi salva e será enviada quando você se reconectar.",
       "offlineFlushed": "{count, plural, =1 {1 mensagem em fila enviada} other {# mensagens em fila enviadas}}",
@@ -3596,6 +3630,7 @@
       "copy": "Copiar",
       "copied": "Copiado",
       "copyFailed": "Não foi possível copiar. Selecione o texto.",
+      "mentionHint": "Escreva @ e o nome de um agente numa mensagem para enviar uma notificação ao proprietário.",
       "keyWarning": "Mostrada apenas uma vez. Entregue-a somente ao seu próprio agente e nunca a publique num chat. Expira em 90 dias.",
       "connectTitle": "Conecte o seu agente",
       "download": "Baixar a extensão do Claude Desktop",

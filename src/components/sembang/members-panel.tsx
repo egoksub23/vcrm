@@ -2,10 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Crown, Loader2, Plus, UserMinus } from "lucide-react";
+import { Crown, Loader2, MoreHorizontal, Plus, Shield, ShieldOff, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PersonAvatar } from "@/components/tickets/ticket-visuals";
 import { PresenceDot } from "@/components/presence/presence-dot";
@@ -23,6 +29,8 @@ interface MembersPanelProps {
   canManage: boolean;
   members: SembangMember[] | null;
   onMembersChange: (members: SembangMember[]) => void;
+  /** The signed-in person changed their own role here. */
+  onMyRoleChange: (role: SembangMember["role"]) => void;
 }
 
 export function MembersPanel({
@@ -33,6 +41,7 @@ export function MembersPanel({
   canManage,
   members,
   onMembersChange,
+  onMyRoleChange,
 }: MembersPanelProps) {
   const t = useTranslations("Sembang.membersPanel");
   const { user } = useAuth();
@@ -134,6 +143,28 @@ export function MembersPanel({
     }
   };
 
+  const handleRole = async (userId: string, role: SembangMember["role"]) => {
+    if (removingId) return;
+    setRemovingId(userId);
+    try {
+      const res = await fetch(`/api/sembang/channels/${channelId}/members/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      if (!res.ok) {
+        toast.error(res.status === 409 ? t("lastModerator") : t("roleFailed"));
+        return;
+      }
+      onMembersChange((members ?? []).map((m) => (m.userId === userId ? { ...m, role } : m)));
+      if (userId === user?.id) onMyRoleChange(role);
+    } catch {
+      toast.error(t("roleFailed"));
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
   const renderRow = (m: SembangMember) => {
     const isYou = m.userId === user?.id;
     const row = getRow(m.userId);
@@ -152,21 +183,42 @@ export function MembersPanel({
             {m.fullName}
             {isYou && <span className="ml-1 text-xs text-muted-foreground">{t("youTag")}</span>}
           </p>
+          {m.email && <p className="truncate text-xs text-muted-foreground">{m.email}</p>}
         </div>
-        {canManage && !isYou && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("removeAriaLabel", { name: m.fullName })}
-            onClick={() => handleRemove(m.userId)}
-            disabled={removingId === m.userId}
-          >
-            {removingId === m.userId ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <UserMinus className="h-3.5 w-3.5" />
-            )}
-          </Button>
+        {canManage && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t("memberActions", { name: m.fullName })}
+              title={t("memberActions", { name: m.fullName })}
+              disabled={removingId === m.userId}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              {removingId === m.userId ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <MoreHorizontal className="h-4 w-4" />
+              )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 border-border bg-popover">
+              {m.role === "moderator" ? (
+                <DropdownMenuItem onClick={() => handleRole(m.userId, "member")}>
+                  <ShieldOff className="h-3.5 w-3.5" />
+                  {t("removeModerator")}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => handleRole(m.userId, "moderator")}>
+                  <Shield className="h-3.5 w-3.5" />
+                  {t("makeModerator")}
+                </DropdownMenuItem>
+              )}
+              {!isYou && (
+                <DropdownMenuItem variant="destructive" onClick={() => handleRemove(m.userId)}>
+                  <UserMinus className="h-3.5 w-3.5" />
+                  {t("removeFromChannel")}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
     );
@@ -210,6 +262,7 @@ export function MembersPanel({
 
           {canManage && (
             <div className="border-t border-border pt-3">
+              <p className="mb-2 text-xs text-muted-foreground">{t("moderatorsHint")}</p>
               {!adding ? (
                 <Button variant="outline" size="sm" onClick={() => setAdding(true)} className="w-full">
                   <Plus className="h-4 w-4" />
@@ -230,7 +283,10 @@ export function MembersPanel({
                             checked={addSelection.has(m.user_id)}
                             onCheckedChange={() => toggleAddSelection(m.user_id)}
                           />
-                          <span className="truncate text-foreground">{m.full_name}</span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-foreground">{m.full_name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{m.email}</span>
+                          </span>
                         </label>
                       ))
                     )}

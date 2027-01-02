@@ -58,6 +58,7 @@
     "beta": "测试版",
     "unreadConversations": "{count} 个未读{count, plural, =1 {对话} other {对话}}",
     "unreadNotifications": "{count} 条未读{count, plural, =1 {通知} other {通知}}",
+    "unreadSembang": "Sembang 中有 {count} 条未读消息",
     "ticketsWaiting": "{count, plural, =1 {1 个工单正在} other {# 个工单正在}}等待你的回复",
     "roleOwner": "所有者",
     "roleAdmin": "管理员",
@@ -7177,6 +7178,30 @@
     }
   },
   "Sembang": {
+    "visibility": {
+      "private": "私密",
+      "public": "公开",
+      "title": "谁可以查看此频道",
+      "privateExplain": "只有成员可以查看此频道及其消息。",
+      "publicExplain": "此工作区中所有可使用 Sembang 的人都能找到、阅读并加入此频道。",
+      "makePublic": "设为公开",
+      "makePrivate": "设为私密",
+      "confirmPublic": "所有可使用 Sembang 的人都将能阅读全部历史记录，包括私密期间发送的消息。在重新设为私密之前，AI 代理将在此停止工作。",
+      "confirmPrivate": "非成员将无法再查看此频道及其消息。现有成员保留。",
+      "whoCanChange": "版主或管理员可以更改此设置。",
+      "cancel": "取消",
+      "failed": "无法更改，请重试。",
+      "badgeAriaLabel": "{visibility}频道，查看详情"
+    },
+    "alerts": {
+      "enable": "开启提醒",
+      "disable": "关闭此浏览器的消息提醒",
+      "on": "提醒已开启",
+      "turnedOn": "此浏览器将在有新消息时提醒您。",
+      "turnedOff": "此浏览器的提醒已关闭。",
+      "blocked": "您的浏览器阻止了本网站的提醒。请在地址栏旁的图标中允许通知，然后重试。",
+      "failed": "提醒未开启，请重试。"
+    },
     "page": {
       "emptyTitle": "尚无频道",
       "emptyHintCreate": "创建一个即可开始。",
@@ -7312,8 +7337,6 @@
       "unmuteChannel": "取消静音",
       "muteFailed": "无法静音频道，请重试。",
       "unmuteFailed": "无法取消静音，请重试。",
-      "pushEnable": "启用推送通知",
-      "pushDisable": "关闭推送通知",
       "savedOffline": "您处于离线状态——消息已保存，重新连接后将自动发送。",
       "offlineFlushed": "{count, plural, =1 {已发送 1 条排队消息} other {已发送 # 条排队消息}}",
       "outboxWaiting": "等待发送",
@@ -7386,7 +7409,14 @@
       "addFailed": "无法添加成员，请重试。",
       "removeFailed": "无法移除成员，请重试。",
       "privateAddCaption": "只有版主和管理员可以向此私密频道添加成员。",
-      "addPartialFailed": "{count, plural, =1 {其中 1 人无法添加，请重试。} other {其中 # 人无法添加，请重试。}}"
+      "addPartialFailed": "{count, plural, =1 {其中 1 人无法添加，请重试。} other {其中 # 人无法添加，请重试。}}",
+      "memberActions": "{name} 的选项",
+      "makeModerator": "设为版主",
+      "removeModerator": "取消版主",
+      "removeFromChannel": "移出频道",
+      "moderatorsHint": "版主可以添加和移除成员、指定其他版主以及归档频道。",
+      "roleFailed": "无法更改其角色，请重试。",
+      "lastModerator": "频道至少需要一位版主。请先将其他人设为版主。"
     },
     "threadPanel": {
       "title": "讨论串",
@@ -7572,6 +7602,7 @@
       "empty": "目前还没有人有访问权限。"
     },
     "browseChannelsDialog": {
+      "descriptionAdmin": "尚未加入的频道。作为管理员，您还能看到私有频道及其成员；加入后，频道内会发出提示。",
       "title": "浏览频道",
       "description": "您尚未加入的公开频道。",
       "loadFailed": "无法加载频道。",
@@ -7618,6 +7649,7 @@
       "copy": "复制",
       "copied": "已复制",
       "copyFailed": "无法复制，请手动选中文字。",
+      "mentionHint": "在消息中输入 @ 加智能体名称，即可通知其所有者。",
       "keyWarning": "仅显示一次。只交给你自己的代理，切勿发到任何聊天中。90 天后过期。",
       "connectTitle": "连接你的代理",
       "download": "下载 Claude Desktop 扩展",

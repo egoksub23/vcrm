@@ -1,7 +1,8 @@
 import { auth } from "@/auth";
 import { createAdminPgDb } from "@/lib/postgres/db";
 import postgres from "postgres";
-import { whatsappOnlyMayReceive } from "@/lib/realtime/whatsapp-only";
+import { whatsappOnlyMayReceive, type ChangePayload } from "@/lib/realtime/whatsapp-only";
+import { isSembangChange, sembangChangeMayReach, sembangReader } from "@/lib/realtime/sembang-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,26 @@ export async function GET(request: Request) {
         }
       };
 
+      // One at a time, so that a message still arrives before the reaction or edit that follows it.
+      let sembangQueue: Promise<void> = Promise.resolve();
+      const reader = sembangReader(userId);
+      const passSembang = (change: ChangePayload, payload: string) => {
+        sembangQueue = sembangQueue
+          .then(async () => {
+            if (!closed && (await sembangChangeMayReach(change, userId, reader))) send(`data: ${payload}\n\n`);
+          })
+          .catch((err) => console.error("[realtime] Sembang visibility check failed:", err));
+      };
+
       const pass = (payload: string) => {
+        let change: ChangePayload;
+        try {
+          change = JSON.parse(payload) as ChangePayload;
+        } catch {
+          return;
+        }
+        // Sembang has private channels and direct messages, so it is checked per person whatever their role.
+        if (isSembangChange(change)) return passSembang(change, payload);
         if (!whatsappOnly) return send(`data: ${payload}\n\n`);
         void whatsappOnlyMayReceive(payload, isWhatsapp).then((ok) => {
           if (ok) send(`data: ${payload}\n\n`);

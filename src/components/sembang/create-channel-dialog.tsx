@@ -246,7 +246,10 @@ export function CreateChannelDialog({ open, onOpenChange, onCreated }: CreateCha
                           checked={inviteIds.has(m.user_id)}
                           onCheckedChange={() => toggleInvite(m.user_id)}
                         />
-                        <span className="truncate text-foreground">{m.full_name}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-foreground">{m.full_name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{m.email}</span>
+                        </span>
                       </label>
                     ))
                   )}

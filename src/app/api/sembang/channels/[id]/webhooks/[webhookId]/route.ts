@@ -9,7 +9,7 @@ type Params = { id: string; webhookId: string }
 async function requireModerator(ctx: Awaited<ReturnType<typeof requireCapability>>, channelId: string) {
   if (hasMinRole(ctx.role ?? 'viewer', 'admin')) return true
   const { data: member } = await ctx.supabase
-    .from('sembang_members')
+    .from('sembang_channel_members')
     .select('role')
     .eq('channel_id', channelId)
     .eq('user_id', ctx.userId)

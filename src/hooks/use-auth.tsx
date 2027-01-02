@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useSession, signOut as nextAuthSignOut } from "next-auth/react";
+import { dropPushSubscription } from "@/hooks/use-push-subscription";
 
 /** Minimal user object — replaces @supabase/supabase-js's User. */
 interface AuthUser {
@@ -495,6 +496,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId, userLoading, fetchProfile, resetCapabilities]);
 
   const signOut = useCallback(async () => {
+    // While still signed in; never let it hold up signing out.
+    await Promise.race([
+      dropPushSubscription().catch(() => {}),
+      new Promise((done) => setTimeout(done, 3000)),
+    ]);
     await nextAuthSignOut({ redirect: false });
     window.location.href = "/login";
   }, []);

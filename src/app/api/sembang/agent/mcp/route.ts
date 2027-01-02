@@ -5,7 +5,8 @@
 // in `Authorization: Bearer halo_agent_…` is the whole identity: nothing in
 // the request can name another channel. No cookies are read.
 
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
+import { sendSembangPushNotifications } from '@/lib/sembang/push-notify'
 
 import { clientIp } from '@/lib/net/client-ip'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rate-limit'
@@ -135,6 +136,20 @@ async function postTool(id: Id, session: AgentSession, keyHash: string, args: Re
       true,
     )
   }
+  after(async () => {
+    try {
+      await sendSembangPushNotifications({
+        accountId: session.accountId,
+        channelId: session.channelId,
+        messageId: `agent-${crypto.randomUUID()}`,
+        messageBody: text,
+        senderId: null,
+        senderName: session.agentName,
+      })
+    } catch (e) {
+      console.error('[sembang-push]', e)
+    }
+  })
   return toolText(id, 'Posted. To wait for a reply, call read_messages with wait_seconds.')
 }
 

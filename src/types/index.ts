@@ -1844,6 +1844,8 @@ export interface SembangMessage {
   /** Migration 234. Display name for a webhook/bot message where authorId
    *  is null (the message was posted via an incoming webhook). */
   botName?: string | null;
+  /** Migration 272. Halo's record that an admin joined; nobody can change or remove it. */
+  systemNotice?: boolean;
 }
 
 export interface SembangBotCard {
@@ -1864,6 +1866,8 @@ export interface SembangMember {
   lastReadAt: string;
   fullName: string;
   avatarUrl: string | null;
+  /** Only sent to people who may see the team list (`members.view`). */
+  email?: string | null;
 }
 
 /** Migration 099. One pinned message (GET .../pins), hydrated with the
@@ -2125,6 +2129,10 @@ export interface SembangBrowseChannel {
   name: string;
   topic: string | null;
   memberCount: number;
+  /** Only workspace and platform admins are shown private channels here. */
+  isPrivate: boolean;
+  /** Who is in it. Sent for private channels only. */
+  members?: { name: string; email: string | null }[];
 }
 
 /**

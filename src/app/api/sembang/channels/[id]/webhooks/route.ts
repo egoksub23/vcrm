@@ -40,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!hasMinRole(ctx.role ?? 'viewer', 'admin')) {
       // Check channel role too
       const { data: member } = await ctx.supabase
-        .from('sembang_members')
+        .from('sembang_channel_members')
         .select('role')
         .eq('channel_id', channelId)
         .eq('user_id', ctx.userId)

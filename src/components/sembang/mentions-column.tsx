@@ -181,8 +181,8 @@ export function MentionsColumn({ onCleared }: MentionsColumnProps) {
   const handleReplyPosted = useCallback(() => {}, []);
 
   return (
-    <div className="flex min-w-0 flex-1">
-      <div className="flex h-full w-full min-w-0 flex-col border-r border-border sm:w-[360px] sm:shrink-0">
+    <div className="@container flex min-w-0 flex-1">
+      <div className={cn("flex h-full w-full min-w-0 flex-col border-r border-border sm:w-[360px] sm:shrink-0", openMention?.message && "hidden @3xl:flex")}>
         <div className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-4 py-3">
           <AtSign className="h-4 w-4 text-muted-foreground" aria-hidden />
           <span className="font-heading text-sm font-medium text-foreground">{t("title")}</span>

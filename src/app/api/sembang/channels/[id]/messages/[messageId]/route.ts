@@ -85,6 +85,10 @@ export async function PATCH(
       .maybeSingle()
 
     if (error) {
+      // Migration 272: the record of an admin joining stays.
+      if (error.code === '42501') {
+        return NextResponse.json({ error: 'You do not have permission to remove this message' }, { status: 403 })
+      }
       console.error('[PATCH /api/sembang/channels/[id]/messages/[messageId]] remove error:', error)
       return NextResponse.json({ error: 'Failed to remove message' }, { status: 500 })
     }
