@@ -41,6 +41,8 @@ const AUTH_MARKER = new RegExp(
     'complianceRaiser\\(',
     // Compliance requests' closure form link wrapper (lib/compliance/http.ts): requireAnyCapability(raise, review, approve), a rate limit, the caller's workspace
     'complianceLinkActor\\(',
+    // Sembang agents (lib/sembang/agent-access.ts): requireCapability('menu.sembang') and membership of the channel
+    'agentChannelAccess\\(',
   ].join('|'),
 )
 const ADMIN_CLIENT = /supabaseAdmin|createAdminClient|createAdminPgDb|SUPABASE_SERVICE_ROLE_KEY|admin-client|supabase\/admin/
@@ -110,6 +112,7 @@ const PUBLIC_ROUTES: Record<string, string> = {
   'widget/messages': 'web chat visitor; visitor JWT (authenticateVisitorRequest in lib/widget/visitor-auth.ts); only a conversation the visitor owns',
   'widget/upload': 'web chat visitor; visitor JWT; only into a conversation the visitor owns, with the file size and type limited',
   'csat': 'the satisfaction survey answered by a customer after a chat closes; the conversation must belong to the workspace named and the survey must be on; one answer per conversation; rate limited per caller address',
+  'sembang/agent/mcp': 'an outside AI agent of one private Sembang channel: a 256-bit key checked by SHA-256 hash (sembang_agent_session, which also refuses removed, expired, archived, public, owner-gone and suspended), the channel comes from the key, never the request; no cookies; failed keys limited per caller address, calls and posts per agent',
   'signup-open': 'tells the sign-in page whether open sign-up is on; a yes or no and nothing else',
   'version': 'the build id of the running app; no data',
 }

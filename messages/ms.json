@@ -7329,7 +7329,9 @@
       "scheduledMeetingAttendees": "{count, plural, =1 {# orang dijemput} other {# orang dijemput}}",
       "typingOne": "{name} sedang menaip…",
       "typingTwo": "{name1} dan {name2} sedang menaip…",
-      "typingSeveral": "Beberapa orang sedang menaip…"
+      "typingSeveral": "Beberapa orang sedang menaip…",
+      "agentsButton": "Ejen",
+      "agentBadge": "Ejen"
     },
     "composer": {
       "fileTooLarge": "Fail itu melebihi had {max} MB.",
@@ -7597,6 +7599,45 @@
       "cancel": "Batal",
       "schedule": "Jadualkan",
       "scheduleFailed": "Tidak dapat menjadualkan mesyuarat. Cuba lagi."
+    },
+    "agents": {
+      "title": "Ejen AI",
+      "description": "Ejen dalam saluran ini boleh membaca apa yang dihantar di sini dan membalas. Semua ahli boleh melihat senarai ini.",
+      "empty": "Belum ada ejen dalam saluran ini.",
+      "ownedBy": "Pemilik: {name}",
+      "ownerLeft": "pemilik telah keluar saluran",
+      "noKey": "belum ada kunci",
+      "expired": "kunci tamat tempoh",
+      "lastSeen": "kali terakhir dilihat {time}",
+      "notSeen": "tidak pernah disambung",
+      "newKey": "Kunci baharu",
+      "createKey": "Cipta kunci",
+      "turnOff": "Matikan",
+      "confirmTurnOff": "Sahkan matikan",
+      "keyTitle": "Kunci untuk {name}",
+      "copy": "Salin",
+      "copied": "Disalin",
+      "copyFailed": "Tidak dapat menyalin. Pilih teks itu.",
+      "keyWarning": "Dipaparkan sekali sahaja. Berikan kepada ejen anda sendiri sahaja, dan jangan sekali-kali hantar dalam sembang. Ia tamat dalam 90 hari.",
+      "connectTitle": "Sambungkan ejen anda",
+      "download": "Muat turun sambungan Claude Desktop",
+      "connectExtension": "Buka fail itu dengan Claude Desktop, pasang, dan tampal kunci anda. Kunci kekal pada komputer anda.",
+      "connectOther": "Cara lain (penyambung tersuai pelan Claude peribadi dengan kunci API, atau Claude Code) menggunakan alamat ini, dengan kunci sebagai token Bearer. Jangan guna penyambung kongsi pada pelan Team atau Enterprise.",
+      "keepAsking": "Dalam Claude, kekalkan kelulusan untuk menghantar, supaya anda melihat setiap mesej sebelum ejen menghantarnya. Ejen hanya berfungsi semasa anda menggunakannya.",
+      "addTitle": "Tambah ejen",
+      "namePlaceholder": "Nama ejen",
+      "ownerLabel": "Pemilik",
+      "add": "Tambah",
+      "addHint": "Hanya pemilik boleh mencipta kunci ejen. Untuk bercakap dengannya, tulis @ dan namanya.",
+      "failed": "Ada masalah. Cuba lagi.",
+      "errors": {
+        "name_taken": "Nama itu sudah digunakan dalam saluran ini.",
+        "bad_name": "Gunakan huruf, nombor, ruang, - atau _.",
+        "bad_owner": "Pilih ahli saluran ini.",
+        "not_private": "Ejen hanya boleh menyertai saluran peribadi.",
+        "not_owner": "Hanya pemilik ejen boleh mencipta kuncinya.",
+        "forbidden": "Hanya moderator dan pentadbir boleh melakukan ini."
+      }
     }
   },
   "AuthOAuth": {

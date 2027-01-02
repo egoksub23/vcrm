@@ -1786,6 +1786,8 @@ export interface SembangMessage {
   /** Migration 233. 'user' for human posts, 'bot' for AI replies.
    *  Defaults to 'user' for messages predating the migration. */
   senderType: 'user' | 'bot';
+  /** Migration 269. Set when an outside agent wrote it. */
+  agentId?: string | null;
   body: string;
   /** Plain array of mentioned user-id strings (not objects). */
   mentions: string[];

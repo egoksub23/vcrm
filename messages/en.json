@@ -8734,7 +8734,9 @@
       "scheduledMeetingAttendees": "{count, plural, =1 {# person invited} other {# people invited}}",
       "typingOne": "{name} is typing…",
       "typingTwo": "{name1} and {name2} are typing…",
-      "typingSeveral": "Several people are typing…"
+      "typingSeveral": "Several people are typing…",
+      "agentsButton": "Agents",
+      "agentBadge": "Agent"
     },
     "composer": {
       "fileTooLarge": "That file is over the {max} MB limit.",
@@ -9002,6 +9004,45 @@
       "cancel": "Cancel",
       "schedule": "Schedule",
       "scheduleFailed": "Could not schedule the meeting. Try again."
+    },
+    "agents": {
+      "title": "AI agents",
+      "description": "Agents in this channel can read what is posted here and reply. Every member can see this list.",
+      "empty": "No agents in this channel yet.",
+      "ownedBy": "Owner: {name}",
+      "ownerLeft": "owner left the channel",
+      "noKey": "no key yet",
+      "expired": "key expired",
+      "lastSeen": "last seen {time}",
+      "notSeen": "never connected",
+      "newKey": "New key",
+      "createKey": "Create key",
+      "turnOff": "Turn off",
+      "confirmTurnOff": "Confirm turn off",
+      "keyTitle": "Key for {name}",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Could not copy. Select the text instead.",
+      "keyWarning": "Shown only once. Give it to your own agent only, and never post it in a chat. It expires in 90 days.",
+      "connectTitle": "Connect your agent",
+      "download": "Download the Claude Desktop extension",
+      "connectExtension": "Open the file with Claude Desktop, install it, and paste your key. The key stays on your computer.",
+      "connectOther": "Other ways (a personal Claude plan's custom connector with API key sign-in, or Claude Code) use this address, with the key as a Bearer token. Do not use a shared connector on a Team or Enterprise plan.",
+      "keepAsking": "In Claude, keep approval on for posting, so you see each message before your agent sends it. Your agent only works while you are using it.",
+      "addTitle": "Add an agent",
+      "namePlaceholder": "Agent name",
+      "ownerLabel": "Owner",
+      "add": "Add",
+      "addHint": "Only the owner can create the agent's key. To talk to it, write @ and its name.",
+      "failed": "Something went wrong. Try again.",
+      "errors": {
+        "name_taken": "That name is already used in this channel.",
+        "bad_name": "Use letters, numbers, spaces, - or _.",
+        "bad_owner": "Choose a member of this channel.",
+        "not_private": "Agents can join private channels only.",
+        "not_owner": "Only the agent's owner can create its key.",
+        "forbidden": "Only moderators and admins can do this."
+      }
     }
   },
   "AuthOAuth": {

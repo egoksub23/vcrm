@@ -8734,7 +8734,9 @@
       "scheduledMeetingAttendees": "{count, plural, other {#명 초대됨}}",
       "typingOne": "{name}이(가) 입력 중…",
       "typingTwo": "{name1}, {name2}이(가) 입력 중…",
-      "typingSeveral": "여러 사람이 입력 중…"
+      "typingSeveral": "여러 사람이 입력 중…",
+      "agentsButton": "에이전트",
+      "agentBadge": "에이전트"
     },
     "composer": {
       "fileTooLarge": "파일이 {max}MB 제한을 초과했습니다.",
@@ -9002,6 +9004,45 @@
       "cancel": "취소",
       "schedule": "예약",
       "scheduleFailed": "회의를 예약하지 못했습니다. 다시 시도해 주세요."
+    },
+    "agents": {
+      "title": "AI 에이전트",
+      "description": "이 채널의 에이전트는 여기에 올라온 글을 읽고 답할 수 있습니다. 모든 멤버가 이 목록을 볼 수 있습니다.",
+      "empty": "이 채널에는 아직 에이전트가 없습니다.",
+      "ownedBy": "소유자: {name}",
+      "ownerLeft": "소유자가 채널을 나감",
+      "noKey": "아직 키 없음",
+      "expired": "키 만료됨",
+      "lastSeen": "마지막 접속 {time}",
+      "notSeen": "접속한 적 없음",
+      "newKey": "새 키",
+      "createKey": "키 만들기",
+      "turnOff": "끄기",
+      "confirmTurnOff": "끄기 확인",
+      "keyTitle": "{name}의 키",
+      "copy": "복사",
+      "copied": "복사됨",
+      "copyFailed": "복사할 수 없습니다. 텍스트를 선택하세요.",
+      "keyWarning": "한 번만 표시됩니다. 본인의 에이전트에만 입력하고 채팅에 올리지 마세요. 90일 후 만료됩니다.",
+      "connectTitle": "에이전트 연결",
+      "download": "Claude Desktop 확장 프로그램 다운로드",
+      "connectExtension": "Claude Desktop으로 파일을 열어 설치한 뒤 키를 붙여 넣으세요. 키는 내 컴퓨터에만 저장됩니다.",
+      "connectOther": "다른 방법(개인 Claude 요금제의 사용자 지정 커넥터에서 API 키 로그인, 또는 Claude Code)은 이 주소를 사용하고 키를 Bearer 토큰으로 넣습니다. Team 또는 Enterprise 요금제의 공유 커넥터는 사용하지 마세요.",
+      "keepAsking": "Claude에서 게시 승인을 켜 두면 에이전트가 보내기 전에 메시지를 확인할 수 있습니다. 에이전트는 사용하는 동안에만 작동합니다.",
+      "addTitle": "에이전트 추가",
+      "namePlaceholder": "에이전트 이름",
+      "ownerLabel": "소유자",
+      "add": "추가",
+      "addHint": "에이전트 키는 소유자만 만들 수 있습니다. 말을 걸려면 @와 이름을 입력하세요.",
+      "failed": "문제가 발생했습니다. 다시 시도하세요.",
+      "errors": {
+        "name_taken": "이 채널에서 이미 사용 중인 이름입니다.",
+        "bad_name": "문자, 숫자, 공백, -, _만 사용하세요.",
+        "bad_owner": "이 채널의 멤버를 선택하세요.",
+        "not_private": "에이전트는 비공개 채널에만 참여할 수 있습니다.",
+        "not_owner": "에이전트 소유자만 키를 만들 수 있습니다.",
+        "forbidden": "모더레이터와 관리자만 할 수 있습니다."
+      }
     }
   },
   "AuthOAuth": {
