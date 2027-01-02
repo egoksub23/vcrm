@@ -1,12 +1,11 @@
 // ============================================================
 // POST /api/platform/accounts/[id]/users/[userId]/delete
 //
-// Platform admin: fully delete a workspace member.
-//   1. Remove them from the workspace via remove_account_member RPC
-//      (reassigns open conversations/tickets, moves them to a fresh
-//      personal account so their history stays linked).
-//   2. Soft-delete their auth.users entry (deleted_at = NOW()) so they
-//      can no longer log in and future invites to their email work cleanly.
+// Platform admin: delete a person's login. platform_delete_login()
+// (migration 274) decides who may be deleted and does it in one step:
+// a current member is first removed from the workspace (open work
+// reassigned, history kept), then auth.users.deleted_at is set so
+// they can no longer sign in and their email is free again.
 //
 // Body: { reassignTo?: string | null }
 // ============================================================
@@ -14,8 +13,6 @@
 import { NextResponse } from "next/server";
 
 import { toErrorResponse } from "@/lib/auth/account";
-import { createAdminPgDb } from "@/lib/postgres/db";
-import { getPool } from "@/lib/postgres/client";
 import { requirePlatformAdmin } from "@/lib/platform/auth";
 import { isUuid } from "@/lib/teams/team-ids";
 import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from "@/lib/rate-limit";
@@ -32,6 +29,9 @@ export async function POST(
 
     const { id: accountId, userId } = await params;
 
+    if (!isUuid(accountId)) {
+      return NextResponse.json({ error: "Invalid workspace id" }, { status: 400 });
+    }
     if (!isUuid(userId)) {
       return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
     }
@@ -45,51 +45,20 @@ export async function POST(
       return NextResponse.json({ error: "'reassignTo' must be a valid user id" }, { status: 400 });
     }
 
-    const admin = createAdminPgDb();
-
-    // Verify the user actually belongs to this account.
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("account_role")
-      .eq("user_id", userId)
-      .eq("account_id", accountId)
-      .maybeSingle();
-
-    if (!profile) {
-      return NextResponse.json({ error: "User not found in this workspace" }, { status: 404 });
-    }
-
-    if ((profile as { account_role?: string }).account_role === "owner") {
-      return NextResponse.json(
-        { error: "Cannot delete the workspace owner. Transfer ownership first." },
-        { status: 400 },
-      );
-    }
-
-    // Step 1: remove from workspace via RPC (reassigns open items,
-    // moves the user to a fresh personal account).
-    const { error: rpcError } = await admin.rpc("remove_account_member", {
+    // The operator's own session: the database checks they are a platform administrator.
+    const { error } = await ctx.supabase.rpc("platform_delete_login", {
+      p_account_id: accountId,
       p_user_id: userId,
       p_reassign_to: reassignTo,
     });
 
-    if (rpcError) {
-      console.error("[platform/deleteUser] remove_account_member error:", rpcError);
-      return NextResponse.json(
-        { error: rpcError.message ?? "Failed to remove member" },
-        { status: 500 },
-      );
+    if (error) {
+      // The function's own refusals are worded for the operator; anything else is ours to log.
+      const status = { "42501": 403, P0002: 404, "22023": 400 }[error.code ?? ""];
+      if (status) return NextResponse.json({ error: error.message }, { status });
+      console.error("[platform/deleteUser] platform_delete_login error:", error);
+      return NextResponse.json({ error: "Failed to delete login" }, { status: 500 });
     }
-
-    // Step 2: soft-delete the auth.users entry so the person can no
-    // longer log in and their email is free for a fresh invite.
-    const sql = getPool();
-    await sql`
-      UPDATE auth.users
-         SET deleted_at = NOW()
-       WHERE id = ${userId}
-         AND deleted_at IS NULL
-    `;
 
     return NextResponse.json({ ok: true });
   } catch (err) {

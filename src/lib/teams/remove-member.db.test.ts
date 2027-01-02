@@ -1,77 +1,18 @@
 // What removing a member leaves behind, against a real database. Runs only when PG_TEST_URL names a scratch database holding the full schema
 // (supabase/ci/replay-migrations.sh):
 //   PG_TEST_URL=postgres://wacrm@127.0.0.1:5432/scratch npx vitest run src/lib/teams/remove-member
-import { randomUUID } from 'crypto'
 import { readFileSync } from 'fs'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { workspaceFixtures } from './workspace.db-fixtures'
 
 const url = process.env.PG_TEST_URL
 
 // Each test builds a workspace through real sign-ups and invitations, which is slow while the whole suite is running.
 describe.skipIf(!url)('removing a member: real database', { timeout: 60_000 }, () => {
-  const run = randomUUID()
   let sql: ReturnType<typeof postgres>
-  let n = 0
-
-  /** A login with its own workspace, as sign-up leaves it. */
-  async function login(name: string) {
-    // Sign-up is opened inside this transaction only and put back before it commits: other test files
-    // share the database and switch it on and off while this one runs.
-    const id = await sql.begin(async (tx) => {
-      const [before] = await tx`SELECT value FROM platform_settings WHERE key = 'open_signup' FOR UPDATE`
-      await tx`UPDATE platform_settings SET value = 'true'::jsonb WHERE key = 'open_signup'`
-      const [u] = await tx`INSERT INTO auth.users (email, email_confirmed_at, raw_user_meta_data)
-        VALUES (${`${name}-${++n}-${run}@example.invalid`}, now(), ${tx.json({ full_name: name })}) RETURNING id`
-      await tx`UPDATE platform_settings SET value = ${tx.json(before.value)} WHERE key = 'open_signup'`
-      return u.id as string
-    })
-    const [p] = await sql`SELECT account_id FROM profiles WHERE user_id = ${id}`
-    return { id, home: p.account_id as string }
-  }
-
-  async function workspace() {
-    const boss = await login('Olive Owner')
-    const account = boss.home
-    /** By invitation, which also removes the person's own empty workspace. */
-    async function join(name: string, role = 'agent') {
-      const u = await login(name)
-      const token = randomUUID()
-      await sql`INSERT INTO account_invitations (account_id, token_hash, role, created_by_user_id, expires_at, email)
-        SELECT ${account}, ${token}, ${role}, ${boss.id}, now() + interval '1 day', email FROM auth.users WHERE id = ${u.id}`
-      await as(u.id, (tx) => tx`SELECT redeem_invitation(${token})`)
-      return u.id
-    }
-    /** `members` in the order they joined; the first creates the channel and so moderates it. */
-    async function channel(members: string[], opts: { private?: boolean; dm?: boolean } = {}) {
-      const label = `c-${++n}-${run}`
-      const [c] = await sql`INSERT INTO sembang_channels (account_id, name, is_private, is_dm, dm_key, created_by)
-        VALUES (${account}, ${opts.dm ? null : label}, ${opts.private ?? opts.dm ?? false}, ${opts.dm ?? false},
-                ${opts.dm ? [...members].sort().join(',') : null}, ${members[0]}) RETURNING id`
-      for (const [i, id] of members.entries()) {
-        await sql`INSERT INTO sembang_channel_members (channel_id, account_id, user_id, role, joined_at)
-          VALUES (${c.id}, ${account}, ${id}, ${i === 0 ? 'moderator' : 'member'}, now() - interval '1 day' + make_interval(mins => ${i}))
-          ON CONFLICT (channel_id, user_id) DO UPDATE SET joined_at = EXCLUDED.joined_at`
-      }
-      return c.id as string
-    }
-    return { account, owner: boss.id, join, channel }
-  }
-
-  /** As the Team screen does: the signed-in person calls the function. */
-  async function as(userId: string, statement: (tx: postgres.TransactionSql) => unknown) {
-    return sql.begin(async (tx) => {
-      await tx`SELECT set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: 'authenticated' })}, true)`
-      await tx`SET LOCAL ROLE authenticated`
-      return statement(tx)
-    })
-  }
+  const { run, login, as, workspace, membersOf } = workspaceFixtures(() => sql)
   const remove = (by: string, target: string) => as(by, (tx) => tx`SELECT remove_account_member(${target}::uuid)`)
-
-  const membersOf = async (channel: string) =>
-    Object.fromEntries(
-      (await sql`SELECT user_id, role FROM sembang_channel_members WHERE channel_id = ${channel}`).map((r) => [r.user_id as string, r.role as string]),
-    )
 
   beforeAll(() => {
     sql = postgres(url!, { max: 3, onnotice: () => {} })
