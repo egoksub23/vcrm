@@ -48,3 +48,48 @@ $$;
 
 REVOKE ALL ON FUNCTION public.set_sembang_member_role(UUID, UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_sembang_member_role(UUID, UUID, TEXT) TO authenticated;
+
+-- A platform admin can find private channels in a workspace they belong to, and join one.
+-- Row rules are not widened: reading still takes membership, and joining shows in the member list.
+-- Direct messages are never listed or joinable.
+CREATE OR REPLACE FUNCTION public.list_sembang_private_channels_for_platform_admin(p_account_id UUID)
+RETURNS TABLE (id UUID, name TEXT, topic TEXT, member_count BIGINT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$
+  SELECT c.id, c.name, c.topic, (SELECT count(*) FROM public.sembang_channel_members m WHERE m.channel_id = c.id)
+    FROM public.sembang_channels c
+   WHERE c.account_id = p_account_id
+     AND c.is_private AND NOT c.is_dm AND c.archived_at IS NULL
+     AND EXISTS (SELECT 1 FROM public.platform_admins a WHERE a.user_id = auth.uid())
+     AND public.has_capability(p_account_id, 'menu.sembang')
+     AND NOT public.is_sembang_channel_member(c.id)
+   ORDER BY c.name;
+$$;
+REVOKE ALL ON FUNCTION public.list_sembang_private_channels_for_platform_admin(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.list_sembang_private_channels_for_platform_admin(UUID) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.join_sembang_channel_as_platform_admin(p_channel_id UUID)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_account UUID;
+BEGIN
+  SELECT account_id INTO v_account FROM sembang_channels
+   WHERE id = p_channel_id AND is_private AND NOT is_dm AND archived_at IS NULL;
+
+  IF v_account IS NULL
+     OR NOT EXISTS (SELECT 1 FROM platform_admins WHERE user_id = auth.uid())
+     OR NOT has_capability(v_account, 'menu.sembang') THEN
+    RAISE EXCEPTION 'Not allowed to join this channel' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO sembang_channel_members (channel_id, account_id, user_id, role)
+  VALUES (p_channel_id, v_account, auth.uid(), 'member')
+  ON CONFLICT DO NOTHING;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.join_sembang_channel_as_platform_admin(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.join_sembang_channel_as_platform_admin(UUID) TO authenticated;

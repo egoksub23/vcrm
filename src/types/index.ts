@@ -1864,6 +1864,8 @@ export interface SembangMember {
   lastReadAt: string;
   fullName: string;
   avatarUrl: string | null;
+  /** Only sent to people who may see the team list (`members.view`). */
+  email?: string | null;
 }
 
 /** Migration 099. One pinned message (GET .../pins), hydrated with the
@@ -2125,6 +2127,8 @@ export interface SembangBrowseChannel {
   name: string;
   topic: string | null;
   memberCount: number;
+  /** Only platform admins are shown private channels here. */
+  isPrivate: boolean;
 }
 
 /**

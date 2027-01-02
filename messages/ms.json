@@ -7577,6 +7577,7 @@
       "empty": "Belum ada sesiapa yang mempunyai akses."
     },
     "browseChannelsDialog": {
+      "descriptionPlatformAdmin": "Saluran yang belum anda sertai. Sebagai pentadbir platform, anda turut melihat saluran peribadi; menyertainya menambah anda ke senarai ahli.",
       "title": "Layari saluran",
       "description": "Saluran awam yang belum anda sertai.",
       "loadFailed": "Tidak dapat memuatkan saluran.",

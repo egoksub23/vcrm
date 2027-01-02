@@ -8982,6 +8982,7 @@
       "empty": "No one has access yet."
     },
     "browseChannelsDialog": {
+      "descriptionPlatformAdmin": "Channels you haven't joined yet. As a platform admin you also see private ones; joining adds you to the member list.",
       "title": "Browse channels",
       "description": "Public channels you haven't joined yet.",
       "loadFailed": "Could not load channels.",

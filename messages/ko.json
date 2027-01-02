@@ -8982,6 +8982,7 @@
       "empty": "아직 접근 권한이 있는 사람이 없습니다."
     },
     "browseChannelsDialog": {
+      "descriptionPlatformAdmin": "아직 참여하지 않은 채널입니다. 플랫폼 관리자는 비공개 채널도 볼 수 있으며, 참여하면 멤버 목록에 표시됩니다.",
       "title": "채널 둘러보기",
       "description": "아직 가입하지 않은 공개 채널입니다.",
       "loadFailed": "채널을 불러오지 못했습니다.",

@@ -183,6 +183,7 @@ export function MembersPanel({
             {m.fullName}
             {isYou && <span className="ml-1 text-xs text-muted-foreground">{t("youTag")}</span>}
           </p>
+          {m.email && <p className="truncate text-xs text-muted-foreground">{m.email}</p>}
         </div>
         {canManage && (
           <DropdownMenu>
@@ -282,7 +283,10 @@ export function MembersPanel({
                             checked={addSelection.has(m.user_id)}
                             onCheckedChange={() => toggleAddSelection(m.user_id)}
                           />
-                          <span className="truncate text-foreground">{m.full_name}</span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-foreground">{m.full_name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{m.email}</span>
+                          </span>
                         </label>
                       ))
                     )}

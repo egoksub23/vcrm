@@ -34,7 +34,9 @@ DECLARE
     -- 267: takes no argument and answers only for auth.uid()
     'sees_whatsapp_only',
     -- 270: moderators of that channel and Sembang managers only
-    'set_sembang_member_role'
+    'set_sembang_member_role',
+    -- 270: return nothing or refuse unless the caller is a platform admin
+    'list_sembang_private_channels_for_platform_admin', 'join_sembang_channel_as_platform_admin'
   ];
   -- ...and the subset a SIGNED-OUT caller may call: the two used before login, and the
   -- helpers that RLS policies (which apply to every role) evaluate.
