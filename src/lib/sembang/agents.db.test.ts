@@ -77,6 +77,44 @@ describe.skipIf(!url)('sembang agents: real database', () => {
     expect(await m.postAgentMessage(b.hash, 'thanks')).toBe('ok')
   })
 
+  it('lets a channel raise its own limit, and leaves the others at six', async () => {
+    const m = await import('./agents')
+    const roomy = await makeChannel('roomy')
+    await sql`UPDATE sembang_channels SET agent_run_limit = 8 WHERE id = ${roomy}`
+    await person('go', roomy)
+    const a = await makeAgent('Delta', roomy)
+    for (let i = 0; i < 8; i++) expect(await m.postAgentMessage(a.hash, `turn ${i}`)).toBe('ok')
+    expect(await m.postAgentMessage(a.hash, 'one too many')).toBe('needs_person')
+
+    await person('go', other)
+    const b = await makeAgent('Epsilon', other)
+    for (let i = 0; i < 6; i++) expect(await m.postAgentMessage(b.hash, `turn ${i}`)).toBe('ok')
+    expect(await m.postAgentMessage(b.hash, 'one too many')).toBe('needs_person')
+  })
+
+  it('tells an agent the limit and how many posts are left', async () => {
+    const m = await import('./agents')
+    const room = await makeChannel('counted')
+    await person('go', room)
+    const a = await makeAgent('Zeta', room)
+    const session = (await m.loadAgentSession(a.hash))!
+    expect(await m.agentRunStatus(session)).toEqual({ limit: 6, left: 6 })
+    await m.postAgentMessage(a.hash, 'one')
+    await m.postAgentMessage(a.hash, 'two')
+    expect(await m.agentRunStatus(session)).toEqual({ limit: 6, left: 4 })
+    // A limit lowered below what is already used leaves none, never a negative number.
+    await sql`UPDATE sembang_channels SET agent_run_limit = 1 WHERE id = ${room}`
+    expect(await m.agentRunStatus(session)).toEqual({ limit: 1, left: 0 })
+    await person('carry on', room)
+    expect(await m.agentRunStatus(session)).toEqual({ limit: 1, left: 1 })
+  })
+
+  it('never allows a limit outside 1 to 50, so the loop stop cannot be removed', async () => {
+    for (const bad of [0, -1, 51]) {
+      await expect(sql`UPDATE sembang_channels SET agent_run_limit = ${bad} WHERE id = ${channel}`).rejects.toThrow(/violates check constraint/)
+    }
+  })
+
   it('refuses the key once anything about it is no longer right', async () => {
     const m = await import('./agents')
     const a = await makeAgent('Gamma')

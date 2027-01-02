@@ -18,6 +18,9 @@ export const AGENT_NAME_MAX = 40
 export const AGENT_POST_MAX = 4000
 export const AGENT_READ_MAX = 50
 export const AGENT_WAIT_MAX_SECONDS = 45
+/** Agent messages in a row before a person has to write: the default, and the most a channel may allow (migration 276). */
+export const AGENT_RUN_DEFAULT = 6
+export const AGENT_RUN_MAX = 50
 
 export function generateAgentKey(): { plaintext: string; hash: string; prefix: string } {
   const plaintext = `${AGENT_KEY_PREFIX}${randomBytes(32).toString('base64url')}`
@@ -147,6 +150,17 @@ export async function readAgentMessages(s: AgentSession, after: string | null): 
       time: r.time,
     }
   })
+}
+
+/** The channel's limit on agent messages in a row, and how many are left before a person has to write. */
+export async function agentRunStatus(s: AgentSession): Promise<{ limit: number; left: number }> {
+  const sql = getPool()
+  const rows = (await sql`SELECT run_limit, used FROM public.sembang_agent_run(${s.channelId})`) as unknown as Array<{
+    run_limit: number
+    used: number
+  }>
+  const r = rows[0]
+  return r ? { limit: r.run_limit, left: Math.max(r.run_limit - r.used, 0) } : { limit: 0, left: 0 }
 }
 
 export async function postAgentMessage(keyHash: string, body: string): Promise<'ok' | 'unauthorized' | 'needs_person'> {

@@ -31,7 +31,7 @@ interface AgentsDialogProps {
   members: SembangMember[] | null;
 }
 
-const ERRORS = ["name_taken", "bad_name", "bad_owner", "not_private", "not_owner", "forbidden"] as const;
+const ERRORS = ["name_taken", "bad_name", "bad_owner", "not_private", "not_owner", "forbidden", "bad_limit"] as const;
 
 export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsDialogProps) {
   const t = useTranslations("Sembang.agents");
@@ -39,6 +39,9 @@ export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsD
 
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [canManage, setCanManage] = useState(false);
+  // Agent messages in a row before a person has to write, as saved and as typed.
+  const [runLimit, setRunLimit] = useState(6);
+  const [limitText, setLimitText] = useState("6");
   const [name, setName] = useState("");
   const [owner, setOwner] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,9 +54,11 @@ export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsD
       toast.error(t("failed"));
       return;
     }
-    const data = (await res.json()) as { agents: Agent[]; canManage: boolean };
+    const data = (await res.json()) as { agents: Agent[]; canManage: boolean; runLimit: number };
     setAgents(data.agents);
     setCanManage(data.canManage);
+    setRunLimit(data.runLimit);
+    setLimitText(String(data.runLimit));
   }, [base, t]);
 
   useEffect(() => {
@@ -96,6 +101,22 @@ export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsD
     setName("");
     setOwner("");
     await load();
+  }
+
+  const typedLimit = Number(limitText);
+  const limitReady = Number.isInteger(typedLimit) && typedLimit >= 1 && typedLimit <= 50 && typedLimit !== runLimit;
+
+  async function saveLimit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!limitReady) return;
+    const done = await call("limit", base, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ runLimit: typedLimit }),
+    });
+    if (!done) return;
+    setRunLimit(typedLimit);
+    toast.success(t("runLimitSaved"));
   }
 
   async function createKey(agent: Agent) {
@@ -214,6 +235,33 @@ export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsD
                 </div>
                 <p>{t("keepAsking")}</p>
               </div>
+            )}
+
+            {canManage ? (
+              <form onSubmit={saveLimit} className="space-y-1.5 border-t border-border pt-3">
+                <label htmlFor="agent-run-limit" className="text-sm font-semibold text-foreground">
+                  {t("runLimitLabel")}
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="agent-run-limit"
+                    type="number"
+                    min={1}
+                    max={50}
+                    step={1}
+                    value={limitText}
+                    onChange={(e) => setLimitText(e.target.value)}
+                    className="w-24"
+                  />
+                  <Button type="submit" size="sm" variant="outline" disabled={busy !== null || !limitReady}>
+                    {busy === "limit" && <Loader2 className="h-3 w-3 animate-spin" />}
+                    {t("runLimitSave")}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("runLimitHint")}</p>
+              </form>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t("runLimitInfo", { count: runLimit })}</p>
             )}
 
             {canManage && (

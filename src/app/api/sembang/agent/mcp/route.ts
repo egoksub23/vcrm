@@ -14,6 +14,7 @@ import {
   AGENT_POST_MAX,
   AGENT_WAIT_MAX_SECONDS,
   agentKeyHash,
+  agentRunStatus,
   isCursor,
   loadAgentSession,
   looksLikeSecret,
@@ -74,6 +75,13 @@ const TOOLS = [
   },
 ]
 
+/** Extra news only: a count that cannot be read must never turn a finished read or post into a failure (the agent would post twice). */
+const runStatus = (s: AgentSession) =>
+  agentRunStatus(s).catch((e) => {
+    console.error('[sembang-agent] run status', e)
+    return null
+  })
+
 type Id = string | number | null
 const reply = (id: Id, result: unknown) => NextResponse.json({ jsonrpc: '2.0', id, result })
 const fail = (id: Id, code: number, message: string, status = 200) =>
@@ -105,12 +113,14 @@ async function readTool(id: Id, session: AgentSession, keyHash: string, args: Re
     if (!(await loadAgentSession(keyHash))) return unauthorized()
     messages = await readAgentMessages(session, after)
   }
+  const run = await runStatus(session)
   return toolText(
     id,
     JSON.stringify({
       note: UNTRUSTED,
       you: session.agentName,
       channel: session.channelName,
+      ...(run && { agent_messages_limit: run.limit, agent_messages_left: run.left }),
       messages,
       next_after: messages.at(-1)?.time ?? after,
     }),
@@ -129,10 +139,11 @@ async function postTool(id: Id, session: AgentSession, keyHash: string, args: Re
   }
   const result = await postAgentMessage(keyHash, text)
   if (result === 'unauthorized') return unauthorized()
+  const run = await runStatus(session)
   if (result === 'needs_person') {
     return toolText(
       id,
-      'Not posted: agents have written several messages in a row. A person must post in the channel first. Stop and tell your user.',
+      `Not posted: agents have written ${run ? `${run.limit} messages` : 'several messages'} in a row, the limit in this channel. A person must post in the channel first. Stop and tell your user.`,
       true,
     )
   }
@@ -150,7 +161,8 @@ async function postTool(id: Id, session: AgentSession, keyHash: string, args: Re
       console.error('[sembang-push]', e)
     }
   })
-  return toolText(id, 'Posted. To wait for a reply, call read_messages with wait_seconds.')
+  const left = run ? ` ${run.left} of ${run.limit} agent messages left before a person has to write.` : ''
+  return toolText(id, `Posted.${left} To wait for a reply, call read_messages with wait_seconds.`)
 }
 
 export async function POST(request: Request) {

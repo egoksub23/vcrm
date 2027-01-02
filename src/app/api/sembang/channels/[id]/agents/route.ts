@@ -1,5 +1,6 @@
 // GET  /api/sembang/channels/[id]/agents — the channel's agents (any member)
 // POST /api/sembang/channels/[id]/agents — add one (moderator or manager), private channels only
+// PATCH /api/sembang/channels/[id]/agents — { runLimit }: agent messages in a row (moderator or manager)
 //
 // No key is made here: only the agent's owner can create it (./[agentId]/key).
 import { NextResponse } from 'next/server'
@@ -7,7 +8,7 @@ import { NextResponse } from 'next/server'
 import { toErrorResponse } from '@/lib/auth/account'
 import { getPool } from '@/lib/postgres/client'
 import { agentChannelAccess } from '@/lib/sembang/agent-access'
-import { AGENT_NAME_MAX } from '@/lib/sembang/agents'
+import { AGENT_NAME_MAX, AGENT_RUN_DEFAULT, AGENT_RUN_MAX } from '@/lib/sembang/agents'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -33,7 +34,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       last_seen_at: string | null
       owner_in_channel: boolean
     }>
+    const [channel] = (await sql`
+      SELECT agent_run_limit FROM public.sembang_channels
+       WHERE id = ${access.channelId} AND account_id = ${access.accountId}
+    `) as unknown as Array<{ agent_run_limit: number | null }>
     return NextResponse.json({
+      runLimit: channel?.agent_run_limit ?? AGENT_RUN_DEFAULT,
       canManage: access.canManage,
       isPrivate: access.isPrivate,
       agents: rows.map((r) => ({
@@ -91,6 +97,30 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
       throw err
     }
+  } catch (err) {
+    return toErrorResponse(err)
+  }
+}
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const access = await agentChannelAccess((await params).id)
+    if (!access) return NextResponse.json({ error: 'Channel not found' }, { status: 404 })
+    if (!access.canManage) return NextResponse.json({ error: 'Not allowed', code: 'forbidden' }, { status: 403 })
+
+    const body = (await request.json().catch(() => null)) as { runLimit?: unknown } | null
+    const limit = body?.runLimit
+    if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > AGENT_RUN_MAX) {
+      return NextResponse.json({ error: 'Choose a number from 1 to 50', code: 'bad_limit' }, { status: 400 })
+    }
+
+    const sql = getPool()
+    await sql`
+      UPDATE public.sembang_channels SET agent_run_limit = ${limit}
+       WHERE id = ${access.channelId} AND account_id = ${access.accountId}
+    `
+    console.log(`[sembang-agent] run limit of channel ${access.channelId} set to ${limit} by ${access.userId}`)
+    return NextResponse.json({ runLimit: limit })
   } catch (err) {
     return toErrorResponse(err)
   }
