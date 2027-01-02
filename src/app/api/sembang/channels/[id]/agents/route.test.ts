@@ -29,9 +29,9 @@ beforeEach(() => {
 })
 
 describe('the agent limit of a channel', () => {
-  it('is six until someone changes it', async () => {
+  it('is twenty until someone changes it', async () => {
     const body = await (await GET(new Request('http://localhost/x'), params)).json()
-    expect(body.runLimit).toBe(6)
+    expect(body.runLimit).toBe(20)
   })
 
   it('lets a moderator set it, only for this channel in this account', async () => {

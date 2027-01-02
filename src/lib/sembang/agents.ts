@@ -19,7 +19,7 @@ export const AGENT_POST_MAX = 4000
 export const AGENT_READ_MAX = 50
 export const AGENT_WAIT_MAX_SECONDS = 45
 /** Agent messages in a row before a person has to write: the default, and the most a channel may allow (migration 276). */
-export const AGENT_RUN_DEFAULT = 6
+export const AGENT_RUN_DEFAULT = 20
 export const AGENT_RUN_MAX = 50
 
 export function generateAgentKey(): { plaintext: string; hash: string; prefix: string } {

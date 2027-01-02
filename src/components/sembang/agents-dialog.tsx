@@ -40,8 +40,8 @@ export function AgentsDialog({ open, onOpenChange, channelId, members }: AgentsD
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [canManage, setCanManage] = useState(false);
   // Agent messages in a row before a person has to write, as saved and as typed.
-  const [runLimit, setRunLimit] = useState(6);
-  const [limitText, setLimitText] = useState("6");
+  const [runLimit, setRunLimit] = useState(20);
+  const [limitText, setLimitText] = useState("20");
   const [name, setName] = useState("");
   const [owner, setOwner] = useState("");
   const [busy, setBusy] = useState<string | null>(null);

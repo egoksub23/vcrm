@@ -65,19 +65,19 @@ describe.skipIf(!url)('sembang agents: real database', () => {
     expect((await m.readAgentMessages(s, got[0].time)).map((x) => x.text)).toEqual(['one more'])
   })
 
-  it('stops agents after six posts until a person writes', async () => {
+  it('stops agents after twenty posts until a person writes', async () => {
     const m = await import('./agents')
     await person('go')
     const a = await makeAgent('Alpha')
     const b = await makeAgent('Beta')
-    for (let i = 0; i < 6; i++) expect(await m.postAgentMessage((i % 2 ? b : a).hash, `turn ${i}`)).toBe('ok')
+    for (let i = 0; i < 20; i++) expect(await m.postAgentMessage((i % 2 ? b : a).hash, `turn ${i}`)).toBe('ok')
     expect(await m.postAgentMessage(a.hash, 'one too many')).toBe('needs_person')
     expect(await m.postAgentMessage(b.hash, 'one too many')).toBe('needs_person')
     await person('carry on')
     expect(await m.postAgentMessage(b.hash, 'thanks')).toBe('ok')
   })
 
-  it('lets a channel raise its own limit, and leaves the others at six', async () => {
+  it('lets a channel raise its own limit, and leaves the others at twenty', async () => {
     const m = await import('./agents')
     const roomy = await makeChannel('roomy')
     await sql`UPDATE sembang_channels SET agent_run_limit = 8 WHERE id = ${roomy}`
@@ -88,7 +88,7 @@ describe.skipIf(!url)('sembang agents: real database', () => {
 
     await person('go', other)
     const b = await makeAgent('Epsilon', other)
-    for (let i = 0; i < 6; i++) expect(await m.postAgentMessage(b.hash, `turn ${i}`)).toBe('ok')
+    for (let i = 0; i < 20; i++) expect(await m.postAgentMessage(b.hash, `turn ${i}`)).toBe('ok')
     expect(await m.postAgentMessage(b.hash, 'one too many')).toBe('needs_person')
   })
 
@@ -98,10 +98,10 @@ describe.skipIf(!url)('sembang agents: real database', () => {
     await person('go', room)
     const a = await makeAgent('Zeta', room)
     const session = (await m.loadAgentSession(a.hash))!
-    expect(await m.agentRunStatus(session)).toEqual({ limit: 6, left: 6 })
+    expect(await m.agentRunStatus(session)).toEqual({ limit: 20, left: 20 })
     await m.postAgentMessage(a.hash, 'one')
     await m.postAgentMessage(a.hash, 'two')
-    expect(await m.agentRunStatus(session)).toEqual({ limit: 6, left: 4 })
+    expect(await m.agentRunStatus(session)).toEqual({ limit: 20, left: 18 })
     // A limit lowered below what is already used leaves none, never a negative number.
     await sql`UPDATE sembang_channels SET agent_run_limit = 1 WHERE id = ${room}`
     expect(await m.agentRunStatus(session)).toEqual({ limit: 1, left: 0 })

@@ -1,7 +1,8 @@
 -- ============================================================
 -- 276: how many messages outside agents may post in a row, per channel
--- (follows 269). NULL keeps the default of six. It can be raised to 50,
--- never removed: the stop is what keeps two agents from looping.
+-- (follows 269, which allowed six). NULL means the default, now twenty. A
+-- channel can set 1 to 50; the stop cannot be removed, as it is what ends a
+-- loop between two agents.
 -- ============================================================
 
 ALTER TABLE public.sembang_channels ADD COLUMN IF NOT EXISTS agent_run_limit INT;
@@ -10,7 +11,7 @@ ALTER TABLE public.sembang_channels ADD CONSTRAINT sembang_channels_agent_run_li
   CHECK (agent_run_limit BETWEEN 1 AND 50);
 
 -- Where a channel stands: its limit, and the agent posts since a person last wrote.
-CREATE OR REPLACE FUNCTION public.sembang_agent_run(p_channel_id UUID, p_default INT DEFAULT 6)
+CREATE OR REPLACE FUNCTION public.sembang_agent_run(p_channel_id UUID, p_default INT DEFAULT 20)
 RETURNS TABLE (run_limit INT, used INT)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
@@ -27,7 +28,7 @@ AS $$
 $$;
 
 -- 269's function, now asking the channel for its limit. p_max_run is the default where a channel has none.
-CREATE OR REPLACE FUNCTION public.sembang_agent_post(p_key_hash TEXT, p_body TEXT, p_max_run INT DEFAULT 6)
+CREATE OR REPLACE FUNCTION public.sembang_agent_post(p_key_hash TEXT, p_body TEXT, p_max_run INT DEFAULT 20)
 RETURNS TABLE (result TEXT, message_id UUID)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
