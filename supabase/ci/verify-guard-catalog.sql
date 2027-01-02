@@ -16,7 +16,7 @@ DECLARE
     'capabilities_for_current_user', 'capability_account_ids', 'change_team_members',
     'close_conversation_with_note', 'create_account_role', 'decide_proposal', 'delete_account_role',
     'has_capability', 'incident_escalate_manual', 'is_account_member', 'is_platform_admin',
-    'is_sembang_channel_member', 'is_sembang_channel_moderator', 'is_sembang_manager',
+    'is_sembang_channel_member', 'is_sembang_channel_moderator', 'is_sembang_manager', 'sembang_channel_is_empty',
     'list_deleted_contacts', 'list_sembang_channels_for_current_user', 'list_team_members',
     'mark_sembang_channel_read', 'next_incident_number', 'next_ticket_number', 'onboarding_dismiss', 'onboarding_status', 'peek_invitation',
     'platform_cron_status', 'platform_list_accounts', 'platform_reseed_account',
