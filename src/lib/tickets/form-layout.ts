@@ -179,6 +179,59 @@ export function placeItem(layout: FormLayout, key: string, sectionId: string, be
   }
 }
 
+/** The rows a section shows on a wide screen: a full-width field alone, half-width ones in twos. */
+function toRows(items: LayoutItem[]): LayoutItem[][] {
+  const rows: LayoutItem[][] = []
+  for (const item of items) {
+    const last = rows[rows.length - 1]
+    if (item.width === 'half' && last?.length === 1 && last[0].width === 'half') last.push(item)
+    else rows.push([item])
+  }
+  return rows
+}
+
+/** Back to one list. A half-width field alone above a pair would pull the pair apart, so it takes its whole row. */
+function fromRows(rows: LayoutItem[][]): LayoutItem[] {
+  const out: LayoutItem[] = []
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]
+    const next = rows[i + 1]
+    if (row.length === 1 && row[0].width === 'half' && next?.[0].width === 'half') {
+      if (next.length === 1) {
+        out.push(row[0], next[0])
+        i++
+      } else out.push({ ...row[0], width: 'full' })
+    } else out.push(...row)
+  }
+  return out
+}
+
+/** Puts a field on the same row as another, both half width. A third field on that row moves to the row below. */
+export function placeBeside(layout: FormLayout, key: string, besideKey: string, side: 'left' | 'right'): FormLayout {
+  const to = findItem(layout, besideKey)
+  if (!to || key === besideKey) return layout
+  const item: LayoutItem = { ...(findItem(layout, key)?.item ?? newItem(key)), width: 'half' }
+  const beside: LayoutItem = { ...to.item, width: 'half' }
+  const pair = side === 'left' ? [item, beside] : [beside, item]
+  const without = lift(layout, key)
+  return {
+    ...without,
+    sections: layout.sections.map((s, n) => {
+      if (!s.items.some((i) => i.key === key || i.key === besideKey)) return s
+      // Rows as they stood before the move, so the other rows stay as they are.
+      const rows = toRows(s.items)
+        .map((row) => row.filter((i) => i.key !== key))
+        .filter((row) => row.length > 0)
+        .flatMap((row) => {
+          if (n !== to.section || !row.some((i) => i.key === besideKey)) return [row]
+          const third = row.filter((i) => i.key !== besideKey)
+          return third.length > 0 ? [pair, third] : [pair]
+        })
+      return { ...s, items: fromRows(rows) }
+    }),
+  }
+}
+
 export function removeItem(layout: FormLayout, key: string): FormLayout {
   if (isLocked(key)) return layout
   const without = lift(layout, key)

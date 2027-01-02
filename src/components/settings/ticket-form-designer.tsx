@@ -8,10 +8,12 @@ import {
   DndContext,
   PointerSensor,
   pointerWithin,
+  useDndContext,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type Collision,
   type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
@@ -45,6 +47,7 @@ import {
   findItem,
   isLocked,
   pickLayout,
+  placeBeside,
   placeItem,
   removeItem,
   resolveLayout,
@@ -87,11 +90,42 @@ interface FieldDraft {
   required: boolean;
 }
 
-/** A field under the pointer wins over the section around it. */
+type Side = "left" | "right";
+/** How much of a field, at each end, means "beside it" and not "in its place". */
+const SIDE_ZONE = 0.3;
+const sideOf = (hit: Collision | undefined) => (hit?.data as { side?: Side | null } | undefined)?.side ?? null;
+
+/**
+ * A field under the pointer wins over the section around it. Its left or right
+ * end, or the empty half of its row, means "on the same row". On a phone every
+ * field takes the whole row, so there is no beside.
+ */
 const collide: CollisionDetection = (args) => {
   const hits = pointerWithin(args);
-  const field = hits.find((h) => String(h.id).startsWith("item:"));
-  return field ? [field] : hits;
+  const pointer = args.pointerCoordinates;
+  const twoColumns = window.matchMedia("(min-width: 640px)").matches;
+  const isField = (id: unknown) => String(id).startsWith("item:");
+
+  const field = hits.find((h) => isField(h.id));
+  if (field) {
+    const rect = args.droppableRects.get(field.id);
+    if (!rect || !pointer || !twoColumns) return [field];
+    const x = (pointer.x - rect.left) / rect.width;
+    const side: Side | null = x < SIDE_ZONE ? "left" : x > 1 - SIDE_ZONE ? "right" : null;
+    return [{ ...field, data: { ...field.data, side } }];
+  }
+
+  const section = hits.find((h) => String(h.id).startsWith("section:"));
+  const area = section && args.droppableRects.get(section.id);
+  if (area && pointer && twoColumns) {
+    for (const { id } of args.droppableContainers) {
+      const rect = isField(id) ? args.droppableRects.get(id) : undefined;
+      if (!rect || rect.left < area.left || rect.right > area.right) continue;
+      if (pointer.y < rect.top || pointer.y > rect.bottom) continue;
+      return [{ id, data: { side: pointer.x > rect.left + rect.width / 2 ? "right" : "left" } }];
+    }
+  }
+  return hits;
 };
 
 function FieldCard({
@@ -111,17 +145,30 @@ function FieldCard({
 }) {
   const { setNodeRef: setDragRef, listeners, isDragging } = useDraggable({ id: item.key, disabled: readOnly });
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: `item:${item.key}`, disabled: readOnly });
+  const { collisions } = useDndContext();
+  const target = isOver && !isDragging;
+  const side = target ? sideOf(collisions?.[0]) : null;
   return (
     <li
       ref={setDropRef}
       data-field={item.key}
       className={cn(
-        "flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-background py-1.5 pr-1 pl-2",
+        "relative flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-background py-1.5 pr-1 pl-2",
         item.width === "full" && "sm:col-span-2",
-        isOver && !isDragging && "border-primary ring-2 ring-primary/30",
+        target && !side && "border-primary ring-2 ring-primary/30",
         isDragging && "opacity-40",
       )}
     >
+      {side && (
+        <span
+          aria-hidden
+          data-drop-side={side}
+          className={cn(
+            "pointer-events-none absolute inset-y-0 w-1/2 rounded-lg border-2 border-primary bg-primary/15",
+            side === "left" ? "left-0" : "right-0",
+          )}
+        />
+      )}
       <div
         ref={setDragRef}
         {...listeners}
@@ -236,9 +283,13 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
 
   const setField = (def: TicketFieldDefinition) => setChanged((prev) => ({ ...prev, [def.id]: def }));
 
-  const putBack = (key: string, sectionId?: string, before?: string | null) => {
+  const unarchive = (key: string) => {
     const def = byId.get(customId(key) ?? "");
     if (def && !def.is_active) setField({ ...def, is_active: true });
+  };
+
+  const putBack = (key: string, sectionId?: string, before?: string | null) => {
+    unarchive(key);
     const target = sectionId ?? layout.sections[layout.sections.length - 1]?.id;
     if (target) setDraft(placeItem(layout, key, target, before));
   };
@@ -259,7 +310,7 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
     setDraft(removeItem(layout, key));
   };
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
+  const onDragEnd = ({ active, over, collisions }: DragEndEvent) => {
     if (!over) return;
     const key = String(active.id);
     const target = String(over.id);
@@ -275,6 +326,12 @@ export function TicketFormDesigner({ canEdit }: { canEdit: boolean }) {
     const overKey = target.slice("item:".length);
     const to = findItem(layout, overKey);
     if (!to || overKey === key) return;
+    const side = sideOf(collisions?.[0]);
+    if (side) {
+      unarchive(key);
+      setDraft(placeBeside(layout, key, overKey, side));
+      return;
+    }
     const from = findItem(layout, key);
     const section = layout.sections[to.section];
     // Dragged down in its own section: it takes that place, so it goes after the field it was dropped on.

@@ -2337,7 +2337,7 @@
     },
     "ticketForm": {
       "title": "Formulário de tickets",
-      "description": "Desenhe o formulário que os agentes preenchem ao criar um ticket. Adicione seus próprios campos, arraste qualquer campo para o lugar e retire o que não precisar. Nada muda para os agentes até você salvar.",
+      "description": "Desenhe o formulário que os agentes preenchem ao criar um ticket. Adicione seus próprios campos, arraste qualquer campo para o lugar e retire o que não precisar. Solte um campo no lado esquerdo ou direito de outro para colocá-los na mesma linha. Nada muda para os agentes até você salvar.",
       "addField": "Adicionar campo",
       "adminOnly": "Somente administradores podem alterar o formulário. Veja abaixo como ele fica.",
       "loading": "Carregando campos…",
